@@ -327,6 +327,8 @@ export interface StoryState {
   revived: Record<string, true>;
   /** cutscenes played (Story playCine marks them; a load never replays them) */
   seen?: Record<string, true>;
+  /** recruited characters the story turned back to stone (chapter `restone`): away until revived again */
+  restone?: Record<string, true>;
 }
 
 export interface ResearchState {
@@ -344,6 +346,193 @@ export interface EnvState {
   storm: boolean;
   /** tick the next storm starts / the current one ends */
   stormAt: number;
+}
+
+// ------------------------------------------------------------------------------------------------ combat
+/** A telegraphed attack about to land (Survival bossAct / a stone pulse charging): the UI draws its ring. */
+export interface TelegraphState {
+  /** the creature that makes it */
+  from: number;
+  /** attack id (boss attacks) or "stone_pulse" */
+  id: string;
+  /** slam | charge | beam | projectile | hazard | summon | pull | stone_pulse */
+  kind: string;
+  /** where it lands (cells) and its radius (cells) */
+  x: number;
+  z: number;
+  r: number;
+  /** tick it was announced and tick it lands */
+  t0: number;
+  at: number;
+  text?: string;
+}
+
+/** A creature (Survival `creatures`): wildlife, raiders, expansion units (minions) and bosses. Cell coordinates. */
+export interface CreatureState {
+  id: number;
+  /** deer | boar | lion | raider | drone | a minion id (Defs/Space/Bosses) | boss */
+  kind: string;
+  /** the boss id (kind "boss") or the minion's def id */
+  def?: string;
+  boss?: boolean;
+  minion?: boolean;
+  world: string;
+  x: number;
+  z: number;
+  /** radians clockwise from north (screen up), like the player */
+  facing: number;
+  hp: number;
+  max: number;
+  hostile: boolean;
+  /** where it spawned (wanders round it, goes back to it) */
+  home: [number, number];
+  /** tick of its next attack / wander decision (Survival data.next) */
+  next: number;
+  /** melee / shot damage (raiders 8, wildlife 12, minions def.damage) */
+  damage?: number;
+  /** what the player who struck last takes (null: none, e.g. a lion slipping away at dawn) */
+  drops?: Counts | null;
+  stunUntil?: number;
+  fleeUntil?: number;
+  /** the player struck it last (Survival data.lastHit) */
+  hitByPlayer?: boolean;
+  /** tick of the last hit (render flash) */
+  hitAt?: number;
+  /** moved this tick (render walk cycle) */
+  moving?: boolean;
+  /** where it is walking (wander goal, flee point) */
+  goal?: [number, number];
+  // bosses
+  phase?: number;
+  shield?: { breakWith?: string; text?: string } | null;
+  /** attack id -> tick it can be used again */
+  cds?: Record<string, number>;
+  /** port: waiting at its arena until the player comes near (combatdefs ARENA_WAKE) */
+  waiting?: boolean;
+  // minions
+  loot?: Counts;
+  summoned?: boolean;
+  nextCall?: number;
+  nextSteal?: number;
+  warned?: boolean;
+  /** spawned for an open "defeat raider" objective */
+  raid?: boolean;
+}
+
+/** A statue: a person stilled by the Grey Morning (WorldGen statues, Story wakeStatues, World.restone). */
+export interface StatueState {
+  /** the character id for a story statue, else "s<n>" (anonymous) or "w<chapter>_<n>" (a wake statue) */
+  id: string;
+  char?: string;
+  x: number;
+  z: number;
+  facing: number;
+  /** revived (it stays in the list so a load never brings it back) */
+  revived?: boolean;
+}
+
+/** A defence's runtime (Defenses `st`): next shot, discharges, an EMP mine's re-arm, a shield dome's pool. */
+export interface DefenseState {
+  /** tick of the next shot */
+  next: number;
+  shots: number;
+  spent?: boolean;
+  rearmAt?: number;
+  pool?: number;
+  max?: number;
+  on?: boolean;
+  /** ready | no_power | no_ammo | spent | no_battery | no_worker */
+  attr: string;
+  /** where its head points (cells) and the tick it last fired (render) */
+  aim?: [number, number];
+  firedAt?: number;
+}
+
+/** A Mech Bay hangar entry (Vehicles K.data.hangar[bayUid]): hp 0..1; out = the vid while deployed. */
+export interface HangarEntry {
+  id: string;
+  hp: number;
+  world: string;
+  damaged?: boolean;
+  salvaged?: boolean;
+  out?: string;
+}
+
+/** A machine out in the world (Vehicles `active`): cell coordinates; the pilot drives it in the game layer. */
+export interface VehicleState {
+  vid: string;
+  id: string;
+  bay: string;
+  world: string;
+  x: number;
+  z: number;
+  facing: number;
+  hp: number;
+  maxHp: number;
+  ammo: number;
+  /** ticks */
+  warmUntil: number;
+  stoneUntil: number;
+  wreckUntil?: number;
+  wreck?: boolean;
+  /** weapon / ability id -> tick it is ready */
+  cds: Record<string, number>;
+  /** the player is in the pilot seat */
+  piloted?: boolean;
+  /** where the last shot went (render) */
+  aim?: [number, number];
+  /** worn like a suit (the Pathfinder Exo): no apron, it goes back to its bay when taken off */
+  exo?: boolean;
+  /** a projected shield dome (Titan Ward): ticks, absorb pool, radius in studs, share of a hit that gets through */
+  dome?: { until: number; absorb: number; radius: number; mult: number };
+  /** field repair: until (tick), hp per second */
+  healUntil?: number;
+  healRate?: number;
+  boostUntil?: number;
+  boostMult?: number;
+  scanUntil?: number;
+  scanMult?: number;
+}
+
+/**
+ * Survival, Defenses, statues and machines (Services/Survival, Defenses, World statues, Vehicles), created on first
+ * use. Times are ticks. Its own random stream keeps the factory's draws (storms, expeditions) where they were.
+ */
+export interface CombatState {
+  rng: number;
+  /** the player's vitals (Kingdom profile hp / hunger, 0..100 hunger) */
+  hp: number;
+  hunger: number;
+  /** the outfit worn (Survival.wear; it stays in the backpack) */
+  wear?: string;
+  /** blacked out: back at the clearing at this tick */
+  deadUntil?: number;
+  /** petrified (a stone pulse) until this tick */
+  stoneUntil?: number;
+  /** People actives: Spear Wall halves hits; Silver Tongue / Infiltrate makes hostiles ignore the player */
+  guardUntil?: number;
+  calmUntil?: number;
+  /** tick of the player's last swing */
+  lastAttack: number;
+  creatures: CreatureState[];
+  nextId: number;
+  tele: TelegraphState[];
+  /** decoy beacons (cells): robots chase these instead of the player */
+  decoys: { x: number; z: number; until: number }[];
+  /** places on this edition's map for things the source puts at landmarks: boss arenas, the raid camp (cells) */
+  sites: Record<string, [number, number]>;
+  statues: StatueState[];
+  nextStatue: number;
+  /** defences by building uid */
+  defs: Record<string, DefenseState>;
+  /** Mech Bay hangars by bay uid, machines in the field */
+  hangar: Record<string, HangarEntry[]>;
+  vehicles: VehicleState[];
+  nextVid: number;
+  /** creatures killed, by kind (stats) */
+  killed: Record<string, number>;
+  /** chapters whose wake statues are out (Story wakeStatues) */
+  woke?: Record<string, true>;
 }
 
 export type WorkerMode = 'optional' | 'required';
@@ -369,6 +558,12 @@ export interface SimSettings {
   externalObjectives: 'auto' | 'manual';
   /** thunderstorms (lightning rods only run during one). Default on. */
   storms: boolean;
+  /**
+   * survival and combat (combat.ts, creatures.ts, ...): health and hunger, wildlife, raids, bosses, defences, statues
+   * and machines. Default on; with it on, the story's defeat / revive / wake objectives on the home world are played
+   * (not completed by themselves). Off = the wave-1 factory game without them.
+   */
+  combat: boolean;
 }
 
 export interface WorldState {
@@ -404,7 +599,14 @@ export interface WorldState {
   env: EnvState;
   /** drones, blueprints, ghosts, deconstruction and robots (Services/Logistics + Roboports); created on first use */
   logistics?: LogisticsState;
+  /** survival, creatures, defences, statues and machines; created on first use */
+  combat?: CombatState;
 }
+
+/** How a projectile / beam / arc looks (the renderer draws it from `shot` events). */
+export type ShotStyle = 'tower' | 'gun' | 'slug' | 'zap' | 'emp_zap' | 'beam' | 'bolt' | 'throw';
+/** A ring / burst on the ground (the renderer draws it from `blast` events). */
+export type BlastStyle = 'explode' | 'pulse' | 'emp' | 'sonic' | 'stomp' | 'slam' | 'revive' | 'stone' | 'heal' | 'decoy';
 
 export type Result<T = unknown> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -438,5 +640,31 @@ export type SimEvent =
   | { type: 'deconstruct'; id: string }
   /** an item was sold at a Market */
   | { type: 'sell'; item: string; n: number; sols: number }
-  /** a Clinic healed the player standing near it (health itself is not simulated in this edition) */
-  | { type: 'heal'; uid: string; n: number };
+  /** a Clinic healed the player standing near it (n = the heal it gives; health is in state.combat) */
+  | { type: 'heal'; uid: string; n: number }
+  // ---- combat (combat.ts, creatures.ts, defenses.ts, statues.ts, mechs.ts)
+  /** the player took n damage (after armour, guard, domes, a machine) */
+  | { type: 'hurt'; n: number; dtype: string }
+  /** the player blacked out / woke up back at the clearing */
+  | { type: 'died' }
+  | { type: 'respawn'; x: number; z: number }
+  /** a creature took a hit (by: who struck it) */
+  | { type: 'hit'; id: number; n: number; x: number; z: number; by: 'player' | 'tower' | 'turret' | 'mech' | 'ally' }
+  /** a creature died (or slipped away: fled = true) */
+  | { type: 'kill'; id: number; kind: string; x: number; z: number; fled?: boolean }
+  /** a shot / beam / arc / thrown bomb from -> to (cells; h = muzzle height in cells) */
+  | { type: 'shot'; from: [number, number]; to: [number, number]; style: ShotStyle; h?: number }
+  /** a burst on the ground (cells) */
+  | { type: 'blast'; x: number; z: number; r: number; style: BlastStyle }
+  /** a telegraphed attack was announced (its ring is in combat.tele until it lands) */
+  | { type: 'telegraph'; from: number; kind: string; x: number; z: number; r: number; secs: number; text?: string }
+  /** a boss appeared / was defeated */
+  | { type: 'boss'; id: string; name: string; on: boolean }
+  /** raiders are coming (n this wave) */
+  | { type: 'raid'; n: number; x: number; z: number }
+  /** the player was turned to stone / freed */
+  | { type: 'stone'; on: boolean }
+  /** a statue (or a stilled machine) was revived with Dawnwater */
+  | { type: 'revive'; who: string; x: number; z: number }
+  /** a machine was deployed, boarded, left, wrecked, recalled or stone-disabled */
+  | { type: 'mech'; vid: string; what: 'deploy' | 'enter' | 'exit' | 'wreck' | 'recall' | 'stone' | 'repair' };

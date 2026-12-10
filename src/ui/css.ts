@@ -331,6 +331,29 @@ export const UI_CSS = `
 .cq .pi{display:flex;gap:4px;padding:4px;align-items:center}
 .cq .t{position:absolute;left:0;right:0;top:-18px;text-align:center}
 .pow .pi{display:flex;align-items:center;gap:8px;padding:0 10px}
+.equip{gap:8px;align-items:center;padding:6px 0 2px;border-top:1px solid var(--slate-700)}
+.vitals .pi{display:flex;flex-direction:column;gap:5px;padding:8px 10px}
+.vitals .vrow{gap:8px;align-items:center}
+.vitals .vic{display:inline-flex;width:16px}
+.vitals .num{min-width:28px;text-align:right;font-size:12px}
+.vitals .pbar{height:8px}
+.pbar.hp>i{background:var(--bad);box-shadow:inset -2px 0 0 #F48A98}
+.pbar.hp.low>i{animation:hplow 900ms ease-in-out infinite}
+@keyframes hplow{50%{opacity:0.55}}
+#ui.rm .pbar.hp.low>i{animation:none}
+.pbar.food>i{background:var(--amber-500)}
+.pbar.food.low>i{background:var(--warn)}
+.vitals .vfoot{gap:6px;align-items:center}
+.vitals .gear{gap:8px;flex-wrap:nowrap}
+.vitals .gear .chip>img{width:20px;height:20px}
+.vitals .vstate{font:600 12px/16px var(--font-ui)}
+.vitals .mechrow{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--slate-700);padding-top:5px}
+.vitals .mechrow .row{gap:8px;align-items:center}
+.pbar.mhp>i{background:var(--ok)}
+.bossbar .pi{display:flex;flex-direction:column;gap:4px;padding:8px 12px}
+.bossbar .bn{font:700 15px/20px var(--font-ui);color:var(--text-strong);margin-right:8px}
+.bossbar .pbar{height:10px;flex:none;width:100%}
+.pbar.boss>i{background:var(--bad);box-shadow:inset -2px 0 0 #F48A98}
 .tools .pi{display:grid;grid-template-columns:repeat(3,40px);gap:4px;padding:0;background:transparent;box-shadow:none;clip-path:none}
 .tools .pf{background:transparent;clip-path:none;padding:0}
 .tools .btn{width:40px;height:40px;padding:0}

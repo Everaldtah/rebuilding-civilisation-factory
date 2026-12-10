@@ -450,8 +450,160 @@ export interface SpaceTechsFile {
   techs: TechDef[];
 }
 
-/** Loosely typed module dump (machines.json, suit_modules.json, bosses.json, projects.json, voyages.json, ...). */
+/** Loosely typed module dump (suit_modules.json, projects.json, voyages.json, ...). */
 export type ModuleDump = Record<string, unknown>;
+
+// ------------------------------------------------------------------------------------------ bosses.json
+/** A boss attack (Defs/Space/Bosses, and Survival's BASE_BOSSES): telegraphed, then it lands. */
+export interface BossAttack {
+  kind: 'slam' | 'charge' | 'beam' | 'projectile' | 'hazard' | 'summon' | 'pull' | 'stone_pulse' | string;
+  damage?: number;
+  dtype?: string;
+  /** seconds before it can be used again */
+  cd?: number;
+  /** studs: slam / hazard / stone pulse ring */
+  radius?: number;
+  /** studs: charge / beam reach */
+  range?: number;
+  /** seconds of warning before it lands */
+  telegraph?: number;
+  text?: string;
+  /** summons: [unit id, count] */
+  adds?: [string, number][];
+  /** stone pulse: seconds a person stays stone */
+  petrify?: number;
+}
+
+export interface BossPhase {
+  /** starts when hp / max drops to this fraction */
+  at: number;
+  attacks: string[];
+  shield?: { breakWith?: string; text?: string };
+  adds?: [string, number][];
+}
+
+/** A boss or a minion unit (Defs/Space/Bosses `list`, CONTRACTS "Combat"). */
+export interface BossDef {
+  id: string;
+  name: string;
+  title?: string;
+  /** a character body (CharacterModels id) */
+  char?: string;
+  look?: string;
+  landmark?: string;
+  /** a planet id, "any" or absent */
+  world?: string;
+  hp: number;
+  hpPerPlayer?: number;
+  size?: number;
+  speed?: number;
+  // minions
+  minion?: boolean;
+  damage?: number;
+  /** studs */
+  range?: number;
+  cd?: number;
+  dtype?: string;
+  /** "stone_pulse": the unit's attack petrifies */
+  attack?: string;
+  petrify?: number;
+  mechStone?: number;
+  traits?: string[];
+  resist?: Record<string, number>;
+  stunSecs?: number;
+  calls?: { id: string; n?: number; every?: number };
+  steals?: { n?: number; every?: number };
+  flees?: number;
+  targets?: string;
+  drops?: Counts;
+  text?: string;
+  lore?: string;
+  front?: string;
+  pilot?: string;
+  // bosses
+  phases?: BossPhase[];
+  attacks?: Record<string, BossAttack>;
+  weakness?: { item?: string; mult?: number; text?: string };
+}
+
+export interface BossesFile {
+  FRONTS: { world: string; units: string[]; bosses: string[]; counter?: string; council?: string }[];
+  list: BossDef[];
+}
+
+// ------------------------------------------------------------------------------------------ machines.json
+export interface VehicleWeapon {
+  id: string;
+  name: string;
+  /** melee | projectile | beam | lance | cone | sonic | emp | grapple */
+  kind: string;
+  damage: number;
+  dtype?: string;
+  cd: number;
+  /** studs */
+  range: number;
+  radius?: number;
+  seat: string;
+  color?: string;
+  ammo?: number;
+  ammoItem?: string;
+  arc?: number;
+  needsSun?: boolean;
+}
+
+export interface VehicleAbility {
+  id: string;
+  name: string;
+  /** double_jump | slam | stomp | boost | shield | grapple | sonar | dive | repair | scan */
+  kind: string;
+  cd: number;
+  seat: string;
+  desc?: string;
+  damage?: number;
+  dtype?: string;
+  radius?: number;
+  range?: number;
+  dur?: number;
+  mult?: number;
+  absorb?: number;
+  heal?: number;
+}
+
+/** A machine the Mech Bay builds (Defs/Space/Machines `vehicles`). */
+export interface VehicleDef {
+  id: string;
+  name: string;
+  /** exo | rover | mech | drone_swarm | colossus | ... */
+  class: string;
+  arc: number;
+  hp: number;
+  armor?: number;
+  cladding?: boolean;
+  /** studs */
+  size?: number;
+  /** studs / s */
+  speed?: number;
+  turn?: number;
+  jump?: number;
+  mag?: number;
+  carry?: number;
+  seats: string[];
+  weapons: VehicleWeapon[];
+  abilities: VehicleAbility[];
+  look?: string;
+  desc?: string;
+  worlds?: string[];
+}
+
+export interface MachinesFile {
+  AMMO: string;
+  MOD_KEYS: string[];
+  buildings: BuildingDef[];
+  items: ItemDef[];
+  recipes: RecipeDef[];
+  techs: TechDef[];
+  vehicles: VehicleDef[];
+}
 
 /** Everything the simulation needs. */
 export interface GameData {
@@ -468,4 +620,8 @@ export interface GameData {
   guide: GuideFile;
   /** cutscene text (story dialogue) */
   cinematics: CinematicsFile;
+  /** expansion bosses and minion units (combat; absent = no expansion units) */
+  bosses?: BossesFile;
+  /** the Kingdom's machines: Mech Bay vehicles, defences, coil slugs (combat; absent = no machines) */
+  machines?: MachinesFile;
 }

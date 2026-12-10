@@ -60,3 +60,7 @@ placeholder = dropping art/characters/<id>.glb and re-rendering that id. Do not 
 - Store: real-money purchases via a payment processor the owner will connect later. Build the catalogue/entitlement
   layer with a provider-agnostic interface and NO live payments until the owner supplies the processor. Nothing paid
   works in Versus (same rule as the source).
+
+## Release decision (owner, 2026-12-10)
+No public download yet: the PC installer is not published (no GitHub Release, no website button, no Zenith.net listing)
+until more of the game is ported (combat, sailing, space, Versus). Ask the owner again when that point is reached.

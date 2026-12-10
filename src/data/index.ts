@@ -27,7 +27,7 @@ import voyagesJson from '../../data/voyages.json';
 import metaJson from '../../data/_meta.json';
 
 import type {
-  BuildingDef, CharactersFile, CinematicsFile, ConfigFile, DifficultyFile, GameData, GuideFile, ItemDef, ModuleDump, PlanetsFile,
+  BossesFile, BuildingDef, CharactersFile, CinematicsFile, ConfigFile, DifficultyFile, GameData, GuideFile, ItemDef, MachinesFile, ModuleDump, PlanetsFile,
   RecipeDef, RegionsFile, SciencePacksFile, SpaceTechsFile, StoryFile, TechsFile,
 } from './types';
 
@@ -56,9 +56,9 @@ export const spaceRecipes = as<RecipeDef[]>(spaceRecipesJson);
 export const spaceTechs = as<SpaceTechsFile>(spaceTechsJson);
 export const spaceStory = as<ModuleDump>(spaceStoryJson);
 export const spaceCharacters = as<ModuleDump>(spaceCharactersJson);
-export const machines = as<ModuleDump>(machinesJson);
+export const machines = as<MachinesFile>(machinesJson);
 export const suitModules = as<ModuleDump>(suitModulesJson);
-export const bosses = as<ModuleDump>(bossesJson);
+export const bosses = as<BossesFile>(bossesJson);
 export const projects = as<ModuleDump>(projectsJson);
 export const voyages = as<ModuleDump>(voyagesJson);
 /** export provenance: source commit, counts, dropped functions and index aliases */
@@ -66,7 +66,7 @@ export const meta = as<{ source: { commit: string }; counts: Record<string, numb
 
 /** The data the simulation runs on (the merged base + expansion lists, as the source game loads them). */
 export const gameData: GameData = {
-  buildings, items, recipes, techs, sciencepacks, story, characters, difficulty, config, guide, cinematics,
+  buildings, items, recipes, techs, sciencepacks, story, characters, difficulty, config, guide, cinematics, bosses, machines,
 };
 
 /** Id lookups for the lists (the Luau byId tables, which the export drops as aliases). */

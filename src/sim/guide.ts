@@ -10,6 +10,8 @@ import { footprint, techTier } from './db';
 import { recipeUnlocked } from './buildings';
 import { bestTool, nodeAtCell } from './crafting';
 import { bonusAt } from './people';
+import { enemyDef } from './creatures';
+import { statueFor, standingStatues } from './statues';
 import { awayChars } from './story';
 import { available, bagCount, nearStore } from './inventory';
 import { missingFor, techUnits } from './research';
@@ -65,7 +67,7 @@ export interface GuideStep {
 
 /** A resolved "find": what to mark in the world (cells), and what it is. */
 export interface GuideTarget {
-  kind: 'node' | 'building' | 'deposit';
+  kind: 'node' | 'building' | 'deposit' | 'statue' | 'enemy' | 'landmark';
   /** footprint top-left cell and size */
   x: number;
   z: number;
@@ -74,6 +76,9 @@ export interface GuideTarget {
   /** node id or building uid */
   node?: number;
   uid?: string;
+  /** statue id / creature id (combat) */
+  statue?: string;
+  creature?: number;
   /** distance in cells from the point asked about */
   dist: number;
 }
@@ -91,6 +96,7 @@ export const EDITION = {
   craftAtStore: 'Part of it is in the Storehouse: hand crafting uses the store when you stand next to it, so walk up to the Storehouse (marked) first.',
   machine: (machine: string, item: string) => `Walk to the ${machine} (follow the arrows). Click it, pick ${item} as its recipe, then press Insert. When it's done, press Take all.`,
   experiment: (a: string, b: string) => `Click a Research Bench: under Experiment, pick ${a} + ${b} and press Experiment (stand next to it).`,
+  fight: 'Click the enemy to hit it with your best weapon (you walk up to it; hold to keep swinging), X throws a bomb at the cursor, and step out of the red rings before they land. Eat to heal.',
 };
 
 /** The source's hints, with this edition's controls where the Roblox game's differ. */
@@ -98,7 +104,7 @@ export function editionText(s: string): string {
   return s
     .replace(/Hold the prompt on ([a-z ]+)\./gi, (_m, what: string) => `Click ${what} to gather.`)
     .replace(/\(E at (an? [A-Z][\w ]+)\)/g, '(click $1)')
-    .replace(/hold F on its Revive prompt/gi, 'use its Revive button')
+    .replace(/hold F on its Revive prompt/gi, 'click the statue')
     .replace(/press E/g, 'click it');
 }
 
@@ -732,6 +738,41 @@ function researchPlan(w: World, id: string, at: [number, number]): PlanStep[] | 
   return out.some((st) => !st.done) ? out : undefined;
 }
 
+// Who a "defeat" objective is about (the source Guide's EARTH_PLACE / EARTH_ENEMY, then the Bosses data).
+const EARTH_PLACE: Record<string, string> = {
+  arena: 'the trial ground in the village square', halcyon_village: 'Halcyon village', island_palace: 'the Island Keep',
+  seedvault: 'the Seed Vault', moon_base: 'the Moon base',
+};
+const EARTH_WEAK: Record<string, string> = {
+  soren: 'Electricity breaks his guard: use a taser when he parries.',
+  corve: 'Jam his orders with a radio set.',
+  custodian: 'Resonance codes: science talks back.',
+};
+
+export function enemyInfo(w: World, id: string): { name: string; minion: boolean; landmark?: string; weak?: string; air: boolean } | undefined {
+  if (id === 'raider') return { name: 'Raiders', minion: true, air: false };
+  const b = enemyDef(w, id);
+  if (!b) return undefined;
+  const out: { name: string; minion: boolean; landmark?: string; weak?: string; air: boolean } = { name: b.name, minion: b.minion === true, air: id === 'wynn_air' };
+  if (b.landmark) out.landmark = b.landmark;
+  const weak = EARTH_WEAK[id] ?? b.weakness?.text ?? b.text;
+  if (weak) out.weak = weak;
+  return out;
+}
+
+/** The first missing prerequisite of a tech (depth first, in data order) that can be researched right now. */
+function researchableRoot(w: World, id: string, seen: Set<string>): string | undefined {
+  if (seen.has(id)) return undefined;
+  seen.add(id);
+  for (const m of missingFor(w, id)) {
+    if (m.kind !== 'pre') continue;
+    if (missingFor(w, m.id).length === 0) return m.id;
+    const deeper = researchableRoot(w, m.id, seen);
+    if (deeper) return deeper;
+  }
+  return undefined;
+}
+
 /** The Guide's next step for the story's first open objective (G.nextStep). `from` = the player's cell position. */
 export function nextStep(w: World, from?: [number, number]): GuideStep | undefined {
   const open = firstOpenObjective(w);
@@ -750,6 +791,7 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
   let act: GuideAct | undefined;
   const kind = o.kind;
   const hintPre = hint ? `${hint} ` : '';
+  let planned: PlanStep[] | undefined;
   let tool: string | undefined;
   if ((kind === 'gather' || kind === 'discover') && o.id) {
     find = { node: o.id };
@@ -805,11 +847,17 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     how = hint ?? 'Go to a Launch Pad and click it: the Travel picker flies you there.';
     find = { building: 'launch_pad' };
     label = 'Launch Pad';
-  } else if (kind === 'revive') {
-    const c = o.id ? w.db.characters.get(o.id) : undefined;
-    label = `${c?.name ?? o.id}'s statue`;
-    find = { statue: o.id ?? '' };
-    how = `${hintPre}Carry Dawnwater to the statue and use its Revive prompt.`;
+  } else if (kind === 'revive' || (kind === 'wake' && w.state.combat)) {
+    const c = kind === 'revive' && o.id ? w.db.characters.get(o.id) : undefined;
+    label = kind === 'revive' ? `${c?.name ?? o.id}'s statue` : 'A stilled villager';
+    find = { statue: kind === 'revive' ? (o.id ?? '') : '' };
+    how = kind === 'revive' ? `${hintPre}Carry Dawnwater to the statue and click it to revive.` : `${hintPre}Carry Dawnwater to a stilled villager's statue and click it to revive.`;
+    // port: no Dawnwater to hand: the plan makes one first (the source leaves that to the player)
+    if (haveAll(w, 'dawnwater') < 1 && w.db.items.has('dawnwater')) {
+      const pl = plan(w, 'dawnwater', 1, false, at);
+      pl.push({ text: kind === 'revive' ? `Revive ${c?.name ?? o.id}` : 'Revive a villager', how, done: false, find, label });
+      planned = pl;
+    }
   } else if (kind === 'have' && o.id) {
     how = `${hintPre}Keep ${need} ${nm(w, o.id)} in the Storehouse and backpacks (you have ${haveAll(w, o.id)}).`;
     if (isRaw(w, o.id)) {
@@ -850,20 +898,40 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
       }
     }
   } else if (kind === 'defeat') {
-    how = `${hintPre}Left-click the enemy to hit it with your best weapon (stand close), G throws a bomb, and step out of the red rings before they land. Eat to heal.`;
+    const e = o.id ? enemyInfo(w, o.id) : undefined;
+    const bits: string[] = [];
+    if (hint) bits.push(hint);
+    if (e) {
+      if (e.minion) {
+        bits.push(`They come to you while this objective is open: stay out in the open and they find you (${e.name}).`);
+      } else if (e.landmark) {
+        bits.push(`${e.name} waits at ${EARTH_PLACE[e.landmark] ?? 'the marked place'}.`);
+        if (w.state.combat?.sites[e.landmark]) find = { landmark: e.landmark };
+      }
+      if (e.weak) bits.push(`${e.minion ? '' : 'Weak point: '}${e.weak}`);
+    }
+    bits.push(e?.air ? 'Board your Airplane and fight from the air; keep moving, and break off to eat when your health is low.'
+      : EDITION.fight);
+    how = bits.join(' ');
+    if (o.id && findTarget(w, { enemy: o.id }, at)) find = { enemy: o.id };
+    if (e) label = e.name;
   } else if (kind === 'launch' || kind === 'project' || kind === 'wake' || kind === 'botbuild' || kind === 'deconstruct' || kind === 'travel' || kind === 'route') {
     how = hint ?? '';
   }
   if (how === '') how = o.text ?? '';
   // the step-by-step plan for objectives that need an item: its first open step is what to do now
-  let pl: PlanStep[] | undefined;
-  if (tool && kind !== 'craft') {
+  let pl: PlanStep[] | undefined = planned;
+  if (pl) {
+    // (revive / wake: Dawnwater first)
+  } else if (tool && kind !== 'craft') {
     pl = plan(w, tool, 1, false, at);
     const st: PlanStep = { text: (kind === 'discover' ? 'Find ' : 'Gather ') + nm(w, o.id!), how: `Walk up to ${source(w, o.id!)} and ${EDITION.gatherVerb}.`,
       done: false, find: { node: o.id! }, label: nm(w, o.id!) };
     pl.push(st);
-  } else if (kind === 'research' && o.id && !w.state.research.done[o.id] && missingFor(w, o.id).length === 0) {
-    pl = researchPlan(w, o.id, at);
+  } else if (kind === 'research' && o.id && !w.state.research.done[o.id]) {
+    // port: a tech that waits on other research plans that research first (the deepest one that can start now)
+    const target = missingFor(w, o.id).length === 0 ? o.id : researchableRoot(w, o.id, new Set());
+    if (target) pl = researchPlan(w, target, at);
   } else if (kind === 'experiment') {
     const e = w.db.experiments.find((x) => x.id === o.id);
     if (e && !findTarget(w, { building: 'research_bench' }, at)) {
@@ -983,6 +1051,41 @@ export function findTarget(w: World, find: GuideFind | undefined, from: [number,
     const [fw, fd] = footprint(def(w, best), best.rot);
     return { kind: 'building', x: best.cx, z: best.cz, w: fw, d: fd, uid: best.uid, dist: bd };
   }
+  if ('statue' in find) {
+    // the statue the story names, or (an empty id) the nearest anonymous one
+    let best: { id: string; x: number; z: number } | undefined;
+    let bd = Infinity;
+    for (const s of standingStatues(w)) {
+      if (find.statue ? s.char !== find.statue : s.char !== undefined) continue;
+      const d = Math.hypot(s.x - fx, s.z - fz);
+      if (d < bd) {
+        bd = d;
+        best = s;
+      }
+    }
+    void statueFor;
+    if (!best) return undefined;
+    return { kind: 'statue', x: Math.floor(best.x), z: Math.floor(best.z), w: 1, d: 1, statue: best.id, dist: bd };
+  }
+  if ('enemy' in find) {
+    let best: { id: number; x: number; z: number } | undefined;
+    let bd = Infinity;
+    for (const c of w.state.combat?.creatures ?? []) {
+      if (c.hp <= 0 || c.world !== homeWorld(w) || !(c.def === find.enemy || c.kind === find.enemy)) continue;
+      const d = Math.hypot(c.x - fx, c.z - fz);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    if (!best) return undefined;
+    return { kind: 'enemy', x: Math.floor(best.x), z: Math.floor(best.z), w: 1, d: 1, creature: best.id, dist: bd };
+  }
+  if ('landmark' in find) {
+    const s = w.state.combat?.sites[find.landmark];
+    if (!s) return undefined;
+    return { kind: 'landmark', x: Math.floor(s[0]) - 1, z: Math.floor(s[1]) - 1, w: 3, d: 3, dist: Math.hypot(s[0] - fx, s[1] - fz) };
+  }
   if ('deposit' in find) {
     const want = `deposit:${find.deposit}`;
     const M = w.state.map;
@@ -1021,6 +1124,9 @@ export function findLabel(w: World, find: GuideFind | undefined): string {
   if ('node' in find) return nm(w, find.node);
   if ('deposit' in find) return `${nm(w, find.deposit)} patch`;
   if ('building' in find) return w.db.buildings.get(find.building)?.name ?? find.building;
+  if ('statue' in find) return find.statue ? `${w.db.characters.get(find.statue)?.name ?? find.statue}'s statue` : 'a statue';
+  if ('enemy' in find) return enemyInfo(w, find.enemy)?.name ?? find.enemy;
+  if ('landmark' in find) return EARTH_PLACE[find.landmark] ?? find.landmark;
   return 'it';
 }
 

@@ -2,6 +2,7 @@
 // (set_recipe, set_filter, set_limit, upgrade, insert, take) and what a building accepts from belts and inserters.
 import type { BuildingDef, Counts, RecipeDef } from '../data/types';
 import { footprint } from './db';
+import { defenseAccepts } from './defenses';
 import {
   bagAdd, bagCount, bagTake, itemName, nearStore, storeAdd, storeCount, takeSet,
 } from './inventory';
@@ -364,6 +365,7 @@ export function accepts(w: World, b: BuildingState, item: string): number {
     }
     return Math.max(0, 10 - (b.inp[item] ?? 0));
   }
+  if (kind === 'special' && d.turret) return defenseAccepts(w, b, item); // coil slugs, batteries (defenses.ts)
   if (kind === 'generator' && d.fuelled) {
     if (!w.db.items.get(item)?.fuel) return 0;
     let total = 0;

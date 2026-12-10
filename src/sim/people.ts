@@ -2,6 +2,7 @@
 // assignment to buildings, XP and levels from assigned work, characters away in the story, active abilities.
 // Bodies walking the map are not sim state: src/game/crowd.ts places them (a deterministic presentation layer; the
 // source's NPC walking is cosmetic too: the bonus applies the moment someone is assigned).
+import { areaDamage, combatOn, cs, cureNear, healNear, healPlayer, stunNear } from './combat';
 import { charLevel } from './db';
 import { markModsDirty, mod } from './mods';
 import { addUnits, techUnits } from './research';
@@ -149,10 +150,14 @@ export function bonusAt(w: World, who: string, buildingId: string): number {
 }
 
 // ------------------------------------------------------------------------------------------------ abilities
+/** People actives that need survival and combat (combat.ts): calm, guard, heals, the feast and every damage active. */
+const COMBAT_ACTIVES = new Set(['feast', 'silver_tongue', 'infiltrate', 'spear_wall', 'hope', 'triage']);
+
 /**
  * People.ability for the abilities this edition can simulate: timed boosts of research / machine / extract / gather
- * (discipline-scoped research too), Perfect Stitch (instant hand crafts), field notes and debug (research units).
- * Combat, healing, scouting, shop and travel abilities belong to later waves.
+ * (discipline-scoped research too), Perfect Stitch (instant hand crafts), field notes and debug (research units), and
+ * with survival on (settings.combat) the fighting and healing ones. Scouting, shop and travel abilities belong to
+ * later waves.
  */
 export function abilityBlock(w: World, id: string): string | undefined {
   const c = w.db.characters.get(id);
@@ -164,6 +169,10 @@ export function abilityBlock(w: World, id: string): string | undefined {
   const boosts = a['research'] !== undefined || a['machine'] !== undefined || a['extract'] !== undefined || (a['gather'] !== undefined && a.id !== 'feast');
   if (boosts || a.id === 'stitch') return undefined;
   if (a.id === 'field_notes' || a.id === 'debug') return w.state.research.current ? undefined : 'Pick a research first';
+  if (combatOn(w) && (COMBAT_ACTIVES.has(a.id) || typeof a['damage'] === 'number')) {
+    if (w.state.combat?.deadUntil !== undefined) return 'You blacked out';
+    return undefined;
+  }
   return 'Not available in this version yet';
 }
 
@@ -173,7 +182,31 @@ export function useAbility(w: World, id: string): Result<string> {
   const c = w.db.characters.get(id)!;
   const a = c.active as Record<string, unknown> & { id: string; name: string; cd: number; dur?: number };
   const num = (k: string): number | undefined => (typeof a[k] === 'number' ? (a[k] as number) : undefined);
-  if (a.id === 'stitch') {
+  const p = w.state.player;
+  const boosts = a['research'] !== undefined || a['machine'] !== undefined || a['extract'] !== undefined || (a['gather'] !== undefined && a.id !== 'feast');
+  if (!boosts && combatOn(w) && (COMBAT_ACTIVES.has(a.id) || num('damage') !== undefined)) {
+    // the source's survival actives (People.ability)
+    const c = cs(w);
+    const tick = w.state.tick;
+    const dur = Math.round((a.dur ?? 20) * w.db.hz);
+    if (a.id === 'feast') {
+      c.hunger = 100;
+      (w.state.boosts ??= []).push({ char: id, name: a.name, until: tick + Math.round((a.dur ?? 60) * w.db.hz), mods: { gather: num('gather') ?? 0.2 } });
+      markModsDirty(w);
+    } else if (a.id === 'silver_tongue' || a.id === 'infiltrate') {
+      c.calmUntil = tick + dur;
+    } else if (a.id === 'spear_wall') {
+      c.guardUntil = tick + dur;
+    } else if (a.id === 'hope' || a.id === 'triage') {
+      healPlayer(w, a.id === 'triage' ? 1e6 : (num('heal') ?? 50));
+    } else {
+      const hits = areaDamage(w, p.x, p.z, num('radius') ?? num('range') ?? 20, num('damage')! * (1 + mod(w, 'combat')), 'kinetic', 'ally');
+      if (hits === 0 && a.id !== 'snipe') notify(w, 'No enemies in range', 'info');
+    }
+    if (num('heal') !== undefined && a.id !== 'hope' && a.id !== 'triage') healNear(w, p.x, p.z, num('radius') ?? 30, num('heal')!);
+    if (num('cure') !== undefined) cureNear(w, p.x, p.z, num('radius') ?? 30);
+    if (num('stun') !== undefined) stunNear(w, p.x, p.z, num('radius') ?? 30, num('stun')!);
+  } else if (a.id === 'stitch') {
     w.state.instantCrafts = (w.state.instantCrafts ?? 0) + (num('crafts') ?? 10);
   } else if (a.id === 'field_notes') {
     addUnits(w, w.state.research.current!, num('units') ?? 10);

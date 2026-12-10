@@ -278,6 +278,8 @@ const KEYS: [string, string[]][] = [
   ['Remove a building', ['Right-click']], ['Rotate', ['R']], ['Copy a building', ['Q']], ['Follow the explorer', ['F']],
   ['Inventory and crafting', ['E']], ['Knowledge', ['T']], ['Map', ['M']], ['Build menu', ['B']], ['People', ['P']],
   ['Guide', ['G']], ['Handbook', ['H']], ['Quickbar', ['1', '–', '0']],
+  ['Attack a creature / revive a statue / board a machine', ['Click']], ['Throw a bomb at the cursor', ['X']],
+  ['In a machine: fire / second weapon', ['Click', 'Shift']], ['In a machine: ability / leave', ['V', 'X']],
   ['Quickbar, second row', ['Shift', '1', '–', '0']], ['Pause', ['Space']], ['Slower / faster', ['[', ']']], ['Photo mode', ['F2']],
   ['Next line / skip a scene', ['Space', 'Esc']], ['Close / menu', ['Esc']],
 ];
@@ -301,6 +303,7 @@ export class SettingsWindow extends Panel {
       h('div.setrow', null, h('span.lbl.t-body', null, 'Motion'), swRow('Reduce motion', ui.prefs.reduceMotion, (on) => ui.setPrefs({ reduceMotion: on }), 'No sliding or pulsing; bars still fill.')),
       h('div.sect', null, 'Game'),
       h('div.setrow', null, h('span.lbl.t-body', null, 'Autosave'), this.autoSeg),
+      h('div.setrow', null, h('span.lbl.t-body', null, 'Fights'), swRow('Damage numbers', ui.prefs.damageNumbers === true, (on) => ui.setPrefs({ damageNumbers: on }), 'Numbers over every hit.')),
       h('div.sect', null, 'Keys'),
       kb,
       h('div.divider'),

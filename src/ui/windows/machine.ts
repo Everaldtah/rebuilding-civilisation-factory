@@ -456,6 +456,65 @@ export class MachineWindow extends Panel {
     return out;
   }
 
+  /** Turrets, towers, mines and domes (Defenses: the Defense / Ammo / Pool attributes) and the Mech Bay's hangar. */
+  private combatRows(m: MachineInfo, d: BuildingDef): Child[] {
+    const ui = this.ui;
+    const out: Child[] = [];
+    const dv = ui.api.combat.defense(m.uid);
+    if (dv) {
+      const TEXT: Record<string, [string, string]> = {
+        ready: ['Ready', 'var(--ok)'], no_power: ['No power', 'var(--bad)'], no_ammo: ['Out of ammo', 'var(--bad)'],
+        no_battery: ['Needs a battery to re-arm', 'var(--warn)'], spent: ['Spent', 'var(--warn)'],
+      };
+      const [t, c] = m.id === 'watchtower' ? (m.status === 'no_worker' ? ['Needs a guard', 'var(--warn)'] : ['On watch', 'var(--ok)'])
+        : TEXT[dv.attr] ?? [dv.attr, 'var(--text-muted)'];
+      out.push(this.row('Defence', h('span.t-strong', { style: `color:${c}` }, t),
+        dv.spent && dv.rearmIn ? h('span.t-small.t-muted', null, `re-arms in ${dv.rearmIn} s`) : null));
+      if (m.id === 'watchtower') {
+        out.push(h('div.t-small.t-muted', null, 'A guard in the tower shoots the nearest raider or beast within 90 studs every 1.5 s. Assign a worker below.'));
+      }
+      if (dv.ammoItem) {
+        out.push(this.row(dv.ammoItem === 'battery' ? 'Re-arm' : 'Ammo', slot(ui, { id: dv.ammoItem, count: dv.ammo ?? 0, size: 'c' }),
+          h('span.t-small.t-muted.grow', null, dv.ammoItem === 'battery' ? 'A battery re-arms it after it fires.' : 'Inserters and drones load it; it also draws from the Storehouse.'),
+          dv.spent ? h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'rearm', uid: m.uid }) }, 'Re-arm') : null));
+      }
+      if (dv.max !== undefined && dv.max > 0) {
+        out.push(this.row('Shield', h('div.pbar.pow.grow', null, h('i', { style: `width:${clamp((dv.pool ?? 0) / dv.max, 0, 1) * 100}%` })),
+          h('span.num', null, `${dv.pool ?? 0} / ${dv.max}`), h('span.t-small.t-muted', null, dv.on ? 'up' : 'down')));
+      }
+    }
+    const hv = m.id === 'mech_bay' ? ui.api.combat.hangar(m.uid) : undefined;
+    if (hv) {
+      out.push(h('div.sect', null, `Hangar · ${hv.list.length} / ${hv.slots}`));
+      if (!hv.powered) out.push(h('div.t-small', { style: 'color:var(--warn)' }, 'No power: docked machines do not mend and repairs wait.'));
+      for (const e of hv.list) {
+        const st = e.out ? 'Out' : e.damaged ? 'Wrecked' : `${Math.round(e.hp * 100)}%`;
+        const btns: Child[] = [];
+        if (!e.out && !e.damaged) btns.push(h('button.btn.s24.pri', { onclick: () => ui.dispatch({ type: 'deploy', bay: m.uid, vehicle: e.id, index: e.index }) }, 'Deploy'));
+        if (e.out) btns.push(h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'recall', vid: e.out }) }, 'Recall'));
+        if (e.damaged) {
+          const cost = h('div.chips');
+          for (const [id, n] of Object.entries(e.repair ?? {})) {
+            const have = ui.api.view.available(id);
+            cost.appendChild(h('span.chip', { 'data-tip': `item:${id}` }, h('img', { src: ui.iconUrl(id, 20), alt: '' }), h(`span.num${have < n ? '.t-bad' : ''}`, null, fmtCount(n))));
+          }
+          btns.push(cost, h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'repairMech', bay: m.uid, index: e.index }) }, 'Repair'));
+        }
+        if (!e.out && !e.damaged && e.hp >= 0.999) btns.push(h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'stowMech', bay: m.uid, index: e.index }) }, 'Stow'));
+        out.push(this.row(e.name, slot(ui, { id: e.id, size: 'c' }), h('span.t-small.t-muted.grow', null, st), ...btns));
+      }
+      for (const [id, n] of Object.entries(hv.ready)) {
+        if (hv.list.some((e) => e.id === id && !e.out && !e.damaged)) continue;
+        out.push(this.row(ui.L.name(id), slot(ui, { id, count: n, size: 'c' }), h('span.t-small.t-muted.grow', null, 'Built: deploys onto the apron'),
+          h('button.btn.s24.pri', { onclick: () => ui.dispatch({ type: 'deploy', bay: m.uid, vehicle: id }) }, 'Deploy')));
+      }
+      if (hv.list.length === 0 && Object.keys(hv.ready).length === 0) out.push(h('div.empty', null, 'Pick a machine as the recipe to build one here, then deploy it.'));
+      out.push(h('div.t-small.t-muted', null, 'Click a machine in the world to board it. In a machine: click fires, Shift+click the second weapon, V its ability, X leaves.'));
+    }
+    void d;
+    return out;
+  }
+
   private workerRow(m: MachineInfo, d: BuildingDef): Child[] {
     const ui = this.ui;
     const chars = ui.api.view.chars().filter((c) => c.recruited && !c.away);
@@ -544,7 +603,8 @@ export class MachineWindow extends Panel {
     const gact = (gcur ?? gs)?.act as { uid?: string } | undefined;
     const guideHere = gs && (gact?.uid === uid || gfind?.building === m.id) ? { text: gcur?.text ?? gs.title, how: gcur?.how ?? gs.how } : undefined;
     const key = JSON.stringify([m, Math.round(m.progress * 40), ui.techView().progress[ui.api.world.state.research.current ?? ''], ui.scale,
-      ui.api.world.state.player.bag, d.kind === 'lab' ? ui.api.world.state.research.current : 0, guideHere]);
+      ui.api.world.state.player.bag, d.kind === 'lab' ? ui.api.world.state.research.current : 0, guideHere, ui.api.combat.defense(m.uid),
+      m.id === 'mech_bay' ? ui.api.combat.hangar(m.uid) : 0]);
     if (!this.memo.changed(key) && !force) return;
     this.win.setTitle(m.name, `${ui.L.kindLabel(d.kind)} · ${d.size[0]} × ${d.size[1]}`);
     clear(this.pips);
@@ -587,6 +647,7 @@ export class MachineWindow extends Panel {
       }
     }
     rows.push(...this.logisticsRows(m, d));
+    rows.push(...this.combatRows(m, d));
     if (m.id === 'market') rows.push(...this.marketRows());
     if (m.power.need > 0) {
       const sat = m.power.sat;

@@ -153,7 +153,7 @@ describe('levels and abilities', () => {
     expect(apply(w, { type: 'ability', id: 'haskel' }).ok).toBe(true);
   });
 
-  it('Perfect Stitch makes the next hand crafts instant; combat abilities wait for a later version', () => {
+  it('Perfect Stitch makes the next hand crafts instant; fighting abilities need survival on', () => {
     const w = testWorld();
     withChar(w, 'nadia');
     must(apply(w, { type: 'ability', id: 'nadia' }));
@@ -163,7 +163,10 @@ describe('levels and abilities', () => {
     step(w);
     expect(w.state.player.bag['rope'] ?? 0).toBeGreaterThan(0);
     withChar(w, 'saffi');
-    expect(apply(w, { type: 'ability', id: 'saffi' }).ok).toBe(false);
+    expect(apply(w, { type: 'ability', id: 'saffi' }).ok).toBe(true); // Cliff Dash (combat.ts): nobody in range
+    const off = testWorld({ settings: { combat: false } });
+    withChar(off, 'saffi');
+    expect(apply(off, { type: 'ability', id: 'saffi' }).ok).toBe(false); // no fights in a survival-off world
   });
 
   it('a chapter plays its outro cutscene and remembers it', () => {

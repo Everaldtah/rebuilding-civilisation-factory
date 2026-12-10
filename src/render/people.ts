@@ -2,12 +2,14 @@
 // {idle, walk, work} frame ranges, `fps`, a static shadow per facing), the procedural stand-in figure used until a
 // sheet loads, the soft highlight ring, name tags and the screen boxes used for picking.
 import { AMBER, FONT, hexRgb, shade, SLATE, TEXT, WORLD } from '../ui/tokens';
+import type { CombatActor } from './combat';
 import { haloText } from './procedural';
 import { P } from './projection';
 import { frameCell, type Sprite, type SpriteStore } from './sprites';
 
 export const FACINGS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
-export type Anim = 'idle' | 'walk' | 'work';
+/** Sheet animations: people use idle / walk / work; combat sheets add fly, attack, hit and death (art/REQUESTS.md). */
+export type Anim = 'idle' | 'walk' | 'work' | 'fly' | 'attack' | 'hit' | 'death';
 
 /** Facing in radians clockwise from north (screen up) -> the nearest of the 8 sheet rows. */
 export function facingDir(facing: number): number {
@@ -42,6 +44,8 @@ export function charFrame(sp: Sprite, anim: Anim, t: number): number {
   const n = b - a + 1;
   if (n <= 1) return a;
   const fps = sp.e.fps || 8;
+  // a blow and a fall play once and hold their last frame; the rest loop
+  if (anim === 'hit' || anim === 'death') return a + Math.min(n - 1, Math.max(0, Math.floor(t * fps)));
   return a + (((Math.floor(t * fps) % n) + n) % n);
 }
 
@@ -77,6 +81,8 @@ export interface Actor {
   player: boolean;
   /** the player's facing (radians clockwise from north): drives the ground marker */
   facing?: number;
+  /** a creature, statue or machine (src/render/combat.ts) */
+  combat?: CombatActor;
 }
 
 export function makeActor(store: SpriteStore, sprite: string | undefined, fallbacks: string[], x: number, y: number, key: number,
@@ -119,7 +125,7 @@ export function drawActorShadow(g: CanvasRenderingContext2D, a: Actor, s: number
   g.fill();
 }
 
-const SHADOW_MULT = (() => {
+export const SHADOW_MULT = (() => {
   const [r, g, b] = hexRgb(WORLD.shadowColor);
   const op = WORLD.shadowOpacity * 0.85;
   const m = (c: number) => Math.round(255 * (1 - op * (1 - c / 255)));
@@ -165,7 +171,7 @@ interface FigureColours {
 }
 
 const figCache = new Map<string, FigureColours>();
-function figureColours(color: string): FigureColours {
+export function figureColours(color: string): FigureColours {
   let c = figCache.get(color);
   if (!c) {
     const hex = color.startsWith('#') ? color : `#${color}`;

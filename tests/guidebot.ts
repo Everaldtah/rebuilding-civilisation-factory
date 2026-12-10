@@ -1,10 +1,13 @@
 // A headless "new player" that does only what the Guide says: each turn it reads nextStep() and does its do-it
 // action, or gathers what the step marks, or (for a step with neither) waits for the factory. It uses only the
 // commands the UI offers for that step (craft, research, place where the ghost is green, the machine panel's recipe /
-// Insert from bag / Take outputs, the bench's Combine, assign, deposit). Used by tests/guide.test.ts and by
-// `npx tsx tests/guidebot.ts` style scripts to find where the Guide alone stops carrying a player.
+// Insert from bag / Take outputs, the bench's Combine, assign, deposit, a statue's Revive, a swing / a bomb at the
+// marked enemy). With survival on it also looks after itself the way the HUD asks a player to: it eats when hungry
+// (picking berries if it has nothing to eat), heals when hurt, steps out of red rings and hits back at whatever
+// attacks it. Used by tests/guide.test.ts and by `npx tsx tests/guidebot.ts` style scripts to find where the Guide
+// alone stops carrying a player.
 import {
-  apply, buildingCenter, findTarget, nextStep, previewPlace, step, type GuideStep, type World,
+  apply, bestWeapon, buildingCenter, combatView, findTarget, nextStep, previewPlace, reachFor, step, type GuideStep, type World,
 } from '../src/sim/index';
 
 export interface BotResult {
@@ -43,6 +46,119 @@ function storehouse(w: World): [number, number] {
   return b ? (buildingCenter(w, b.uid) ?? [w.state.player.x, w.state.player.z]) : [w.state.player.x, w.state.player.z];
 }
 
+const FOODS = ['bread', 'cooked_meat', 'cooked_fish', 'berries', 'grapes'];
+const MEDS = ['sulfa_drug', 'herbal_salve'];
+
+/** The nearest free cell centre round a point (statues, enemies: the bot stands beside them). */
+function besideFree(w: World, x: number, z: number): [number, number] {
+  for (let r = 1; r < 6; r++) {
+    for (let k = 0; k < 8 * r; k++) {
+      const a = (k / (8 * r)) * Math.PI * 2;
+      const cx = x + Math.cos(a) * r * 0.8;
+      const cz = z + Math.sin(a) * r * 0.8;
+      const ix = Math.floor(cx);
+      const iz = Math.floor(cz);
+      if (ix < 0 || iz < 0 || ix >= w.state.map.width || iz >= w.state.map.height) continue;
+      const tags = w.rt.tileTags[w.state.map.tiles[iz * w.state.map.width + ix]!];
+      if (tags?.[0] === 'water' || w.rt.grid.has(iz * w.state.map.width + ix)) continue;
+      return [cx, cz];
+    }
+  }
+  return [x, z + 1];
+}
+
+/**
+ * Survival chores (true = the turn was spent): wait out a black-out or stone, step out of a ring about to land, heal,
+ * eat (gathering berries for it), and hit back at a hostile in reach.
+ */
+function survive(w: World, say: (s: string) => void): boolean {
+  const v = combatView(w);
+  if (!v.on) return false;
+  const p = w.state.player;
+  if (v.dead !== undefined || v.stone !== undefined) {
+    step(w, w.db.hz);
+    return true;
+  }
+  // red rings: step out of any that lands within the next second
+  for (const t of v.tele) {
+    if (t.left > 1.2) continue;
+    const d = Math.hypot(p.x - t.x, p.z - t.z);
+    if (d <= t.r + 0.6) {
+      const ax = d > 0.01 ? (p.x - t.x) / d : 1;
+      const az = d > 0.01 ? (p.z - t.z) / d : 0;
+      const [x, z] = besideFree(w, t.x + ax * (t.r + 2), t.z + az * (t.r + 2));
+      apply(w, { type: 'movePlayer', x, z });
+      say('  dodge');
+      return false;
+    }
+  }
+  const bag = w.state.player.bag;
+  if (v.hp < v.maxHp * 0.5) {
+    const med = MEDS.find((m) => (bag[m] ?? 0) > 0);
+    if (med && apply(w, { type: 'use', item: med }).ok) return true;
+  }
+  if (v.hunger < 45 || (v.hp < v.maxHp * 0.4 && v.hunger < 90)) {
+    const food = FOODS.find((f) => (bag[f] ?? 0) > 0 && w.db.items.get(f)?.food);
+    if (food) {
+      apply(w, { type: 'use', item: food });
+      return true;
+    }
+    // nothing to eat: pick berries (one hold per turn)
+    const t = findTarget(w, { node: 'berries' }, [p.x, p.z]);
+    if (t?.node !== undefined) {
+      apply(w, { type: 'movePlayer', x: t.x + 0.5, z: t.z + 0.5 });
+      if (apply(w, { type: 'gather', node: t.node }).ok) {
+        step(w, 2);
+        say('  hungry: picking berries');
+        return true;
+      }
+    }
+  }
+  // hit back at a hostile in reach (the closest)
+  let best: (typeof v.creatures)[number] | undefined;
+  let bd = Infinity;
+  for (const c of v.creatures) {
+    if (!c.hostile) continue;
+    const d = Math.hypot(c.x - p.x, c.z - p.z) * w.db.data.config.CELL;
+    const cr = w.state.combat!.creatures.find((x) => x.id === c.id)!;
+    if (d <= reachFor(w, cr) && d < bd) {
+      bd = d;
+      best = c;
+    }
+  }
+  if (best) {
+    if (apply(w, { type: 'attack', id: best.id }).ok) {
+      step(w, 3);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Fight the marked enemy: stand beside it, swing (a bomb first at a boss weak to bombs), and keep at it. */
+function fight(w: World, id: number, say: (s: string) => void): void {
+  const c = w.state.combat?.creatures.find((x) => x.id === id);
+  if (!c) return;
+  const p = w.state.player;
+  const C = w.db.data.config.CELL;
+  const reach = reachFor(w, c) / C;
+  if (Math.hypot(c.x - p.x, c.z - p.z) > reach * 0.8) {
+    const [x, z] = besideFree(w, c.x, c.z);
+    apply(w, { type: 'movePlayer', x, z });
+  }
+  for (const bomb of ['dynamite', 'bomb']) {
+    if (c.boss && (w.state.player.bag[bomb] ?? 0) > 0 && apply(w, { type: 'throw', item: bomb, x: c.x, z: c.z }).ok) {
+      say(`  threw a ${bomb}`);
+      step(w, 1);
+      return;
+    }
+  }
+  const r = apply(w, { type: 'attack', id });
+  if (!r.ok && r.error !== 'Too fast') say(`  attack failed: ${r.error}`);
+  void bestWeapon;
+  step(w, 3);
+}
+
 /** Runs the bot until the main track reaches `untilChapter` (or finishes), it gets stuck, or `maxSeconds` pass. */
 export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: number; stuckSeconds?: number }): BotResult {
   const log: string[] = [];
@@ -72,7 +188,8 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
     // progress = anything the player can see change: objective progress, bag, store, buildings, research
     const sig = JSON.stringify([s.chapterId, s.index, s.title, Object.values(w.state.story.tracks).map((t) => t.prog),
       Object.keys(w.state.research.done).length, Math.floor(Object.values(w.state.research.progress).reduce((a, b) => a + b, 0)),
-      w.state.buildings.length]);
+      w.state.buildings.length, s.plan?.filter((p) => p.done).length ?? 0, s.plan?.find((p) => !p.done)?.text ?? '',
+      Object.keys(w.state.combat?.killed ?? {}).length, w.state.combat?.creatures.filter((c) => c.boss).map((c) => Math.ceil(c.hp / 50))]);
     if (sig !== lastSig) {
       lastSig = sig;
       lastProgressTick = w.state.tick;
@@ -85,6 +202,7 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
       return { chapter: chapterNow(), seconds: w.state.tick / hz, log,
         stuck: { chapter: s.chapter, title: s.title, how: s.how, why: `no progress for ${opts.stuckSeconds ?? 900} s` } };
     }
+    if (survive(w, say)) continue;
     const from: [number, number] = [w.state.player.x, w.state.player.z];
     const a = s.act;
     // follow the arrows: walk up to the building the step marks before using it
@@ -167,6 +285,28 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
       }
     }
     const t = findTarget(w, s.find, [w.state.player.x, w.state.player.z]);
+    if (s.find && 'statue' in s.find && t?.statue) {
+      // walk up to the statue and use its Revive prompt
+      const [x, z] = besideFree(w, t.x + 0.5, t.z + 0.5);
+      apply(w, { type: 'movePlayer', x, z });
+      const r = apply(w, { type: 'revive', statue: t.statue });
+      if (!r.ok) {
+        say(`  revive failed: ${r.error}`);
+        wait(5);
+      }
+      continue;
+    }
+    if (s.find && 'enemy' in s.find && t?.creature !== undefined) {
+      fight(w, t.creature, say);
+      continue;
+    }
+    if (s.find && 'landmark' in s.find && t) {
+      // go where the enemy waits (it wakes when the player comes near)
+      const [x, z] = besideFree(w, t.x + t.w / 2, t.z + t.d / 2);
+      apply(w, { type: 'movePlayer', x, z });
+      wait(1);
+      continue;
+    }
     if (s.find && 'node' in s.find && t) {
       apply(w, { type: 'movePlayer', x: t.x + 0.5, z: t.z + 0.5 });
       if (s.find.node === 'water') {

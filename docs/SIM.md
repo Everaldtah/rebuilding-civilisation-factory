@@ -77,6 +77,13 @@ source's Factory order, then the other services):
 | `logiview.ts` | logistics views: `logisticsView`, `ghostsView`, `deconView`, `rangesView`, `portsView`, `lightsView`, `nightLevel` |
 | `specials.ts` | Market `sell` / `sellPrice`, the Radio Tower's remote store, the Clinic's heal hook, `nearKind` |
 | `undo.ts` | undo of the last build actions (a port addition, below) |
+| `combat.ts` | survival and the player's side of combat (Services/Survival): health, hunger, eating, healing, outfits, damage types, blacking out, the stone pulse, swings, throws; `stepCombat` (the per-tick order) |
+| `combatdefs.ts` | combat constants ported from the source's server code with the line each mirrors (wildlife, raiders, base bosses, reaches, timings) |
+| `creatures.ts` | wildlife, raiders, Grey Tide units (`data/bosses.json`) and bosses: thinking, walking, telegraphed attacks, phases, shields, `populate`, raids |
+| `statues.ts` | stilled people round the camp, revival with Dawnwater, story statues, restone, wake statues; the map's boss arenas |
+| `defenses.ts` | Watchtower, Tesla tower, coilgun turret, sonic emitter, EMP mine, shield dome (Services/Defenses + Factory.stepSpecial) |
+| `mechs.ts` | the Mech Bay and machines (Services/Vehicles): hangar, deploy, board, fire, abilities, wrecks, repair, stow |
+| `combatview.ts` | read-only views for the renderer and UI: `combatView`, `enemyName` |
 
 ## API
 
@@ -126,11 +133,21 @@ type Command =
   | { type: 'buyChar'; id }                      // the Shop: Sols, once the character's `shop.after` chapter is done
   | { type: 'ability'; id }                      // a recruited character's active
   | { type: 'movePlayer'; x; z } | { type: 'setDifficulty'; id }
-  | { type: 'completeObjective'; chapter; index };
+  | { type: 'completeObjective'; chapter; index }
+  // survival and combat (settings.combat; each refuses with the source's text when it is off)
+  | { type: 'attack'; id }                       // swing the best weapon carried at creature `id` (reach 9 studs + 4 x boss size)
+  | { type: 'throw'; item; x; z }                // a bomb / grenade at a point up to 60 studs away
+  | { type: 'use'; item } | { type: 'wear'; item | null }   // eat / heal; put an outfit on or take it off
+  | { type: 'revive'; statue }                   // Dawnwater on a statue within 14 studs
+  | { type: 'rearm'; uid }                       // an EMP mine with a battery
+  | { type: 'deploy'; bay; vehicle; index? } | { type: 'board'; vid } | { type: 'unboard' }
+  | { type: 'fire'; weapon; x; z } | { type: 'mechAbility'; id } | { type: 'recall'; vid? }
+  | { type: 'repairMech'; bay; index } | { type: 'stowMech'; bay; index } | { type: 'cureMech'; vid? };
 ```
 
 `debug` (tests / sandbox only): `give`, `addToStore`, `putOnBelt`, `research` (complete a tech), `recruit`,
-`setArc`.
+`setArc`, and for combat `spawn` (a creature or boss at a cell), `chapter` (jump the story to a chapter), `vitals`
+(health / hunger), `hurt`, `petrify`, `setClock` (hour of day).
 
 ### Views (read-only, fresh objects)
 
@@ -144,7 +161,9 @@ type Command =
 | `techView(w)` | done, progress, current, queue, revealed, per-tech state (`complete researching available locked hidden`), units at this difficulty, cost multiplier, research rate over the last 30 s, labs working |
 | `storyView(w)` | arc, tracks, done chapters, flags, active chapters with objective progress |
 | `storeView`, `bagView`, `craftView`, `statsView`, `powerView`, `charsView`, `modsView`, `nodesView`, `cellInfo`, `previewPlace`, `buildingCenter`, `techMissing` | as named |
-| `drainEvents(w)` | `SimEvent[]` since the last call: `notify`, `tech`, `discover`, `chapter`, `recruit` (`how`: story / shop / debug), `craft_done`, `build`, `remove`, `gather`, `storm`, `cine` (a cutscene to show), `level` (a character levelled up), `ability` |
+| `drainEvents(w)` | `SimEvent[]` since the last call: `notify`, `tech`, `discover`, `chapter`, `recruit` (`how`: story / shop / debug), `craft_done`, `build`, `remove`, `gather`, `storm`, `cine` (a cutscene to show), `level` (a character levelled up), `ability`; combat: `heal`, `hurt`, `died`, `respawn`, `hit`, `kill`, `shot`, `blast`, `telegraph`, `boss`, `raid`, `stone`, `revive`, `mech` |
+| `combatView(w)` | vitals (hp, max, hunger, armour, weapon, outfit), stone / blacked-out timers, creatures (position, facing, size, hp, flying, boss, stunned, shield), telegraph rings, statues (open or not), decoys, vehicles, the boss bar |
+| `defenseView(w, uid)` / `hangarView(w, uid)` | a defence's state, ammo, pool and re-arm time / a Mech Bay's slots, machines, repair costs, built machines ready to deploy, power |
 
 Statuses: `idle working no_input blocked no_power no_worker limited`; `note` adds `tier_too_low` (lab kits above its
 tier) and `waiting_storm` (lightning recipes).
@@ -226,7 +245,9 @@ longer exists in the data are dropped on load.
   (`level` event); perks apply by level.
 - **Actives** (`ability`): the boosts that act on the factory run (timed `boosts` on the state, added to the
   modifiers: research / machine / extract / gather speed; Perfect Stitch = the next hand crafts are instant; Field
-  Notes and Debug = research units added to the current technology; cooldown `active.cd`). Combat and travel actives answer "Not available in this version yet".
+  Notes and Debug = research units added to the current technology; cooldown `active.cd`). With survival on, the
+  fighting and healing actives work too (damage actives, Feast, Triage, Spear Wall, Hope, Silver Tongue, Infiltrate:
+  combat.ts); scouting, shop and travel actives answer "Not available in this version yet".
 
 ## The Guide (src/sim/guide.ts)
 
@@ -285,6 +306,41 @@ unreachable goals, same history gives the same positions).
 Characters exist as data and state (`state.chars`: xp, assignment, recruited); their bodies walk in the game layer
 (above), so `'required'` is a rule on the assignment, not on someone arriving.
 
+## Survival and combat (combat.ts, creatures.ts, statues.ts, defenses.ts, mechs.ts)
+
+On by default (`settings.combat`); off, the combat objectives fall back to deviation 4 and nothing spawns. The
+combat state (`state.combat`) has its own random stream, so turning it on moves none of the factory's draws. Source
+numbers are studs and seconds (`combatdefs.ts`, each with the source line it mirrors); positions are cells.
+
+- **Vitals** (Survival.start, every 1 s): hunger drains by difficulty, starving costs 1 hp/s, above 60 hunger you heal
+  0.5 hp/s. Food (`item.food`) and medicine (`item.heal`) are `use`d; outfits (`item.wear`) give armour by damage type.
+  At 0 hp you black out, drop nothing, and wake after 5 s at the storehouse with hunger back to at least 50.
+- **Fighting**: `attack` uses the best weapon anywhere in the backpack (`bestWeapon`; a fist does 6), 0.55 s between
+  swings; `throw` hits everything within 12 studs of the point. Damage types meet each enemy's `resist`.
+- **Creatures**: prey (deer, boar) wander and flee, lions come out at night far from the camp and go at dawn,
+  `populate` every 6 s. Grey Tide units and bosses use their `data/bosses.json` / base boss tables: telegraphed
+  attacks (`state.combat.tele`, red rings), phases, shields broken by a named item, summons, calls for help,
+  thieves, decoys and stuns. Movement is a straight walk with axis sliding: walls and buildings stop walkers, flyers
+  cross them.
+- **The Clinic** heals players within 40 studs by 4 x (1 + worker bonus) every 2 s; the **Watchtower** with a guard
+  shoots the nearest hostile within 90 studs every 1.5 s for 25 x (1 + worker bonus + combat mod).
+- **Defences** (Services/Defenses): Tesla tower (chains, every 3rd arc an EMP), coilgun turret (1 coil slug a
+  shot, splash), sonic emitter, EMP mine (re-armed with a battery), shield dome (soaks hits on players inside and
+  breaks stone pulses). They fire while powered, faster with power satisfaction.
+- **Stone and revival**: stone pulses turn the player to stone (no moving or acting) until they wear off or Dawnwater is
+  used; statues round the camp are revived with Dawnwater once the story opens them (an anonymous statue gives a
+  villager and 25 Sols, a story statue recruits its character). Restone and wake chapters place their statues.
+- **Machines** (Services/Vehicles, `data/machines.json`): a Mech Bay hangar (`state.combat.hangar`) holds machines
+  built there or in the store; `deploy` puts one on the apron with its magazine loaded from the store, `board`
+  makes the player its pilot (exo suits are worn at once), `fire` / `mechAbility` use its weapons and abilities.
+  Armour, bleed-through to the pilot, stone cladding, wrecks (recovered damaged after 90 s), repair costs (a quarter
+  of the recipe, an eighth if salvaged), stowing and resupply near a Mech Bay or the storehouse follow the source.
+- **Story objectives**: `defeat`, `revive` and `wake` are tracked (`COMBAT_KINDS`): bosses wait at their arena
+  until the chapter's fight, a kill counts toward `defeat`, a revival toward `revive` / `wake`. The Guide plans them
+  (Dawnwater first, then the statue; a boss: where it waits, its weak point).
+- **Raids** (Survival.spawnBoss "raider"): while a raid objective is open, waves of 3 raiders 60 studs out (at most
+  3 alive).
+
 ## Deliberate deviations from the source
 
 1. **Workers optional by default** (above). `workers: 'required'` restores the source.
@@ -317,7 +373,20 @@ Characters exist as data and state (`state.chars`: xp, assignment, recruited); t
 14. **Cutscenes are text**: the sim emits `cine` for a chapter's intro / outro and discovery shorts (marked in
     `story.seen`); the UI plays their say / caption / title beats as a dialogue box. No camera rigs, actors or voice;
     the UI emits typed audio hooks (`GameApi` `audio` event) where sound would go.
-15. **Actives**: only the ones that act on the factory are implemented (above); the rest refuse.
+15. **Actives**: the ones that act on the factory, and with survival on the fighting and healing ones, are
+    implemented (above); scouting, shop and travel actives refuse.
+16. **Bosses wait at their arena** (the map's places for the source's landmarks) until their chapter's fight and walk
+    back there if led away; raiders march on the camp (so palisades and towers meet them) rather than wandering
+    round the village, and every raider killed counts toward a `defeat raider` objective.
+17. **Defences load from their own slots first**: inserters and drones fill a turret's ammo or a mine's battery;
+    only then does it draw from the storehouse (the source draws from the store).
+18. **One machine pilot**: the pilot mans every station of a machine. Hornet swarms, grapples, sonar, dives, scans and
+    the solar lance answer "Not available in this version yet"; an exo suit gives no extra carry slots. A machine's
+    speed scales the edition's walk relative to the source's 16 studs/s.
+19. **Respawn** is 5 s at the storehouse (Roblox's default respawn time at the camp's spawn).
+20. **No intro cine wait** before a boss fight, a charge stops at walls, and the restone statue stands near the camp.
+21. **Off-world bosses** (the Custodian on the Moon, the planet bosses) and the space raid fleet are typed extension
+    points only: their chapters stay external (deviation 4).
 
 ## Logistics: Drone Hubs, Roboports, blueprints, ghosts (the source's Services/Logistics and Services/Roboports)
 
@@ -376,10 +445,11 @@ Logistics deviations:
 - **Space**: other worlds, platforms, projects (`platform`, `project` kinds refuse placement with "Not available in
   this version"), rockets, voyages, the Dyson swarm (power receivers produce their nominal output), solar off Earth.
   `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
-- **Combat, survival and sailing**: hunger, HP, food, raids, bosses, turrets, mechs and the watchtower (it only
-  reports a status). The Clinic emits a `heal` event (there is no HP to heal).
+- **Sailing and off-world combat**: boats, the Custodian and planet bosses, the space raid fleet, Versus raids.
+  Buildings take no damage (the source's home-world combat never damages them either).
 - **Economy**: Sols are earned from chapters and the Market and buy Shop characters; no Robux products or paid boosts.
-- **Landmarks, regions, statues**: chapter objectives on them are external (deviation 4).
+- **Landmarks and regions**: reaching a landmark is external (deviation 4); statues and boss arenas are placed by
+  `statues.ts`.
 - **Multiplayer permissions** (`Config.PERMS`): one player.
 
 ## Tests
@@ -399,5 +469,8 @@ the crowd's pathing (`crowd.test.ts`) and logistics (`logistics.test.ts`: the sh
 Blueprint Logbook flow (copy, paste, rotate, hand-build, sweep, cut + undo, libraries), Drone Hub moves, reach,
 power and labs, Roboports docking, building ghosts from the store, deconstruction into a Bot Crate, Request Crates,
 charging power, a save mid-flight continuing tick-identically, the Market, the Radio Tower, the Clinic, undo, and
-cancelling a merged craft entry). `GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
+cancelling a merged craft entry), combat (`combat.test.ts`: vitals and eating, weapons and armour, blacking out,
+lions at night, prey, the Clinic, combat actives, palisades, the Watchtower, EMP mines, coilgun ammo, raids, Orrin
+and Søren, statues, the stone pulse and the dome, wardens and decoys, the Atlas, the Lancer rover and the exo,
+determinism and a save round trip). `GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
 past 2.1 and prints where it stops.

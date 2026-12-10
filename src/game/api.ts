@@ -5,7 +5,7 @@
 import type { BuildingDef, ItemDef, RecipeDef } from '../data/types';
 import type {
   BpListEntry, BuildingView, CellView, Command, GameDb, GhostView, LogisticsView, NodeState, Result, SimEvent, StatsView, TechView, World,
-  charsView, machineInfo, powerView, storyView, techMissing,
+  charsView, machineInfo, powerView, storyView, techMissing, CombatView, defenseView, hangarView,
 } from '../sim/index';
 import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
@@ -44,7 +44,18 @@ export type AudioCue =
   | { cue: 'ui_close'; panel: string }
   | { cue: 'ui_click' }
   | { cue: 'ui_error' }
-  | { cue: 'talk'; char: string };
+  | { cue: 'talk'; char: string }
+  // survival and fights
+  | { cue: 'player_hurt'; dtype: string }
+  | { cue: 'player_down' }
+  | { cue: 'enemy_hit'; by: string }
+  | { cue: 'enemy_down'; kind: string }
+  | { cue: 'shot'; style: string }
+  | { cue: 'blast'; style: string }
+  | { cue: 'boss'; id: string; on: boolean }
+  | { cue: 'raid'; n: number }
+  | { cue: 'revive'; who: string }
+  | { cue: 'stone'; on: boolean };
 
 /** A body on the map (src/game/crowd.ts). */
 export interface PersonInfo {
@@ -210,6 +221,23 @@ export interface GameApi {
     ghostMode: boolean;
     /** night grade + lamp light (default off; ?night=1) */
     nightLighting: boolean;
+  };
+
+  /** Survival and fights: vitals, creatures, statues, defences and machines (src/sim/combat*.ts, mechs.ts). */
+  combat: {
+    view(): CombatView;
+    /** a turret / tower / mine / dome's state (undefined: not a defence) */
+    defense(uid: string): ReturnType<typeof defenseView>;
+    /** a Mech Bay's hangar (undefined: not a Mech Bay) */
+    hangar(uid: string): ReturnType<typeof hangarView>;
+    /** eats the best meal in the backpack (medicine first when badly hurt) */
+    eat(): Result<unknown>;
+    /** throws the best bomb at the cursor */
+    throwAtCursor(): void;
+    /** walks to a statue and revives it */
+    revive(statue: string): void;
+    /** damage numbers over hits (off by default) */
+    damageNumbers: boolean;
   };
 
   /**

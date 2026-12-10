@@ -1,9 +1,13 @@
 // The story (Services/Story, Defs/Story): tracks of chapters with objectives; the Dawnhold's arc follows the furthest
 // chapter started, and TechLogic only reveals techs up to that arc. Observable objective kinds are tracked from the
-// sim; the rest (reach a landmark, revive a statue, defeat a boss, travel, ...) belong to later waves and are
-// completed automatically when their chapter starts (settings.externalObjectives = "auto") or by completeObjective.
-import type { Chapter } from '../data/types';
+// sim, and with survival and combat on (settings.combat) so are the home world's revive / wake / defeat objectives;
+// the rest (reach a landmark, travel, space fights, ...) belong to later waves and are completed automatically when
+// their chapter starts (settings.externalObjectives = "auto") or by completeObjective.
+import type { Chapter, Objective } from '../data/types';
 import { countBuilt } from './buildings';
+import { onChapterBoss } from './combat';
+import { defeatHere, worldOfRegion } from './creatures';
+import { placeRestone } from './statues';
 import { markModsDirty } from './mods';
 import { recruit, releaseAway } from './people';
 import type { Result } from './types';
@@ -13,6 +17,27 @@ import { def, emit, homeWorld, notify, type World } from './world';
 const STATE_KINDS = new Set(['research', 'build', 'have', 'revive', 'experiment', 'discover', 'assign', 'route']);
 /** objective kinds the wave-1 sim can observe */
 export const OBSERVABLE_KINDS = new Set(['gather', 'craft', 'have', 'research', 'build', 'experiment', 'discover', 'assign']);
+/** objective kinds survival and combat make observable on the home world (settings.combat) */
+export const COMBAT_KINDS = new Set(['revive', 'wake', 'defeat']);
+
+/** The world a chapter plays on (its region's world; planet tracks are their planet). */
+export function chapterWorld(w: World, c: Chapter): string {
+  return worldOfRegion(w, c.region ?? (c.track && c.track !== 'main' ? c.track : undefined));
+}
+
+/**
+ * Does the sim track this objective (OBSERVABLE_KINDS, plus with combat on a statue to revive, villagers to wake or a
+ * fight on the home world)? Anything else is external: completed at chapter start in "auto" mode.
+ */
+export function tracked(w: World, c: Chapter, o: Objective): boolean {
+  if (OBSERVABLE_KINDS.has(o.kind)) return true;
+  if (w.state.settings.combat === false || !COMBAT_KINDS.has(o.kind)) return false;
+  const world = chapterWorld(w, c);
+  if (world !== homeWorld(w)) return false;
+  if (o.kind === 'revive') return o.id !== undefined && w.db.characters.has(o.id);
+  if (o.kind === 'wake') return o.id === undefined || o.id === 'villager';
+  return defeatHere(w, world, o.id);
+}
 
 const busy = new WeakMap<World, { running: boolean; again: boolean }>();
 
@@ -27,7 +52,10 @@ function stateValue(w: World, kind: string, id: string | undefined): number {
   if (kind === 'research') return id && S.research.done[id] ? 1 : 0;
   if (kind === 'build') return id ? countBuilt(w, id) : 0;
   if (kind === 'have') return id ? haveCount(w, id) : 0;
-  if (kind === 'revive') return id && (S.story.revived[id] || S.chars[id]?.recruited) ? 1 : 0;
+  if (kind === 'revive') {
+    if (!id || S.story.restone?.[id]) return 0; // turned back to stone: needs a fresh revival
+    return S.story.revived[id] || S.chars[id]?.recruited ? 1 : 0;
+  }
   if (kind === 'experiment' || kind === 'discover') return id && S.disc[id] ? 1 : 0;
   if (kind === 'assign') {
     for (const b of S.buildings) if (b.worker && (id === 'any' || def(w, b).facility === id)) return 1;
@@ -42,6 +70,7 @@ export function awayChars(w: World): Set<string> {
   const ch = w.state.story.tracks['main']?.ch;
   const c = ch ? w.db.chapters.get(ch) : undefined;
   for (const id of c?.away ?? []) out.add(id);
+  for (const id of Object.keys(w.state.story.restone ?? {})) out.add(id); // petrified again (a statue near camp)
   return out;
 }
 
@@ -63,6 +92,7 @@ function satisfyExternal(w: World, track: string, c: Chapter, i: number): void {
   const n = o.n ?? 1;
   if (o.kind === 'revive' && o.id) {
     w.state.story.revived[o.id] = true;
+    if (w.state.story.restone) delete w.state.story.restone[o.id];
     recruit(w, o.id);
   }
   if (o.kind === 'wake') w.state.villagers += n;
@@ -90,6 +120,14 @@ function startChapter(w: World, track: string, c: Chapter): void {
   });
   S.story.tracks[track] = tr;
   for (const id of c.recruitStart ?? []) recruit(w, id);
+  if (c.restone) {
+    // Story restone: recruited characters turned back to stone (World.restone puts their statue near the camp)
+    S.story.restone ??= {};
+    for (const id of c.restone) {
+      S.story.restone[id] = true;
+      if (S.settings.combat !== false) placeRestone(w, id);
+    }
+  }
   const arc = Math.max(S.arc, c.arc);
   if (track === 'main' || arc !== S.arc) S.arc = arc;
   notify(w, `Chapter ${c.id}: ${c.title}`, 'quest');
@@ -97,9 +135,11 @@ function startChapter(w: World, track: string, c: Chapter): void {
   playCine(w, c.intro);
   if (S.settings.externalObjectives === 'auto') {
     c.objectives.forEach((o, i) => {
-      if (!OBSERVABLE_KINDS.has(o.kind)) satisfyExternal(w, track, c, i);
+      if (!tracked(w, c, o)) satisfyExternal(w, track, c, i);
     });
   }
+  // Survival.spawnBoss: the chapter's boss (the source waits for the intro cutscene; the game shows it first)
+  if (c.boss && S.settings.combat !== false && defeatHere(w, chapterWorld(w, c), c.boss)) onChapterBoss(w, c.boss);
   releaseAway(w); // characters away in this chapter leave their buildings (People.refresh)
   markModsDirty(w); // who is away changed
 }
@@ -208,6 +248,15 @@ export function storyEvent(w: World, kind: string, id: string | undefined, n: nu
   if (changed) storyCheck(w);
 }
 
+/** Debug (the source's Studio "chapter" jump): the chapter's track starts it now, as if the one before had just ended. */
+export function jumpToChapter(w: World, id: string): Result<null> {
+  const c = w.db.chapters.get(id);
+  if (!c) return { ok: false, error: 'Unknown chapter' };
+  startChapter(w, c.track ?? 'main', c);
+  storyCheck(w);
+  return { ok: true, value: null };
+}
+
 /** Starts the main track (a new world). */
 export function startStory(w: World): void {
   if (!w.state.settings.story || w.state.story.tracks['main']) return;
@@ -222,7 +271,7 @@ export function completeObjective(w: World, chapterId: string, index: number): R
     if (ch.id !== chapterId) continue;
     const o = ch.objectives[index];
     if (!o) return { ok: false, error: 'No such objective' };
-    if (OBSERVABLE_KINDS.has(o.kind)) return { ok: false, error: 'That objective is tracked by the game' };
+    if (tracked(w, ch, o)) return { ok: false, error: 'That objective is tracked by the game' };
     satisfyExternal(w, track, ch, index);
     storyCheck(w);
     return { ok: true, value: null };

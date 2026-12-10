@@ -118,6 +118,8 @@ export class InventoryWindow extends Panel {
   private group: CraftGroup = 'raw';
   private memo = new Memo();
   private qmemo = new Memo();
+  private equip = h('div.row.equip');
+  private emem = new Memo();
 
   constructor(ui: Ui) {
     super(ui, { id: 'inventory', title: 'Inventory', width: 1036, height: 652 });
@@ -125,7 +127,11 @@ export class InventoryWindow extends Panel {
       onItem: (id, e) => this.packClick(id, e),
       hint: (id) => {
         const parts: string[] = [];
+        const it = ui.api.db.items.get(id);
         if (ui.api.db.buildings.has(id)) parts.push('Click: hold to build');
+        else if (it?.food || it?.heal) parts.push(it.food ? 'Click: eat' : 'Click: use');
+        else if (it?.wear) parts.push(ui.api.combat.view().wear === id ? 'Click: take it off' : 'Click: wear');
+        else if (it?.tool?.kind === 'throw') parts.push('X in the world: throw at the cursor');
         parts.push('Shift+click: to the storehouse', 'Alt+click: to the quickbar');
         return parts.join('|');
       },
@@ -141,6 +147,8 @@ export class InventoryWindow extends Panel {
       h('div.well', { style: 'flex:1;overflow:auto;min-height:0' }, this.grid),
       h('div.sect', null, 'Crafting queue'),
       this.queue);
+    // equipment: the weapon a swing uses (the best one carried) and the worn outfit
+    this.pack.el.insertBefore(this.equip, this.pack.el.lastChild);
     this.win.body.append(this.pack.el, craft);
     this.win.onClose = () => ui.closePanel('inventory');
     this.setGroup('raw');
@@ -172,7 +180,30 @@ export class InventoryWindow extends Panel {
     if (ui.api.db.buildings.has(id)) {
       ui.api.setTool(id);
       this.win.close(true);
+      return;
     }
+    const it = ui.api.db.items.get(id);
+    if (it && (it.food || it.heal) && ui.api.combat.view().on) ui.dispatch({ type: 'use', item: id });
+    else if (it?.wear && ui.api.combat.view().on) ui.dispatch({ type: 'wear', item: ui.api.combat.view().wear === id ? null : id });
+  }
+
+  private equipRow(): void {
+    const ui = this.ui;
+    const v = ui.api.combat.view();
+    const key = JSON.stringify([v.on, v.weapon, Math.round(v.weaponDmg), v.wear, v.armor, ui.scale]);
+    if (!this.emem.changed(key)) return;
+    if (!v.on) {
+      this.equip.replaceChildren();
+      return;
+    }
+    const L = ui.L;
+    const wslot = slot(ui, v.weapon ? { id: v.weapon, size: 'c', hint: 'The best weapon in your backpack is used for every swing.' } : { size: 'c', tip: 't', attrs: { 'data-tt': 'Fists', 'data-tb': 'Craft a spear, an axe or a sword: the best one carried is used.' } });
+    const aslot = slot(ui, v.wear ? { id: v.wear, size: 'c', hint: 'Click: take it off', onClick: () => ui.dispatch({ type: 'wear', item: null }) }
+      : { size: 'c', tip: 't', attrs: { 'data-tt': 'No outfit', 'data-tb': 'Click hide wraps or armour in the pack to wear it.' } });
+    this.equip.replaceChildren(
+      h('span.t-cap', null, 'Weapon'), wslot, h('span.t-small.t-muted', null, v.weapon ? `${L.name(v.weapon)} · ${Math.round(v.weaponDmg)}` : `Fists · ${Math.round(v.weaponDmg)}`),
+      h('div.grow'),
+      h('span.t-cap', null, 'Outfit'), aslot, h('span.t-small.t-muted', null, v.wear ? `${L.name(v.wear)} · ${Math.round(v.armor * 100)}%` : 'None'));
   }
 
   /** hand recipes in a group: unlocked ones, then locked ones whose technology is revealed */
@@ -198,6 +229,8 @@ export class InventoryWindow extends Panel {
   update(force: boolean): void {
     const ui = this.ui;
     this.pack.update(force);
+    if (force) this.emem.reset();
+    this.equipRow();
     const q = ui.api.view.craftQueue();
     if (this.qmemo.changed(JSON.stringify(q.map((e) => [e.recipe, e.n, Math.round((e.t / e.time) * 20)]))) || force) queueStrip(ui, this.queue);
     const bag = ui.api.world.state.player.bag;

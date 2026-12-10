@@ -9,6 +9,7 @@ import { clamp, clear, fmtCount, fmtDec, fmtDur, fmtPower, h, Memo, nu, setText,
 import { icon } from './svg';
 import { slot } from './slots';
 import { HOTBAR_PAGES, HOTBAR_SIZE } from './prefs';
+import { BossBar, drawMinimapCombat, Vitals, VITALS_W } from './combat';
 import type { Ui } from './index';
 
 function plate(cls: string): { el: HTMLElement; in: HTMLElement } {
@@ -281,6 +282,8 @@ class Minimap {
     g.strokeStyle = 'rgba(244,239,230,0.6)';
     g.lineWidth = Math.max(1, dpr);
     g.strokeRect(Math.round(px / 2 - vw / 2) + 0.5, Math.round(px / 2 - vh / 2) + 0.5, Math.round(vw), Math.round(vh));
+    // creatures, revivable statues and raid warnings
+    drawMinimapCombat(g, ui, x0, z0, k, dpr, px);
     // the explorer
     const pl = api.player();
     const ax = (pl.x - x0) * k;
@@ -328,9 +331,9 @@ export class Alerts {
   constructor(private readonly ui: Ui) {}
 
   /** one-off alerts (research done), 8 s */
-  raise(key: string, sev: Sev, title: string, iconId: string): void {
+  raise(key: string, sev: Sev, title: string, iconId: string, glyph = 'flask'): void {
     const now = performance.now();
-    this.list.set(key, { key, sev, title, icon: iconId, glyph: 'flask', uids: [], names: [title], born: now, until: now + 8000 });
+    this.list.set(key, { key, sev, title, icon: iconId, glyph, uids: [], names: [title], born: now, until: now + 8000 });
     this.render();
   }
 
@@ -642,6 +645,9 @@ export class Hud {
   readonly clock: Clock;
   readonly tools = plate('tools');
   readonly buildBtn = plate('buildbtn');
+  readonly vitals: Vitals;
+  readonly boss: BossBar;
+  private vitalsH = 0;
   private fps = h('div.plate', { style: 'padding:4px 8px;pointer-events:none' });
 
   constructor(private readonly ui: Ui, host: HTMLElement) {
@@ -653,6 +659,8 @@ export class Hud {
     this.queue = new CraftQueue(ui);
     this.power = new PowerMeter(ui);
     this.clock = new Clock(ui);
+    this.vitals = new Vitals(ui);
+    this.boss = new BossBar(ui);
     const tool = (ic: string, tt: string, hint: string, fn: () => void) =>
       h('button.btn.ib', { 'data-tip': 't', 'data-tt': tt, 'data-hint': hint, onclick: fn, 'aria-label': tt }, icon(ic, 20));
     this.tools.in.append(
@@ -671,7 +679,8 @@ export class Hud {
       onclick: () => ui.togglePanel('build'), 'aria-label': 'Build',
     }, icon('catProduction', 28)));
     this.root.append(this.research.p.el, this.objectives.p.el, this.minimap.p.el, this.minimap.region.el, this.minimap.toggles,
-      this.alerts.el, this.clock.p.el, this.queue.p.el, this.hotbar.p.el, this.power.p.el, this.tools.el, this.buildBtn.el);
+      this.alerts.el, this.clock.p.el, this.queue.p.el, this.hotbar.p.el, this.power.p.el, this.tools.el, this.buildBtn.el, this.vitals.p.el,
+      this.boss.p.el);
     if (ui.opts.debug) this.root.append(this.fps);
     host.appendChild(this.root);
     this.layout();
@@ -694,6 +703,10 @@ export class Hud {
     place(this.power.p.el, W - 16 - 208, H - 16 - TOOLS_H - 8 - 40, 208, 40);
     place(this.tools.el, W - 16 - 128, H - 16 - TOOLS_H, 128, TOOLS_H);
     place(this.buildBtn.el, 16, H - 16 - 56, 56, 56);
+    // health and hunger sit above the build button; the boss bar above the quickbar and the craft queue
+    this.vitalsH = this.vitals.height;
+    place(this.vitals.p.el, 16, H - 16 - 56 - 12 - this.vitalsH, VITALS_W, this.vitalsH);
+    place(this.boss.p.el, Math.round(hx + 524 / 2 - 230), H - 16 - 108 - 8 - 44 - 12 - 62, 460, undefined);
     place(this.fps, W - 16 - MINI - 12 - 296, 64);
   }
 
@@ -719,6 +732,8 @@ export class Hud {
     if (this.root.style.display === 'none') return;
     this.minimap.frame(dt);
     this.alerts.frame(dt);
+    if (this.vitals.update() && this.vitals.height !== this.vitalsH) this.layout();
+    this.boss.update();
     if (this.ui.opts.debug) {
       const f = this.ui.api.stats();
       if (f) setText(this.fps, `${Math.round(f.fps)} fps · ${f.render.ms.toFixed(1)} ms`);

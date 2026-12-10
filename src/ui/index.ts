@@ -22,6 +22,7 @@ import { Tooltips } from './tooltip';
 import { WindowManager, type Win } from './win';
 import { Toasts, type ToastKind } from './toasts';
 import { Hud } from './hud';
+import { raidMarks } from './combat';
 import { InventoryWindow } from './windows/inventory';
 import { StorehouseWindow } from './windows/storehouse';
 import { MachineWindow } from './windows/machine';
@@ -153,6 +154,7 @@ export class Ui {
     this.L = new Lookup(api.db);
     this.prefs = loadPrefs();
     if (this.prefs.autosave !== undefined) api.autosave = this.prefs.autosave;
+    api.combat.damageNumbers = this.prefs.damageNumbers === true;
     this.root = h('div', { id: 'ui' });
     this.layer = h('div.layer');
     this.root.appendChild(this.layer);
@@ -230,6 +232,7 @@ export class Ui {
     }
     if ('reduceMotion' in p) this.applyMotion();
     if ('autosave' in p && p.autosave !== undefined) this.api.autosave = p.autosave;
+    if ('damageNumbers' in p) this.api.combat.damageNumbers = this.prefs.damageNumbers === true;
   }
 
   // ------------------------------------------------------------------------------------------------ helpers
@@ -631,6 +634,15 @@ export class Ui {
         this.toast({ title: e.name, body: c?.name ?? '', kind: 'good', svg: 'flask' });
         break;
       }
+      case 'raid':
+        this.toast({ title: 'Raid!', body: `${e.n} raiders are marching on the camp. Palisades hold them; a staffed Watchtower shoots them.`, kind: 'bad', icon: 'watchtower' });
+        this.hud.alerts.raise('raid', 'bad', `Raid: ${e.n} raiders`, 'watchtower', 'sword');
+        raidMarks.push({ x: e.x, z: e.z, until: performance.now() + 20_000 });
+        break;
+      case 'boss':
+        // the story's own line announces the boss (a toast); the alert keeps it on the minimap edge until it falls
+        if (e.on) this.hud.alerts.raise('boss', 'bad', e.name, 'bomb', 'sword');
+        break;
       case 'storm':
         this.toast(e.on ? { title: 'A thunderstorm rolls in', body: 'Lightning recipes run while it lasts.', kind: 'info', svg: 'storm' }
           : { title: 'The storm passes', kind: 'info', svg: 'sun' });

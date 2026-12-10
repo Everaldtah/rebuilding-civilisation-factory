@@ -26,7 +26,17 @@ export {
   haveAll, lineState, makeRecipe, nextStep, plan as guidePlan, talkLine, techHow, whereText, EDITION,
   type GuideAct, type GuideMode, type GuidePanel, type GuideStep, type GuideTarget, type PlanStep,
 } from './guide';
-export { activeChapters, awayChars, completeObjective, OBSERVABLE_KINDS } from './story';
+export { activeChapters, awayChars, chapterWorld, COMBAT_KINDS, completeObjective, OBSERVABLE_KINDS, tracked } from './story';
+export {
+  attack, armorOf, bestWeapon, combatOn, damageCreature, damagePlayer, healPlayer, hostilesNear, isDead, isStone, maxHp,
+  petrify, reachFor, spawnPoint, throwItem, useItem, wear, walkBonus,
+} from './combat';
+export { bossAlive, defeatHere, enemyDef, populate, solidCell, spawnRaid } from './creatures';
+export { ammoFor, defenseView, isDefense, rearm } from './defenses';
+export { revive, reviveBlock, standingStatues, statueFor, statueOpen } from './statues';
+export { combatView, enemyName, type CombatView, type CreatureView } from './combatview';
+export { cureMech, deploy, enter, exitMech, fire, hangarOf, hangarView, mechAbility, mechBlocked, mechSpeed, piloted, recall, repairCost, repairMech, stowMech, vehicleDef } from './mechs';
+export * as CombatDefs from './combatdefs';
 export { mods, hasFlag, workerBonus } from './mods';
 export { available, bagCount, storeCount } from './inventory';
 export {

@@ -184,6 +184,12 @@ function moveIn(w: World, hub: Hub, b: BuildingState, budget: number): number {
       if (used >= budget) break;
       fill(item, Math.min(accepts(w, b, item), 4 - (b.inp[item] ?? 0)));
     }
+  } else if (k === 'special' && d.turret) {
+    // defences: coil slugs for a coilgun, a battery for a spent EMP mine (defenses.ts)
+    for (const key of ['ammoItem', 'rearmItem']) {
+      const item = d.turret[key];
+      if (typeof item === 'string' && used < budget) fill(item, accepts(w, b, item));
+    }
   } else if (k === 'generator' && d.fuelled) {
     // keep the best-stocked fuel topped up
     let bestItem: string | undefined;

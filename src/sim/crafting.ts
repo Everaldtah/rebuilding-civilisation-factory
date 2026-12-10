@@ -113,6 +113,8 @@ function nodeById(w: World, id: number): NodeState | undefined {
 
 /** World.gather: one gather from a node (the client holds the prompt; the server rule is instant). */
 export function gather(w: World, nodeId: number): Result<number> {
+  const body = w.state.combat;
+  if (body && (body.deadUntil !== undefined || (body.stoneUntil ?? 0) > w.state.tick)) return fail(body.deadUntil !== undefined ? 'You blacked out' : 'You are stone');
   const node = nodeById(w, nodeId);
   if (!node) return fail('Nothing to gather there');
   if (node.left <= 0) return fail('Already picked clean; it grows back soon');

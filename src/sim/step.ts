@@ -1,6 +1,7 @@
 // One fixed simulation tick (1 / Config.SIM_HZ seconds), in the source's order: environment, power, every building in
 // placement order, then belts from the end of each line backwards, stats; then the player's crafting queue, node
 // regrowth, worker XP and the story.
+import { stepCombat } from './combat';
 import { stepCrafting, stepNodes } from './crafting';
 import { logisticsSecond } from './drones';
 import { rebuildTopo, stepBelt, stepInserter, stepUnloader } from './logistics';
@@ -65,6 +66,8 @@ function tick(w: World): void {
   stepCrafting(w);
   stepNodes(w);
   stepPeople(w);
+  // survival, creatures, defences, statues and machines (Services/Survival, Defenses, Vehicles)
+  stepCombat(w);
   if (w.state.tick % w.db.hz === 0) storyCheck(w);
 }
 

@@ -19,6 +19,8 @@ export class Player {
   facing = Math.PI;
   walking = false;
   target: WalkTarget | undefined;
+  /** cells per second (a Cola, or the machine being piloted, changes it) */
+  speed = WALK_SPEED;
   /** last position sent to the sim */
   sentX: number;
   sentZ: number;
@@ -59,7 +61,7 @@ export class Player {
     mx /= len;
     mz /= len;
     this.facing = Math.atan2(mx, -mz);
-    const step = WALK_SPEED * Math.min(dt, 0.1);
+    const step = this.speed * Math.min(dt, 0.1);
     const free = (x: number, z: number) => {
       for (const [ox, oz] of [[-RADIUS, -RADIUS], [RADIUS, -RADIUS], [-RADIUS, RADIUS], [RADIUS, RADIUS]] as const) {
         if (blocked(Math.floor(x + ox), Math.floor(z + oz))) return false;

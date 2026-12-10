@@ -8,6 +8,10 @@
 import type { BuildingDef, ItemDef } from '../data/types';
 import type { BuildingView, MapState, NodeState } from '../sim/index';
 import { AMBER, CATEGORY, CHART, categoryOf, FONT, SLATE, STATE, WORLD } from '../ui/tokens';
+import {
+  combatActors, combatBox, CombatFx, drawCombatActor, drawCombatChart, drawCombatGround, drawCombatShadow, drawCombatTop, drawStonePlayer,
+  type CombatDraw,
+} from './combat';
 import { drawSmoke, Effects, emitterKind, processTint, type SmokeSource } from './fx';
 import type { Icons } from './icons';
 import { armPose, armRig, drawArmParts, drawArmShadow } from './armrig';
@@ -18,8 +22,8 @@ import { handPos, heldItemPos, Interp, type ArmDraw, type ItemDraw, type Snap } 
 import { drawLogistics, type LogisticsDraw } from './logistics';
 import { badge, badgeBlinks, badgeFor, brackets, chevron, grid, hatch, smallLabel } from './overlays';
 import {
-  actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, facingDir, makeActor, type Actor,
-  type Anim,
+  actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, facingDir, makeActor, SHADOW_MULT,
+  type Actor, type Anim,
 } from './people';
 import { drawProceduralArm, haloText } from './procedural';
 import { COMPASS, DIR, HAND_H, HEIGHT_PX, P } from './projection';
@@ -148,6 +152,8 @@ export interface FrameState {
   showGrid: boolean;
   /** ghosts, decon marks, reach squares, drones and robots in the air, night grade (src/render/logistics.ts) */
   logistics?: LogisticsDraw;
+  /** creatures, statues, machines, telegraph rings (src/render/combat.ts) */
+  combat?: CombatDraw;
 }
 
 export interface RenderStats {
@@ -176,6 +182,7 @@ export class Renderer {
   readonly shadows: ShadowLayer;
   readonly interp = new Interp();
   readonly fx = new Effects();
+  readonly cfx = new CombatFx();
   private nodes: NodeState[] = [];
   private order: Obj[] = [];
   private orderV = -1;
@@ -197,6 +204,8 @@ export class Renderer {
   private waterNormalUrl = '';
   /** people and the player prepared for this frame, sorted by y */
   private actors: Actor[] = [];
+  /** the player is drawn as stone this frame */
+  private playerStone = false;
   /** people drawn in the last frame (key + screen box), in draw order: pickPerson tests them front-most first */
   private peopleBoxes: { key: string; box: [number, number, number, number] }[] = [];
   /**
@@ -423,13 +432,20 @@ export class Renderer {
     }
     // people and the player: prepared once, their shadows join the moving-shadow pass
     const actors = this.prepareActors(f, ox, oy, s, vx0, vx1, vz0, vz1);
-    for (const a of actors) drawActorShadow(g, a, s);
+    this.playerStone = f.combat?.stone === true;
+    for (const a of actors) {
+      if (a.combat) drawCombatShadow(g, a, s, SHADOW_MULT);
+      else drawActorShadow(g, a, s);
+    }
     g.restore();
     // ---------------------------------------------------------------- guide trail (ground layer)
     if (f.guide?.trail && f.player) {
       const m = f.guide;
       drawGuideTrail(g, f.player.x, f.player.z, m.x + m.w / 2, m.z + m.d / 2, Math.max(m.w, m.d) / 2 + 0.4, ox, oy, s, ui, now);
     }
+    // ---------------------------------------------------------------- combat on the ground (telegraphs, decoys, blast rings)
+    if (f.combat) drawCombatGround(g, f.combat, ox, oy, s, ui, now);
+    this.cfx.drawGround(g, ox, oy, s, now, ui);
     // ---------------------------------------------------------------- objects (y-sorted)
     const t3 = performance.now();
     this.buildOrder();
@@ -529,6 +545,7 @@ export class Renderer {
     }
     // ---------------------------------------------------------------- smoke
     const nPart = particles ? drawSmoke(g, this.smoke, now, s) : 0;
+    this.cfx.drawAir(g, ox, oy, s, now, ui);
     // ---------------------------------------------------------------- logistics (night, ghosts, drones, robots)
     if (f.logistics) drawLogistics(g, f.logistics, this, ox, oy, s, hp, ui, now, W, H);
     // ---------------------------------------------------------------- power wires
@@ -544,10 +561,12 @@ export class Renderer {
     }
     // ---------------------------------------------------------------- name tags (hovered / highlighted people)
     for (const a of actors) if (a.tag) drawNameTag(g, a, s, ui);
+    if (f.combat) drawCombatTop(g, actors, s, ui, now, f.hoverPerson);
     // ---------------------------------------------------------------- overlays
     this.drawOverlays(g, f, ox, oy, s, hp, ui);
     if (f.guide) this.drawGuide(g, f, ox, oy, s, ui, W, H);
     this.fx.draw(g, ox, oy, s, now, ui);
+    if (f.combat) this.cfx.drawScreen(g, W, H, now, f.combat.stone === true);
     const t5 = performance.now();
     this.stats = {
       ms: t5 - t0, stage: { terrain: t1 - t0, flat: t2 - t1, shadows: t3 - t2, objects: t4 - t3, top: t5 - t4 },
@@ -596,13 +615,15 @@ export class Renderer {
         out.push(a);
       }
     }
-    if (f.player) {
+    if (f.combat) combatActors(this.store, f.combat, ox, oy, s, now, vx0, vx1, vz0, vz1, out);
+    if (f.player && !f.combat?.dead) {
       const p = f.player;
       const anim: Anim = p.walking ? 'walk' : p.working ? 'work' : 'idle';
       const a = makeActor(this.store, p.sprite, ['player'], ox + p.x * s, oy + p.z * s, p.z + 0.2, facingDir(p.facing), anim, now,
         WORLD.player.cloak);
       a.player = true;
       a.facing = p.facing;
+      if (f.combat?.stone) a.anim = 'idle';
       out.push(a);
     }
     out.sort((a, b) => a.key - b.key || a.x - b.x);
@@ -610,9 +631,15 @@ export class Renderer {
   }
 
   private drawActor(g: CanvasRenderingContext2D, a: Actor, s: number, now: number, ui: number): void {
+    if (a.combat) {
+      drawCombatActor(g, a, s, now);
+      if (a.person) this.peopleBoxes.push({ key: a.person, box: combatBox(a, s) });
+      return;
+    }
     if (a.ring) drawRing(g, a, s, now, ui);
     if (a.player) drawFacingMark(g, a, s, ui);
-    drawActorBody(g, a, s);
+    if (a.player && this.playerStone) drawStonePlayer(g, a, s);
+    else drawActorBody(g, a, s);
     if (a.person) this.peopleBoxes.push({ key: a.person, box: actorBox(a, s) });
   }
 
@@ -971,6 +998,7 @@ export class Renderer {
     // people: small dots in their colour (picked like the figures)
     this.peopleBoxes.length = 0;
     const ui = f.cam.dpr;
+    if (f.combat) drawCombatChart(g, f.combat, ox, oy, s, ui);
     if (f.people) {
       const r = Math.max(2, Math.min(4, s * 0.3)) * ui;
       for (const p of f.people) {

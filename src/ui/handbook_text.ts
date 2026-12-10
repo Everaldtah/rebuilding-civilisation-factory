@@ -14,8 +14,8 @@ export interface HowTo {
   later: boolean;
 }
 
-/** ACTIONS ids not playable in this edition yet (combat, food, space travel, Versus). */
-export const LATER = new Set(['eat', 'fight', 'travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
+/** ACTIONS ids not playable in this edition yet (space travel, Versus). */
+export const LATER = new Set(['travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
   'platforms', 'spacesuit']);
 
 const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
@@ -78,11 +78,30 @@ const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
   },
   people: {
     steps: [
-      'People join with the story (and some from the Shop, for Sols). The story revives the statues in this edition.',
+      'People join with the story (and some from the Shop, for Sols). Make Dawnwater, carry it to a stone statue and click the statue to revive it (the story says when).',
       'Click a person in the world to talk. Open People (P) to see who is in your Dawnhold, their skills and synergies.',
       'Assign someone in People (P) or in a building\'s panel: characters speed up the buildings they are good at. Assigned people walk to work there.',
     ],
     tip: 'Some generators and camps only run with a worker. Pairs and trios that all work at once add a synergy.',
+  },
+  eat: {
+    key: 'Eat',
+    steps: [
+      'Watch the hunger bar above the build button: when it runs out you lose health; above 60 it heals you slowly.',
+      'Press Eat on the health panel, or open the Inventory (E) and click a food or a medicine to use it.',
+      'Cook raw meat and fish on a Campfire for more food. A Clinic heals everyone near it.',
+    ],
+    tip: 'Berries are the first food: bushes grow around the camp.',
+  },
+  fight: {
+    key: 'Click',
+    steps: [
+      'Your best weapon anywhere in the backpack is used: a Stone Axe hits 12, a Stone Spear 22 (Hunting). Worn hide wraps or armour soften blows.',
+      'Click the creature itself to attack (hold to keep swinging): you walk up to it first. Stand close: about two body lengths.',
+      'X throws a Clay Bomb (Gunpowder) at the cursor. Watch for red warning rings and step out before they land.',
+      'Only lions attack early on: they come out at night, away from your camp. Gather far out in daylight. Palisades stop raiders, and a Watchtower with a guard shoots them.',
+    ],
+    tip: 'Keep food above 60% and you heal 30 health a minute; Herbal Salve heals 40.',
   },
   quests: {
     steps: [

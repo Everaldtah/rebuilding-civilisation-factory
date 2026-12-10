@@ -1,6 +1,7 @@
 // Machines, extractors, labs and specials (Factory stepMachine / stepExtractor / stepLab / stepSpecial).
 import { recipeUnlocked } from './buildings';
 import { techTier } from './db';
+import { towerStep } from './defenses';
 import { storeAdd, storeCount, storeTake } from './inventory';
 import { pushOutputs } from './logistics';
 import { hasFlag, levelMult, mod, workerBonus } from './mods';
@@ -244,13 +245,15 @@ export function stepSpecial(w: World, b: BuildingState): void {
       }
     }
   } else if (b.id === 'clinic') {
-    // heals the player near it every 2 s (player health is a later wave: specials.ts emits the heal for the game)
+    // heals the player near it every 2 s (specials.ts: player health in combat.ts)
     const staffed = b.worker !== undefined || !needWorker;
     setStatus(b, staffed ? 'working' : 'no_worker');
     stepClinic(w, b, staffed);
   } else if (b.id === 'watchtower') {
-    // shooting raiders: combat is a later wave (Services/Survival)
-    setStatus(b, b.worker || !needWorker ? 'working' : 'no_worker');
+    // a staffed tower shoots the nearest hostile (Survival.towerShot; defenses.ts)
+    const staffed = b.worker !== undefined || !needWorker;
+    setStatus(b, staffed ? 'working' : 'no_worker');
+    if (staffed) towerStep(w, b, workerBonus(w, b));
   } else if ((d.power ?? 0) > 0) {
     b.wants = true;
     setStatus(b, b.sat > 0 ? 'working' : 'no_power');

@@ -121,6 +121,7 @@ export const DEFAULT_SETTINGS: SimSettings = {
   story: true,
   externalObjectives: 'auto',
   storms: true,
+  combat: true,
 };
 
 /** rot 0..3 -> [dx, dz] (Factory DIRS: +Z, +X, -Z, -X) */

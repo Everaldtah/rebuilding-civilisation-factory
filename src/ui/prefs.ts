@@ -33,11 +33,14 @@ export interface Prefs {
   avatar: string;
   /** dialogue text speed (characters per second, 0 = instant) */
   textSpeed: number;
+  /** numbers over hits in fights (off by default) */
+  damageNumbers: boolean;
 }
 
 const DEFAULTS: Prefs = {
   scale: 0, reduceMotion: false, hotbar: [], page: 0, objectivesCollapsed: false, seeded: false,
   guideMode: 'auto', guideMarker: true, guideCompact: false, tips: true, tipsSeen: {}, avatar: '', textSpeed: 45,
+  damageNumbers: false,
 };
 
 export function loadPrefs(): Prefs {

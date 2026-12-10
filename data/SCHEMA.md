@@ -268,14 +268,49 @@ dialogue box, captions and title cards (`src/ui/story.ts`). Chapters name their 
 | space_techs.json | `SpaceTechsFile { packs, disciplines, experiments, techs }` | Defs/Space/SpaceTechs (before implied prerequisites) |
 | space_story.json | `{ arcs[11], chapters[50] }` | Defs/Space/SpaceStory |
 | space_characters.json | `{ characters[22], synergies[20] }` | Defs/Space/SpaceCharacters |
-| machines.json | `{ AMMO, MOD_KEYS, buildings, items, recipes, techs, vehicles }` | Defs/Space/Machines |
+| machines.json | `MachinesFile { AMMO, MOD_KEYS, buildings, items, recipes, techs, vehicles: VehicleDef[] }` (typed, below) | Defs/Space/Machines |
 | suit_modules.json | `{ chassis, items, list[42], recipes, techs }` | Defs/Space/SuitModules |
-| bosses.json | `{ FRONTS, list[30] }` | Defs/Space/Bosses |
+| bosses.json | `BossesFile { FRONTS, list: BossDef[30] }` (typed, below) | Defs/Space/Bosses |
 | projects.json | `{ BULK_MULT, SLIPWAY, TUBE_CAPACITY }` | Defs/Space/Projects |
 | voyages.json | `{ GATE_R, LEGS, MOONSHIP, ORIGIN_Y, ROCKETS, ROLES, ROLE_TEXT, SEATS, SHIP_R, WARP }` | Defs/Space/Voyages |
 
 These are `ModuleDump = Record<string, unknown>` (or the list types above) in `src/data/types.ts`; type them
-properly when a wave starts simulating them.
+properly when a wave starts simulating them. The combat wave typed two of them:
+
+```ts
+// bosses.json: Grey Tide units (minion: true) and the planet bosses. Distances are studs, times seconds.
+interface BossDef {
+  id: string; name: string; title?: string;
+  char?: string; look?: string;          // a person body (CharacterModels id) / a machine look id
+  landmark?: string; world?: string;     // where it waits; a planet id, "any" or absent
+  hp: number; hpPerPlayer?: number; size?: number; speed?: number;
+  // units
+  minion?: boolean; damage?: number; range?: number; cd?: number; dtype?: string;
+  attack?: string /* "stone_pulse" */; petrify?: number; mechStone?: number; traits?: string[] /* flying, stone_armor */;
+  resist?: Record<string, number>; stunSecs?: number;
+  calls?: { id: string; n?: number; every?: number }; steals?: { n?: number; every?: number }; flees?: number;
+  targets?: string; drops?: Counts; text?: string; lore?: string; front?: string; pilot?: string;
+  // bosses
+  phases?: { at: number; attacks: string[]; shield?: { breakWith: string; text?: string } }[];
+  attacks?: Record<string, BossAttack>;  // kind: slam | charge | beam | projectile | hazard | summon | pull | stone_pulse
+  weakness?: { item?: string; mult?: number; text?: string };
+}
+interface BossesFile { FRONTS: { world; units: string[]; bosses: string[]; counter?; council? }[]; list: BossDef[] }
+
+// machines.json vehicles: what the Mech Bay builds (VehicleWeapon.kind: melee | projectile | beam | lance | cone |
+// sonic | emp | grapple; VehicleAbility.kind: double_jump | slam | stomp | boost | shield | grapple | sonar | dive |
+// repair | scan)
+interface VehicleDef {
+  id: string; name: string; class: string /* exo | rover | mech | drone_swarm | colossus ... */; arc: number;
+  hp: number; armor?: number; cladding?: boolean; size?: number /* studs */; speed?: number /* studs/s */;
+  turn?: number; jump?: number; mag?: number; carry?: number; seats: string[];
+  weapons: VehicleWeapon[]; abilities: VehicleAbility[]; look?: string; desc?: string; worlds?: string[];
+}
+```
+
+The base campaign's bosses (Orrin, Søren, Corve, Halden, the air duel, the Custodian), wildlife and raiders live in
+the source's server code, not its Defs, so they are ported by hand in `src/sim/combatdefs.ts` (same `BossDef`
+schema) rather than exported here.
 
 ## _meta.json
 

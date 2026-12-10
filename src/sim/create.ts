@@ -1,6 +1,7 @@
 // World creation and save / load. A save is the WorldState as plain JSON; the runtime caches are rebuilt on load.
 import type { GameData } from '../data/types';
 import { placeAuto, register } from './buildings';
+import { cs } from './combat';
 import { buildDb } from './db';
 import { markModsDirty } from './mods';
 import { startStory } from './story';
@@ -23,6 +24,8 @@ export function createWorld(opts: CreateWorldOptions = {}): World {
     const r = placeAuto(w, homeWorld(w), 'storehouse', cx, cz, 0);
     if (!r.ok) throw new Error(`createWorld: can't place the storehouse at ${cx},${cz}: ${r.error}`);
   }
+  // survival: the vitals, the landmarks' sites and WorldGen's statues (combat.ts)
+  if (state.settings.combat !== false) cs(w);
   startStory(w);
   return w;
 }

@@ -6,7 +6,9 @@ import {
   isWater, loadFromJson, machineInfo, movePlayer, nodesView, powerView, previewPlace, recipeUnlocked, renderSnapshot, saveToJson,
   statsView, step, storeView, storyView, techMissing, techView, type Command, type Result, type SimEvent, type World,
   bpList, ghostIdAt, ghostsView, isDroneHub, isPort, logisticsView, undoCount,
+  combatView, defenseView, hangarView, mechBlocked, mechSpeed, piloted, reachFor, vehicleDef, type CombatView,
 } from '../sim/index';
+import type { CombatDraw, StatueDraw } from '../render/combat';
 import type { Icons } from '../render/icons';
 import { Renderer, type BuildPreview, type FrameState, type GhostCell, type GuideMarkerDraw } from '../render/renderer';
 import type { SpriteStore } from '../render/sprites';
@@ -15,7 +17,7 @@ import type { AudioCue, FrameInfo, GameApi, GameEvents, HoverInfo, PanelId, Tool
 import { Camera, ZOOM_DEFAULT } from './camera';
 import { Crowd, findPath, smoothPath } from './crowd';
 import { Portraits } from './portraits';
-import { Player } from './player';
+import { Player, WALK_SPEED } from './player';
 import { writeSave } from './save';
 import { ghostPlacing, LogiFx, logisticsStatic, rangesFor, stampPreview, type LogiTool, type StampPreview } from './logistics';
 import type { LogisticsDraw } from '../render/logistics';
@@ -23,6 +25,14 @@ import type { LogisticsDraw } from '../render/logistics';
 const BUILDING_CMDS = new Set<Command['type']>(['place', 'remove', 'rotate', 'setRecipe', 'setFilter', 'setLimit', 'upgrade', 'insert', 'take', 'assign', 'gather',
   'ghostBuild', 'ghostBuildNear', 'bpCopy', 'undo']);
 const GATHER_REACH = 3.5;
+/** source studs per cell and the source's walk speed (Humanoid.WalkSpeed 16): Cola and machines scale the port's walk */
+const STUDS = 4;
+const SOURCE_WALK = 16;
+/** how long a revived statue glows amber before it is just a person */
+const REVIVE_SECS = 1.6;
+/** foods and medicines the HUD's Eat button tries, best first (meals heal too) */
+const EAT_ORDER = ['cooked_meat', 'cooked_fish', 'bread', 'stew', 'grapes', 'berries', 'raw_meat'];
+const THROW_ORDER = ['dynamite', 'bomb', 'flash_bomb', 'decoy_beacon'];
 
 export type GameMode = 'play' | 'demo' | 'bench';
 
@@ -53,7 +63,14 @@ export class Game {
   private toolId: string | undefined;
   private rot = 0;
   private invalid: string | undefined;
-  private drag: { kind: 'pan' | 'place' | 'remove' | 'gather' | 'rect'; x: number; y: number; moved: boolean; cell?: [number, number]; lastUid?: string; node?: number; next?: number } | undefined;
+  private drag: { kind: 'pan' | 'place' | 'remove' | 'gather' | 'rect' | 'attack' | 'fire'; x: number; y: number; moved: boolean; cell?: [number, number]; lastUid?: string; node?: number; next?: number; unit?: number } | undefined;
+  /** damage numbers over hits (off by default) */
+  damageNumbers = false;
+  /** creature / machine positions at the start of the current tick (render interpolation) */
+  private cPrev = new Map<string, [number, number]>();
+  private cviewCache: { key: string; v: CombatView } | undefined;
+  /** statues revived a moment ago: they play the amber revival for REVIVE_SECS */
+  private reviving: { st: StatueDraw; t0: number }[] = [];
   /** the blueprint / deconstruction tool (src/game/logistics.ts) */
   private logi: LogiTool | undefined;
   /** select / decon rectangle being dragged (cells) */
@@ -206,6 +223,30 @@ export class Game {
       case 'sell':
         fx.float(`+${e.sols} Sols`, this.player.x, this.player.z, this.now, WORLD.floatGood, 1.2);
         break;
+      // ---- combat
+      case 'shot':
+        this.renderer.cfx.shot(e.from, e.to, e.style, e.h, this.now);
+        break;
+      case 'blast':
+        this.renderer.cfx.blast(e.x, e.z, e.r, e.style, this.now);
+        break;
+      case 'hurt':
+        this.renderer.cfx.hurt(this.now);
+        if (this.damageNumbers) fx.float(`-${Math.max(1, Math.round(e.n))}`, this.player.x, this.player.z - 0.4, this.now, WORLD.floatBad, 1.1);
+        break;
+      case 'hit':
+        if (this.damageNumbers) fx.float(String(Math.max(1, Math.round(e.n))), e.x, e.z, this.now, e.by === 'player' ? '#F4C57A' : WORLD.floatGood, 1.2);
+        break;
+      case 'kill':
+        if (!e.fled) fx.burst(e.x, e.z, '#9A7B5A', this.now, 9);
+        break;
+      case 'revive': {
+        const name = this.world.db.characters.get(e.who)?.name ?? 'A villager';
+        fx.float(`${name} is free!`, e.x, e.z - 0.6, this.now, '#F5B041', 1.6);
+        const st = this.world.state.combat?.statues.find((s) => s.revived && Math.abs(s.x - e.x) < 0.01 && Math.abs(s.z - e.z) < 0.01);
+        if (st) this.reviving.push({ st: { id: st.id, ...(st.char ? { char: st.char } : {}), x: st.x, z: st.z, facing: st.facing, open: false }, t0: this.now });
+        break;
+      }
       default:
         break;
     }
@@ -225,6 +266,16 @@ export class Game {
       case 'level': this.cue({ cue: 'level_up', char: e.id, lvl: e.lvl }); break;
       case 'ability': this.cue({ cue: 'ability', char: e.id }); break;
       case 'storm': this.cue({ cue: 'storm', on: e.on }); break;
+      case 'hurt': this.cue({ cue: 'player_hurt', dtype: e.dtype }); break;
+      case 'died': this.cue({ cue: 'player_down' }); break;
+      case 'hit': this.cue({ cue: 'enemy_hit', by: e.by }); break;
+      case 'kill': if (!e.fled) this.cue({ cue: 'enemy_down', kind: e.kind }); break;
+      case 'shot': this.cue({ cue: 'shot', style: e.style }); break;
+      case 'blast': this.cue({ cue: 'blast', style: e.style }); break;
+      case 'boss': this.cue({ cue: 'boss', id: e.id, on: e.on }); break;
+      case 'raid': this.cue({ cue: 'raid', n: e.n }); break;
+      case 'revive': this.cue({ cue: 'revive', who: e.who }); break;
+      case 'stone': this.cue({ cue: 'stone', on: e.on }); break;
       case 'chapter': {
         const arc = db.chapters.get(e.id)?.arc ?? 1;
         this.cue(e.started ? { cue: 'chapter_start', chapter: e.id, arc } : { cue: 'chapter_complete', chapter: e.id, arc });
@@ -457,6 +508,13 @@ export class Game {
         this.drag = { kind: 'remove', x, y, moved: false };
         this.removeUnderCursor();
       } else if (e.button === 0) {
+        if (!this.logi && !this.toolId && piloted(this.world)) {
+          // in a machine: the left button fires (Shift: the second weapon), held to keep firing
+          this.drag = { kind: 'fire', x, y, moved: false, next: 0, unit: e.shiftKey ? 1 : 0 };
+          this.fireAtCursor(e.shiftKey ? 1 : 0);
+          return;
+        }
+        if (!this.logi && !this.toolId && this.hover.person && this.combatClick(this.hover.person, x, y)) return;
         if (this.logi) {
           const c = this.hover.cell;
           if (this.logi.mode === 'stamp') this.stampAtCursor();
@@ -619,6 +677,13 @@ export class Game {
       case 'KeyF':
         this.cam.follow = true;
         break;
+      case 'KeyX':
+        if (piloted(this.world)) this.dispatch({ type: 'unboard' });
+        else this.throwAtCursor();
+        break;
+      case 'KeyV':
+        this.mechAbility(e.shiftKey ? 1 : 0);
+        break;
       default:
         break;
     }
@@ -751,6 +816,137 @@ export class Game {
     }
   }
 
+  // ------------------------------------------------------------------------------------------------ combat input
+  /** A click on a creature (attack, held to keep swinging), a statue (revive) or a machine (board). */
+  private combatClick(key: string, x: number, y: number): boolean {
+    const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    if (kind === 'unit') {
+      this.drag = { kind: 'attack', x, y, moved: false, unit: Number(id), next: 0 };
+      this.stepAttackHold();
+      return true;
+    }
+    if (kind === 'statue') {
+      this.reviveStatue(id);
+      return true;
+    }
+    if (kind === 'mech') {
+      const v = this.world.state.combat?.vehicles.find((m) => m.vid === id);
+      if (!v) return true;
+      const go = () => {
+        const r = this.dispatch({ type: 'board', vid: id });
+        if (!r.ok) this.renderer.fx.float(r.error, v.x, v.z, this.now, WORLD.floatBad);
+      };
+      const near = ((vehicleDef(this.world, v.id)?.size ?? 6) + 24) / STUDS;
+      if (Math.hypot(v.x - this.player.x, v.z - this.player.z) <= near) go();
+      else this.walkTo(v.x, v.z, near - 1, go);
+      return true;
+    }
+    return false;
+  }
+
+  /** Held attack: walk into reach of the creature, then swing whenever the weapon is ready. */
+  private stepAttackHold(): void {
+    const d = this.drag;
+    if (d?.kind === 'fire') {
+      if (this.now >= (d.next ?? 0)) this.fireAtCursor(d.unit ?? 0, true);
+      return;
+    }
+    if (d?.kind !== 'attack' || d.unit === undefined || this.now < (d.next ?? 0)) return;
+    const c = this.world.state.combat?.creatures.find((x) => x.id === d.unit);
+    if (!c || c.hp <= 0) {
+      this.drag = undefined;
+      return;
+    }
+    const reach = reachFor(this.world, c) / STUDS;
+    const dist = Math.hypot(c.x - this.player.x, c.z - this.player.z);
+    if (dist > reach - 0.25) {
+      if (!this.player.target && !this.route) this.walkTo(c.x, c.z, Math.max(0.6, reach - 0.8));
+      else if (this.player.target) this.player.target = { ...this.player.target, x: c.x, z: c.z };
+      d.next = this.now + 0.2;
+      return;
+    }
+    this.player.target = undefined;
+    this.route = undefined;
+    this.player.facing = Math.atan2(c.x - this.player.x, -(c.z - this.player.z));
+    const r = this.dispatch({ type: 'attack', id: c.id });
+    if (r.ok) this.workUntil = this.now + 0.45;
+    else if (r.error !== 'Too fast') this.renderer.fx.float(r.error, c.x, c.z, this.now, WORLD.floatBad);
+    d.next = this.now + 0.2;
+  }
+
+  /** Walks up to a statue and pours Dawnwater on it. */
+  reviveStatue(id: string): void {
+    const st = this.world.state.combat?.statues.find((x) => x.id === id);
+    if (!st) return;
+    const go = () => {
+      const r = this.dispatch({ type: 'revive', statue: id });
+      if (!r.ok) this.renderer.fx.float(r.error, st.x, st.z - 0.5, this.now, WORLD.floatBad);
+    };
+    if (Math.hypot(st.x - this.player.x, st.z - this.player.z) <= 3) go();
+    else if (!this.walkTo(st.x, st.z, 2.5, go)) this.renderer.fx.float('No way to walk there', st.x, st.z, this.now, WORLD.floatBad);
+  }
+
+  /** X: throws the best bomb in the backpack at the cursor (or at the nearest hostile). */
+  throwAtCursor(): void {
+    const bag = this.world.state.player.bag;
+    const item = THROW_ORDER.find((i) => (bag[i] ?? 0) > 0)
+      ?? Object.keys(bag).find((i) => (bag[i] ?? 0) > 0 && this.world.db.items.get(i)?.tool?.kind === 'throw');
+    if (!item) {
+      this.renderer.fx.float('Nothing to throw', this.player.x, this.player.z - 0.6, this.now, WORLD.floatBad);
+      return;
+    }
+    let at = this.cursorWorld();
+    if (!at) {
+      const h = this.cview().creatures.filter((c) => c.hostile).sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z))[0];
+      if (h) at = [h.x, h.z];
+    }
+    if (!at) return;
+    const r = this.dispatch({ type: 'throw', item, x: at[0], z: at[1] });
+    if (!r.ok) this.renderer.fx.float(r.error, at[0], at[1], this.now, WORLD.floatBad);
+  }
+
+  /** The HUD's Eat button: the best meal (or medicine when hurt) in the backpack. */
+  eatBest(): Result<unknown> {
+    const w = this.world;
+    const bag = w.state.player.bag;
+    const cv = this.cview();
+    const hurt = cv.hp < cv.maxHp * 0.6;
+    const meds = Object.keys(bag).filter((i) => (bag[i] ?? 0) > 0 && (w.db.items.get(i)?.heal ?? 0) > 0 && !w.db.items.get(i)?.food);
+    let item = hurt ? meds[0] : undefined;
+    item ??= EAT_ORDER.find((i) => (bag[i] ?? 0) > 0 && w.db.items.get(i)?.food)
+      ?? Object.keys(bag).find((i) => (bag[i] ?? 0) > 0 && (w.db.items.get(i)?.food ?? 0) > 0);
+    if (!item) return { ok: false, error: 'Nothing to eat: pick berries or cook meat' };
+    const r = this.dispatch({ type: 'use', item });
+    if (r.ok) this.renderer.fx.float(w.db.items.get(item)?.name ?? item, this.player.x, this.player.z - 0.6, this.now, WORLD.floatGood);
+    return r;
+  }
+
+  /** In a machine: fires weapon `slot` (0 = the first) at the cursor. */
+  private fireAtCursor(slot: number, held = false): void {
+    const v = piloted(this.world);
+    const at = this.cursorWorld();
+    const d = this.drag;
+    if (!v || !at) return;
+    const def = vehicleDef(this.world, v.id);
+    const wp = def?.weapons.filter((x) => x.kind !== 'grapple' && !x.needsSun)[slot] ?? def?.weapons[0];
+    if (!wp) return;
+    const r = this.dispatch({ type: 'fire', weapon: wp.id, x: at[0], z: at[1] });
+    if (d?.kind === 'fire') d.next = this.now + Math.max(0.1, wp.cd);
+    if (!r.ok && (!held || r.error !== 'Cooling down')) {
+      if (r.error !== 'Cooling down') this.renderer.fx.float(r.error, v.x, v.z - 1, this.now, WORLD.floatBad);
+    }
+  }
+
+  /** V (Shift+V: the second): the machine's ability. */
+  mechAbility(slot = 0): void {
+    const v = piloted(this.world);
+    if (!v) return;
+    const a = vehicleDef(this.world, v.id)?.abilities.filter((x) => x.kind !== 'double_jump')[slot];
+    if (!a) return;
+    const r = this.dispatch({ type: 'mechAbility', id: a.id });
+    if (!r.ok) this.renderer.fx.float(r.error, v.x, v.z - 1, this.now, WORLD.floatBad);
+  }
+
   /** Walks to the shore next to a water cell and fills one jar (Services/World fillWater). */
   fillAt(cx: number, cz: number): void {
     this.emit('water', { cx, cz });
@@ -851,11 +1047,36 @@ export class Game {
       this.player.sentX = this.player.x;
       this.player.sentZ = this.player.z;
     }
+    const c = w.state.combat;
+    this.cPrev.clear();
+    if (c) {
+      for (const cr of c.creatures) this.cPrev.set(`c${cr.id}`, [cr.x, cr.z]);
+      for (const v of c.vehicles) this.cPrev.set(v.vid, [v.x, v.z]);
+    }
     step(w);
+    this.syncPlayer();
     this.crowd.tick();
     this.renderer.push(renderSnapshot(w), nodesView(w));
     this.handleEvents();
     this.emit('tick', w.state.tick);
+  }
+
+  /** The sim moved the player (blacked out and woke at the clearing, boarded or left a machine, refused a move while
+   * stone): the walker follows. */
+  private syncPlayer(): void {
+    const sp = this.world.state.player;
+    if (Math.abs(sp.x - this.player.sentX) + Math.abs(sp.z - this.player.sentZ) <= 0.05) return;
+    this.player.x = this.player.sentX = sp.x;
+    this.player.z = this.player.sentZ = sp.z;
+    this.player.target = undefined;
+    this.route = undefined;
+  }
+
+  /** combatView, cached per tick and command. */
+  cview(): CombatView {
+    const key = `${this.world.state.tick}:${this.cmdCount}`;
+    if (this.cviewCache?.key !== key) this.cviewCache = { key, v: combatView(this.world) };
+    return this.cviewCache.v;
   }
 
   frame(t: number): void {
@@ -878,7 +1099,20 @@ export class Game {
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) az -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) az += 1;
     if (ax !== 0 || az !== 0) this.route = undefined;
+    // survival: no walking while blacked out, stone or in a machine that can't move; a Cola or a machine sets the pace
+    const cv = this.cview();
+    if (cv.on) {
+      if (cv.dead !== undefined || cv.stone !== undefined || mechBlocked(this.world)) {
+        ax = 0;
+        az = 0;
+        this.route = undefined;
+        this.player.target = undefined;
+      }
+      const ms = mechSpeed(this.world);
+      this.player.speed = WALK_SPEED * (ms !== undefined ? ms / SOURCE_WALK : (SOURCE_WALK + cv.walkBonus) / SOURCE_WALK);
+    }
     if (this.player.update(dt, ax, az, this.blocked) && !this.pan) this.cam.follow = true;
+    this.stepAttackHold();
     // hold to keep gathering
     const d = this.drag;
     if (d?.kind === 'gather' && d.node !== undefined && this.hover.node === d.node && !this.player.target && this.now >= (d.next ?? 0)) {
@@ -943,6 +1177,12 @@ export class Game {
     if (this.drag?.kind === 'remove' && this.hover.uid) fs.removing = this.hover.uid;
     const lg = this.logisticsDraw(blend);
     if (lg) fs.logistics = lg;
+    const cd = this.combatDraw(cv, blend);
+    if (cd) {
+      fs.combat = cd;
+      const v = piloted(this.world);
+      if (v && !v.exo) delete fs.player;
+    }
     this.renderer.draw(fs);
     this.lastFrame = { now: this.now, dt, fps: this.fps, tick: this.world.state.tick, blend, render: this.renderer.stats };
     this.emit('frame', this.lastFrame);
@@ -989,6 +1229,50 @@ export class Game {
       d.select = { ...r, mode, label, ...(this.mouse ? { cursor: this.mouse } : {}) };
     }
     if (d.ghosts.length === 0 && d.decon.length === 0 && d.flyers.length === 0 && !d.ranges && !d.stamp && !d.select && !d.night) return undefined;
+    return d;
+  }
+
+  /** Creatures, statues, machines and telegraphs for the renderer, positions interpolated between ticks. */
+  private combatDraw(cv: CombatView, blend: number): CombatDraw | undefined {
+    if (!cv.on) return undefined;
+    const w = this.world;
+    const b = this.paused ? 1 : blend;
+    const dt = this.simDt;
+    const tick = w.state.tick;
+    const lerp = (key: string, x: number, z: number): [number, number] => {
+      const p = this.cPrev.get(key);
+      return p ? [p[0] + (x - p[0]) * b, p[1] + (z - p[1]) * b] : [x, z];
+    };
+    const d: CombatDraw = { units: [], statues: [], mechs: [], rings: [], decoys: cv.decoys.map((x) => [x.x, x.z]) };
+    for (const c of cv.creatures) {
+      const [x, z] = lerp(`c${c.id}`, c.x, c.z);
+      d.units.push({
+        id: c.id, kind: c.kind, ...(c.look ? { look: c.look } : {}), ...(c.char ? { char: c.char } : {}), name: c.name, x, z,
+        facing: c.facing, size: c.size, moving: c.moving, flying: c.flying, boss: c.boss, hostile: c.hostile, hp: c.hp, max: c.max,
+        ...(c.hitAgo !== undefined ? { hitAgo: (c.hitAgo + b) * dt } : {}), stunned: c.stunned, ...(c.waiting ? { waiting: true } : {}),
+        ...(c.shield ? { shield: true } : {}),
+      });
+    }
+    for (const st of cv.statues) {
+      d.statues.push({ id: st.id, ...(st.char ? { char: st.char } : {}), x: st.x, z: st.z, facing: st.facing, open: st.open });
+    }
+    if (this.reviving.length) {
+      this.reviving = this.reviving.filter((r) => this.now - r.t0 < REVIVE_SECS);
+      for (const r of this.reviving) d.statues.push({ ...r.st, reviving: (this.now - r.t0) / REVIVE_SECS });
+    }
+    for (const v of cv.vehicles) {
+      const [x, z] = v.piloted ? [this.player.x, this.player.z] : lerp(v.vid, v.x, v.z);
+      d.mechs.push({
+        vid: v.vid, id: v.id, x, z, facing: v.piloted ? this.player.facing : v.facing, size: vehicleDef(w, v.id)?.size ?? 6, hp: v.hp,
+        maxHp: v.maxHp, wreck: v.wreck === true, stone: v.stoneUntil > tick, warming: v.warmUntil > tick, piloted: v.piloted === true,
+        exo: v.exo === true, ...(v.dome ? { dome: v.dome.radius / STUDS } : {}),
+      });
+    }
+    for (const t of cv.tele) {
+      d.rings.push({ x: t.x, z: t.z, r: t.r, u: t.total > 0 ? Math.min(1, 1 - (t.left - b * dt) / t.total) : 1, stone: t.kind === 'stone_pulse' || t.id === 'petrify' });
+    }
+    if (cv.stone !== undefined) d.stone = true;
+    if (cv.dead !== undefined) d.dead = true;
     return d;
   }
 
@@ -1098,6 +1382,20 @@ export class Game {
         },
         set nightLighting(v: boolean) {
           game.nightLighting = v;
+        },
+      },
+      combat: {
+        view: () => game.cview(),
+        defense: (uid) => defenseView(w(), uid),
+        hangar: (uid) => hangarView(w(), uid),
+        eat: () => game.eatBest(),
+        throwAtCursor: () => game.throwAtCursor(),
+        revive: (id) => game.reviveStatue(id),
+        get damageNumbers() {
+          return game.damageNumbers;
+        },
+        set damageNumbers(v: boolean) {
+          game.damageNumbers = v;
         },
       },
       setKeyFilter: (fn) => {

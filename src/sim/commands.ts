@@ -3,8 +3,12 @@
 import {
   getBuilding, insert, place, remove, rotate, setFilter, setLimit, setRecipe, take, upgrade,
 } from './buildings';
+import { attack, combatOn, cs, damagePlayer, isDead, isStone, petrify, throwItem, useItem, wear } from './combat';
 import { cancelCraft, craft, fillWater, gather } from './crafting';
+import { spawnAt } from './creatures';
+import { rearm } from './defenses';
 import { bagAdd, bagCount, bagRoom, bagTake, nearStore, storeAdd, storeCount, storeTake } from './inventory';
+import { cureMech, deploy, enter, exitMech, fire, mechAbility, mechBlocked, recall, repairMech, stowMech } from './mechs';
 import { markModsDirty } from './mods';
 import { assign, buyChar, recruit, useAbility } from './people';
 import { chooseResearch, completeTech, experiment, recheckResearch, unqueueResearch } from './research';
@@ -14,8 +18,9 @@ import {
   deconMark, ghostBuild, ghostBuildNear, placeGhost, type Lib,
 } from './ghosts';
 import { setPortTarget } from './robots';
+import { revive } from './statues';
 import { sell } from './specials';
-import { completeObjective, storyCheck } from './story';
+import { completeObjective, jumpToChapter, storyCheck } from './story';
 import { pushUndo, undo } from './undo';
 import type { Result } from './types';
 import { BELTISH, def, notify, type UndoEntry, type World } from './world';
@@ -64,7 +69,30 @@ export type Command =
   | { type: 'deconMark'; x1: number; z1: number; x2: number; z2: number }
   | { type: 'deconCancel'; x1?: number; z1?: number; x2?: number; z2?: number }
   | { type: 'portTarget'; uid: string; kind: 'construction' | 'logistic'; n: number | null }
-  | { type: 'undo' };
+  | { type: 'undo' }
+  // survival and combat (combat.ts, statues.ts, defenses.ts)
+  /** swing the best carried weapon at a creature in reach */
+  | { type: 'attack'; id: number }
+  /** throw a bomb / dynamite / decoy beacon at a point (cells) */
+  | { type: 'throw'; item: string; x: number; z: number }
+  /** eat food or apply medicine from the backpack */
+  | { type: 'use'; item: string }
+  /** wear an outfit from the backpack (null: take it off) */
+  | { type: 'wear'; item: string | null }
+  /** pour Dawnwater on a statue in reach */
+  | { type: 'revive'; statue: string }
+  /** re-arm a spent EMP mine with a battery from the backpack */
+  | { type: 'rearm'; uid: string }
+  // machines (mechs.ts)
+  | { type: 'deploy'; bay: string; vehicle: string; index?: number }
+  | { type: 'board'; vid: string }
+  | { type: 'unboard' }
+  | { type: 'fire'; weapon: string; x: number; z: number }
+  | { type: 'mechAbility'; id: string }
+  | { type: 'recall'; vid?: string }
+  | { type: 'repairMech'; bay: string; index: number }
+  | { type: 'stowMech'; bay: string; index: number }
+  | { type: 'cureMech'; vid?: string };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -95,6 +123,10 @@ export function storeTakeCmd(w: World, item: string, n: number): Result<number> 
 
 export function movePlayer(w: World, x: number, z: number): Result<null> {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return fail('Bad position');
+  if (isDead(w)) return fail('You blacked out');
+  if (isStone(w)) return fail('You are stone');
+  const held = mechBlocked(w);
+  if (held) return fail(held);
   w.state.player.x = Math.min(Math.max(x, 0), w.state.map.width);
   w.state.player.z = Math.min(Math.max(z, 0), w.state.map.height);
   return ok(null);
@@ -271,6 +303,21 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'deconCancel': return deconCancel(w, c.x1, c.z1, c.x2, c.z2);
     case 'portTarget': return setPortTarget(w, c.uid, c.kind, c.n);
     case 'undo': return undo(w);
+    case 'attack': return attack(w, c.id);
+    case 'throw': return throwItem(w, c.item, c.x, c.z);
+    case 'use': return useItem(w, c.item);
+    case 'wear': return wear(w, c.item);
+    case 'revive': return revive(w, c.statue);
+    case 'rearm': return rearm(w, c.uid);
+    case 'deploy': return deploy(w, c.bay, c.vehicle, c.index);
+    case 'board': return enter(w, c.vid);
+    case 'unboard': return exitMech(w);
+    case 'fire': return fire(w, c.weapon, c.x, c.z);
+    case 'mechAbility': return mechAbility(w, c.id);
+    case 'recall': return recall(w, c.vid);
+    case 'repairMech': return repairMech(w, c.bay, c.index);
+    case 'stowMech': return stowMech(w, c.bay, c.index);
+    case 'cureMech': return cureMech(w, c.vid);
     default: {
       const never: never = c;
       return fail(`Unknown command ${(never as { type: string }).type}`);
@@ -304,5 +351,30 @@ export const debug = {
   },
   setArc(w: World, arc: number): void {
     w.state.arc = arc;
+  },
+  /** a creature at a cell: deer | boar | lion | raider | a unit or boss id (Studio debug "animal" / "boss") */
+  spawn(w: World, kind: string, x: number, z: number): Result<number> {
+    if (!combatOn(w)) return fail('Survival is off in this world');
+    const c = spawnAt(w, kind, x, z);
+    return c ? ok(c.id) : fail('Unknown creature');
+  },
+  /** the story jumps to a chapter (its track starts it now: bosses, restone, auto objectives) */
+  chapter(w: World, id: string): Result<null> {
+    return jumpToChapter(w, id);
+  },
+  /** sets the player's health / hunger */
+  vitals(w: World, hp?: number, hunger?: number): void {
+    const c = cs(w);
+    if (hp !== undefined) c.hp = hp;
+    if (hunger !== undefined) c.hunger = hunger;
+  },
+  hurt(w: World, n: number, dtype = 'kinetic'): number {
+    return damagePlayer(w, n, dtype);
+  },
+  petrify(w: World, s: number): boolean {
+    return petrify(w, s);
+  },
+  setClock(w: World, hours: number): void {
+    w.state.env.clock = ((hours % 24) + 24) % 24;
   },
 };

@@ -1,7 +1,8 @@
-// The home-world specials that need no combat or space (the Roblox edition's Factory.stepSpecial and Requests):
-// the Market (sell for Sols), the Clinic's healing hook, the Radio Tower's remote store (inventory.nearStore) and
+// The home-world specials that need no space (the Roblox edition's Factory.stepSpecial and Requests):
+// the Market (sell for Sols), the Clinic's healing (combat.ts healPlayer), the Radio Tower's remote store (inventory.nearStore) and
 // lamps (their glow is drawn by the game; the sim only powers them). The Expedition Camp is in production.ts.
 import { centerOf, countBuilt } from './buildings';
+import { combatOn, healPlayer } from './combat';
 import { bagCount, bagTake } from './inventory';
 import { hasFlag, mod, workerBonus } from './mods';
 import type { BuildingState, Result } from './types';
@@ -60,9 +61,8 @@ export function radioReach(w: World): boolean {
 }
 
 /**
- * Clinic (Factory.stepSpecial): every 2 s with a worker it heals players within 40 studs by 4 x (1 + worker bonus).
- * Player health is not simulated in this edition: the sim emits a `heal` event when the player is in range, for
- * the game to show.
+ * Clinic (Factory.stepSpecial): every 2 s with a worker it heals players within 40 studs by 4 x (1 + worker bonus):
+ * the player's health (state.combat) goes up, and a `heal` event lets the game show it.
  */
 export function stepClinic(w: World, b: BuildingState, staffed: boolean): void {
   b.acc += w.db.dt;
@@ -72,5 +72,8 @@ export function stepClinic(w: World, b: BuildingState, staffed: boolean): void {
   const C = w.db.data.config.CELL;
   const [x, z] = centerOf(def(w, b), b.cx, b.cz, b.rot);
   const p = w.state.player;
-  if (Math.hypot((x - p.x) * C, (z - p.z) * C) <= CLINIC_RADIUS) emit(w, { type: 'heal', uid: b.uid, n: 4 * (1 + workerBonus(w, b)) });
+  if (Math.hypot((x - p.x) * C, (z - p.z) * C) > CLINIC_RADIUS) return;
+  const n = 4 * (1 + workerBonus(w, b));
+  if (combatOn(w)) healPlayer(w, n);
+  emit(w, { type: 'heal', uid: b.uid, n });
 }
