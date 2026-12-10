@@ -117,6 +117,7 @@ export function gather(w: World, nodeId: number): Result<number> {
   if (body && (body.deadUntil !== undefined || (body.stoneUntil ?? 0) > w.state.tick)) return fail(body.deadUntil !== undefined ? 'You blacked out' : 'You are stone');
   const node = nodeById(w, nodeId);
   if (!node) return fail('Nothing to gather there');
+  if (node.kind === 'relay_wreck') return fail('Construction bots clear the relay wreckage: Build mode > Deconstruct');
   if (node.left <= 0) return fail('Already picked clean; it grows back soon');
   const p = w.state.player;
   if (w.state.settings.enforceReach && Math.hypot(node.cx + 0.5 - p.x, node.cz + 0.5 - p.z) > INTERACT_STUDS / w.db.data.config.CELL) {
@@ -166,10 +167,15 @@ export function fillWater(w: World, cx?: number, cz?: number): Result<number> {
 /** Emptied nodes grow back after the difficulty's respawn time. */
 export function stepNodes(w: World): void {
   const now = w.state.tick;
-  for (const n of w.state.nodes) {
-    if (n.regrowAt !== undefined && now >= n.regrowAt) {
-      n.left = n.max;
-      delete n.regrowAt;
+  const regrow = (list: NodeState[]) => {
+    for (const n of list) {
+      if (n.regrowAt !== undefined && now >= n.regrowAt) {
+        n.left = n.max;
+        delete n.regrowAt;
+      }
     }
-  }
+  };
+  regrow(w.state.nodes);
+  // the areas the player is not in grow back too (areas.ts)
+  if (w.state.areas && now % w.db.hz === 0) for (const k of Object.keys(w.state.areas).sort()) regrow(w.state.areas[k]!.nodes);
 }

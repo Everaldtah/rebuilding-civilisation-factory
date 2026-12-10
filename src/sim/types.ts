@@ -16,6 +16,7 @@ export interface Limit {
 export interface BuildingState {
   uid: string;
   id: string;
+  /** the area (map) it stands on: the home world, an Earth region or the Moon (areas.ts) */
   world: string;
   cx: number;
   cz: number;
@@ -70,6 +71,8 @@ export interface BuildingState {
   extra?: number;
   /** Drone Hub: round-robin position in its served list (Logistics hub.lrr) */
   lrr?: number;
+  /** project sites (projects.ts) */
+  project?: ProjectState;
 }
 
 // ------------------------------------------------------------------------------------------------ logistics
@@ -567,16 +570,23 @@ export interface SimSettings {
 }
 
 export interface WorldState {
-  version: 1;
+  version: 1 | 2;
   tick: number;
   /** mulberry32 state */
   rng: number;
   settings: SimSettings;
   difficulty: string;
   arc: number;
+  /** the map of the area the player is in (player.world); the other visited areas wait in `areas` */
   map: MapState;
   nodes: NodeState[];
   nextNode: number;
+  /** visited areas the player is not in (areas.ts): Earth regions and the Moon, generated on the first visit */
+  areas?: Record<string, { map: MapState; nodes: NodeState[] }>;
+  /** travel: charted sea routes, the ship at sea, a space voyage (travel.ts, sea.ts, voyage.ts) */
+  travel?: TravelState;
+  sea?: SeaState;
+  voyage?: VoyageState;
   /** in placement order: the order buildings are stepped in */
   buildings: BuildingState[];
   nextUid: number;
@@ -637,6 +647,14 @@ export type SimEvent =
   | { type: 'ghosts' }
   /** a construction robot built a ghost / took down a building or a node */
   | { type: 'botbuild'; id: string; uid: string }
+  /** sailing (sea.ts): the Lodestar launched / made landfall / put back */
+  | { type: 'sea'; what: 'launch' | 'landfall' | 'back'; area: string }
+  /** the player arrived in another area or world (travel.ts, sea.ts, voyage.ts) */
+  | { type: 'travel'; to: string; by: 'sail' | 'air' | 'launch' | 'rocket' | 'balloon' }
+  /** rocket flights (voyage.ts) */
+  | { type: 'voyage'; what: 'countdown' | 'launch' | 'gate' | 'hit' | 'land' | 'turned'; to: string; n?: number }
+  /** a project site finished (projects.ts) */
+  | { type: 'project'; id: string; uid: string }
   | { type: 'deconstruct'; id: string }
   /** an item was sold at a Market */
   | { type: 'sell'; item: string; n: number; sols: number }
@@ -668,3 +686,76 @@ export type SimEvent =
   | { type: 'revive'; who: string; x: number; z: number }
   /** a machine was deployed, boarded, left, wrecked, recalled or stone-disabled */
   | { type: 'mech'; vid: string; what: 'deploy' | 'enter' | 'exit' | 'wreck' | 'recall' | 'stone' | 'repair' };
+
+// ------------------------------------------------------------------------------------------------ travel
+export interface TravelState {
+  /** regions reached by sea with the Lodestar at least once (Sea: space.sailed): fast sail opens */
+  sailed: Record<string, boolean>;
+  /** worlds landed on at least once (Voyage: flown) */
+  flown: Record<string, boolean>;
+  /** the Lodestar is laid up at this area's harbour (the area it last made landfall at); unset = the home harbour */
+  shipAt?: string;
+  /** travel in progress (fast travel / a flight): arrives at `t` seconds of sim time left */
+  going?: { to: string; by: 'sail' | 'air' | 'balloon' | 'launch' | 'home'; left: number; secs: number };
+  /** relay wrecks salvaged on the Moon (index into WRECK_LOOT) */
+  wrecks?: number;
+}
+
+/** The Lodestar at sea (Services/Sea + Client/Sailing): world studs, heading radians (0 = north, -Z; +pi/2 = east). */
+export interface SeaState {
+  from: string;
+  x: number;
+  z: number;
+  heading: number;
+  speed: number;
+  /** telegraph order, 0-based into ShipSpec.orders */
+  order: number;
+  /** -1 port, 0 amidships, 1 starboard */
+  rudder: number;
+  /** seconds at sea */
+  t: number;
+  /** left the launch harbour's square: landfall there counts again */
+  away: boolean;
+  /** the harbour the course is set for (a region id) */
+  dest?: string;
+  /** the plotted course to `dest` (route waypoints, world studs) and the leg being sailed (index into it) */
+  course?: { x: number; z: number; name?: string; port?: string }[];
+  leg?: number;
+}
+
+/** A rocket flight (Services/Voyage): lane coordinates, studs; x right, y up, d along the lane. */
+export interface VoyageState {
+  from: string;
+  to: string;
+  tier: number;
+  /** the ship's position and heading (yaw right, pitch up; radians) in lane coordinates */
+  x: number;
+  y: number;
+  d: number;
+  yaw: number;
+  pitch: number;
+  /** steering input -1..1 */
+  steerX: number;
+  steerY: number;
+  hull: number;
+  hullMax: number;
+  /** next gate (0-based) */
+  gate: number;
+  /** rocks already hit (indices into the lane's rocks) */
+  hit: number[];
+  t: number;
+  phase: 'countdown' | 'flight' | 'arrived' | 'turned';
+  /** seconds left in countdown / arrival fade */
+  wait: number;
+}
+
+/** A project site's progress (projects.ts: the Lunar Slipway), kept on its building. */
+export interface ProjectState {
+  design?: string;
+  got: Record<string, number>;
+  phase: 'idle' | 'gathering' | 'assembling';
+  /** seconds of the current assembly / fraction of the bots' next trip */
+  t: number;
+  repeat: boolean;
+  built: number;
+}

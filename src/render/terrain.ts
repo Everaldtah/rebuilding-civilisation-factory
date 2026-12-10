@@ -418,6 +418,30 @@ interface Chunk {
   dirty: boolean;
 }
 
+type Pal4 = readonly [string, string, string, string];
+
+/** An area's terrain colours (ART_DIRECTION 7.2 layout: base / dark / light / accent per tile). */
+export interface TerrainPalette {
+  meadow: Pal4;
+  forest: Pal4;
+  brush: Pal4;
+  beach: Pal4;
+  shallow: Pal4;
+  deep: Pal4;
+  /** minimap / chart colours */
+  chart?: { meadow?: string; forest?: string; beach?: string; water?: string };
+  /** keep the procedural ground (no pipeline materials) */
+  procedural?: boolean;
+  /** no vegetation: no grass / flower decals, only the stone accents (the Moon) */
+  bare?: boolean;
+  /** pipeline material ids per layer (default: the cape's) */
+  material?: { meadow?: string };
+}
+
+export const DEFAULT_PALETTE: TerrainPalette = {
+  meadow: TERRAIN.meadow, forest: TERRAIN.forest, brush: TERRAIN.brush, beach: TERRAIN.beach, shallow: TERRAIN.shallow, deep: TERRAIN.deep,
+};
+
 export class Terrain {
   readonly w: number;
   readonly h: number;
@@ -454,7 +478,11 @@ export class Terrain {
   maxPx = 40e6;
   clock = 0;
 
-  constructor(map: MapState) {
+  /** the area's palette (areas: render/areas.ts; default the Dawnhold's cape) */
+  readonly pal: TerrainPalette;
+
+  constructor(map: MapState, pal?: TerrainPalette) {
+    this.pal = pal ?? DEFAULT_PALETTE;
     this.w = map.width;
     this.h = map.height;
     const n = this.w * this.h;
@@ -519,8 +547,9 @@ export class Terrain {
         this.depVar[i] = Math.floor(hash3(x, z, 811) * 6);
       }
     }
-    this.meadowTex = texture(TERRAIN.meadow, 11, 'ground');
-    this.deepTex = texture(TERRAIN.deep, 17, 'water');
+    const P = this.pal;
+    this.meadowTex = texture(P.meadow, 11, 'ground');
+    this.deepTex = texture(P.deep, 17, 'water');
     const land = maskSet(0.5, 0.12);
     const dep = maskSet(0.5, 0.24);
     const foam = maskSet(0.47, 0.05);
@@ -529,9 +558,9 @@ export class Terrain {
     const add = (name: string, cells: Uint8Array, tex: HTMLCanvasElement, set: MaskSet, alpha = 1) => {
       this.layers.push({ name, cells, tex, set, alpha, scaled: new Map(), any: cells.some((v) => v === 1) });
     };
-    add('beach', beach, texture(TERRAIN.beach, 13, 'ground'), land);
-    add('brush', this.brush, texture(TERRAIN.brush, 19, 'ground'), land);
-    add('forest', this.forest, texture(TERRAIN.forest, 23, 'ground'), land);
+    add('beach', beach, texture(P.beach, 13, 'ground'), land);
+    add('brush', this.brush, texture(P.brush, 19, 'ground'), land);
+    add('forest', this.forest, texture(P.forest, 23, 'ground'), land);
     const depItems = [...new Set(this.deposit.filter((d): d is string => !!d))].sort();
     for (const item of depItems) {
       const cells = new Uint8Array(n);
@@ -541,10 +570,10 @@ export class Terrain {
     }
     const foamTex = makeCanvas(TEX, TEX);
     const fg = ctx2d(foamTex);
-    fg.fillStyle = TERRAIN.shallow[3]!;
+    fg.fillStyle = P.shallow[3]!;
     fg.fillRect(0, 0, TEX, TEX);
     add('foam', this.water, foamTex, foam, 0.75);
-    add('water', this.water, texture(TERRAIN.shallow, 37, 'water'), wat);
+    add('water', this.water, texture(P.shallow, 37, 'water'), wat);
     add('deep', deep, this.deepTex, dp);
     this.chart = this.makeChart(beach);
   }
@@ -561,11 +590,11 @@ export class Terrain {
     const img = g.createImageData(this.w, this.h);
     const d = img.data;
     const col = (hex: string) => hexRgb(hex);
-    const meadow = col(CHART.meadow);
-    const forest = col(CHART.forest);
+    const meadow = col(this.pal.chart?.meadow ?? CHART.meadow);
+    const forest = col(this.pal.chart?.forest ?? CHART.forest);
     const brush = col(CHART.brush);
-    const sand = col(CHART.beach);
-    const water = col(CHART.water);
+    const sand = col(this.pal.chart?.beach ?? CHART.beach);
+    const water = col(this.pal.chart?.water ?? CHART.water);
     for (let i = 0; i < this.w * this.h; i++) {
       let c3 = meadow;
       if (this.water[i]) c3 = water;
@@ -588,7 +617,9 @@ export class Terrain {
    * for its masks: then the shore uses both and the procedural foam band goes.
    */
   useMaterials(tiles: Map<string, HTMLImageElement>, trans?: TransitionImages): void {
-    const meadow = tiles.get('meadow');
+    // an area that keeps its procedural ground (the Moon's regolith: no grass materials there)
+    if (this.pal.procedural) return;
+    const meadow = tiles.get(this.pal.material?.meadow ?? 'meadow');
     if (meadow) {
       this.meadowTex = meadow;
       this.meadowPat.clear();
@@ -733,6 +764,7 @@ export class Terrain {
     let u = hash3(x, z, 913);
     for (const [id, gr, p] of DECO) {
       if (gr !== ground) continue;
+      if (this.pal.bare && id !== 'deco_boulder') continue; // the cape's rubble is overgrown
       if (u < p) {
         const sp = this.props.get(id);
         if (!sp) return undefined;
@@ -861,8 +893,8 @@ export class Terrain {
         }
       }
     }
-    // decoratives (skipped under buildings and on water / deposits)
-    for (let z = z0; z < z0 + CHUNK && z < this.h; z++) {
+    // decoratives (skipped under buildings and on water / deposits; none on bare ground)
+    for (let z = z0; z < z0 + CHUNK && z < this.h && !this.pal.bare; z++) {
       for (let x = x0; x < x0 + CHUNK && x < this.w; x++) {
         const i = z * this.w + x;
         if (this.water[i] || this.deposit[i] || this.occupied[i]) continue;

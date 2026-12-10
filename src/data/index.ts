@@ -24,11 +24,12 @@ import suitModulesJson from '../../data/suit_modules.json';
 import bossesJson from '../../data/bosses.json';
 import projectsJson from '../../data/projects.json';
 import voyagesJson from '../../data/voyages.json';
+import seaJson from '../../data/sea.json';
 import metaJson from '../../data/_meta.json';
 
 import type {
   BossesFile, BuildingDef, CharactersFile, CinematicsFile, ConfigFile, DifficultyFile, GameData, GuideFile, ItemDef, MachinesFile, ModuleDump, PlanetsFile,
-  RecipeDef, RegionsFile, SciencePacksFile, SpaceTechsFile, StoryFile, TechsFile,
+  RecipeDef, RegionsFile, SciencePacksFile, SeaFile, SpaceTechsFile, StoryFile, TechsFile,
 } from './types';
 
 export type * from './types';
@@ -61,6 +62,7 @@ export const suitModules = as<ModuleDump>(suitModulesJson);
 export const bosses = as<BossesFile>(bossesJson);
 export const projects = as<ModuleDump>(projectsJson);
 export const voyages = as<ModuleDump>(voyagesJson);
+export const sea = as<SeaFile>(seaJson);
 /** export provenance: source commit, counts, dropped functions and index aliases */
 export const meta = as<{ source: { commit: string }; counts: Record<string, number> } & ModuleDump>(metaJson);
 

@@ -11,6 +11,12 @@ import {
 import type { CombatDraw, StatueDraw } from '../render/combat';
 import type { Icons } from '../render/icons';
 import { Renderer, type BuildPreview, type FrameState, type GhostCell, type GuideMarkerDraw } from '../render/renderer';
+import { paletteOf } from '../render/areas';
+import { lodestar, regionList, seaView, travelState } from '../sim/sea';
+import { laneOf, legOf, rocketOf, voyageView } from '../sim/voyage';
+import { areaInfo } from '../sim/areas';
+import { planetOf } from '../sim/world';
+import type { FlightDraw, JourneyDraw, SeaDraw } from '../render/journey';
 import type { SpriteStore } from '../render/sprites';
 import { WORLD } from '../ui/tokens';
 import type { AudioCue, FrameInfo, GameApi, GameEvents, HoverInfo, PanelId, ToolInfo } from './api';
@@ -127,7 +133,23 @@ export class Game {
   private setWorld(w: World): void {
     this.world = w;
     drainEvents(w);
-    this.renderer = new Renderer(this.canvas, this.store, this.icons, w.db.buildings, w.db.items, w.state.map);
+    this.buildView(w);
+    this.acc = 0;
+    this.emit('world', w);
+  }
+
+  /** The area the renderer draws (areas.ts: one map at a time). */
+  private viewArea = '';
+
+  /**
+   * (Re)builds the view of the area the player is in: the renderer (terrain in that area's palette), the walker, the
+   * crowd and the camera. On a new world and whenever travel moves the player to another area.
+   */
+  private buildView(w: World): void {
+    this.viewArea = w.state.player.world;
+    const old = this.renderer as Renderer | undefined;
+    this.renderer = new Renderer(this.canvas, this.store, this.icons, w.db.buildings, w.db.items, w.state.map, paletteOf(w.state.player.world));
+    if (old) this.renderer.spritesChanged();
     this.renderer.push(renderSnapshot(w), nodesView(w));
     this.renderer.push(renderSnapshot(w), nodesView(w));
     this.player = new Player(w.state.player.x, w.state.player.z);
@@ -143,8 +165,6 @@ export class Game {
     this.selRect = undefined;
     this.logiFx.clear();
     this.logiCache = undefined;
-    this.acc = 0;
-    this.emit('world', w);
   }
 
   // ------------------------------------------------------------------------------------------------ events
@@ -182,6 +202,38 @@ export class Game {
     for (const e of evs) {
       this.onSimEvent(e);
       this.emit('sim', e);
+    }
+    // travel moved the player to another area: draw that map (the sim keeps running)
+    if (this.world.state.player.world !== this.viewArea) {
+      this.buildView(this.world);
+      this.emit('area', this.world.state.player.world);
+    }
+  }
+
+  /** At the helm / in flight (sea.ts, voyage.ts): W S telegraph and A D rudder at sea, W A S D steer in flight. */
+  private helmKey(e: KeyboardEvent): boolean {
+    const S = this.world.state;
+    if (S.sea) {
+      const n = lodestar().orders.length;
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') this.dispatch({ type: 'helm', order: Math.min(n - 1, S.sea.order + 1) });
+      else if (e.code === 'KeyS' || e.code === 'ArrowDown') this.dispatch({ type: 'helm', order: Math.max(0, S.sea.order - 1) });
+      else return ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code);
+      return true;
+    }
+    return !!S.voyage && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code);
+  }
+
+  /** Held keys at the helm: the rudder (sea) or the stick (flight); sent when they change. */
+  private helmHeld(): void {
+    const S = this.world.state;
+    const k = (a: string, b: string) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0);
+    if (S.sea) {
+      const rudder = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+      if (rudder !== S.sea.rudder) this.dispatch({ type: 'helm', rudder });
+    } else if (S.voyage) {
+      const x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+      const y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
+      if (x !== S.voyage.steerX || y !== S.voyage.steerY) this.dispatch({ type: 'steer', x, y });
     }
   }
 
@@ -490,6 +542,8 @@ export class Game {
     };
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerdown', (e) => {
+      // aboard a ship or a rocket the map is not on screen
+      if (this.world.state.sea || this.world.state.voyage) return;
       c.setPointerCapture(e.pointerId);
       const [x, y] = css(e);
       this.mouse = [x, y];
@@ -608,6 +662,10 @@ export class Game {
   }
 
   private onKey(e: KeyboardEvent): void {
+    if ((this.world.state.sea || this.world.state.voyage) && this.helmKey(e)) {
+      e.preventDefault();
+      return;
+    }
     // Ctrl+C / Ctrl+X / Ctrl+V (clipboard) and Ctrl+Z (undo, a port addition)
     if (e.ctrlKey || e.metaKey) {
       if (e.code === 'KeyC') this.beginCopy(false);
@@ -1040,8 +1098,65 @@ export class Game {
     for (let i = 0; i < n; i++) this.tick();
   }
 
+  /** the ship / rocket at the previous tick (interpolation) and the wake behind the ship */
+  private seaPrev: { x: number; z: number; heading: number } | undefined;
+  private voyPrev: { x: number; y: number; d: number; yaw: number; pitch: number } | undefined;
+  private wake: { x: number; z: number }[] = [];
+  private wakeT = 0;
+
+  /** The journey to draw instead of the area (at sea, in flight), interpolated between ticks. */
+  private journeyDraw(blend: number): JourneyDraw | undefined {
+    const w = this.world;
+    const S = w.state;
+    const b = this.paused ? 1 : blend;
+    const lerp = (a: number, c: number) => a + (c - a) * b;
+    if (S.sea) {
+      const v = seaView(w)!;
+      const p = this.seaPrev ?? S.sea;
+      let dh = S.sea.heading - p.heading;
+      if (dh > Math.PI) dh -= 2 * Math.PI;
+      if (dh < -Math.PI) dh += 2 * Math.PI;
+      const x = lerp(p.x, S.sea.x);
+      const z = lerp(p.z, S.sea.z);
+      const heading = p.heading + dh * b;
+      if (this.now - this.wakeT > 0.2) {
+        this.wakeT = this.now;
+        this.wake.push({ x, z });
+        if (this.wake.length > 40) this.wake.shift();
+      }
+      const spec = lodestar();
+      const j: SeaDraw = {
+        kind: 'sea', x, z, heading, speed: v.speed, maxSpeed: spec.maxSpeed, length: spec.length, order: v.order, orders: spec.orderNames, rudder: v.rudder,
+        latLon: v.latLon, compass: ((heading * 180) / Math.PI + 360) % 360, wake: this.wake, sailed: new Set(Object.keys(travelState(w).sailed)),
+      };
+      if (S.sea.course) j.course = S.sea.course.slice(S.sea.leg ?? 0);
+      if (v.dest) j.destName = regionList().find((r) => r.id === v.dest)?.name ?? areaInfo(w, v.dest)?.name ?? v.dest;
+      if (v.point) j.point = v.point;
+      if (v.dist !== undefined) j.dist = v.dist;
+      return j;
+    }
+    this.wake.length = 0;
+    const V = S.voyage;
+    if (!V) return undefined;
+    const vv = voyageView(w)!;
+    const p = this.voyPrev ?? V;
+    const leg = legOf(planetOf(w, V.from), V.to);
+    const r = rocketOf(V.tier);
+    const f: FlightDraw = {
+      kind: 'flight', phase: V.phase, name: vv.name, fromPlanet: planetOf(w, V.from), to: V.to, toName: areaInfo(w, V.to)?.name ?? V.to,
+      hull: V.hull, hullMax: V.hullMax, gate: V.gate, gates: vv.gates, d: lerp(p.d, V.d), length: vv.length, x: lerp(p.x, V.x), y: lerp(p.y, V.y),
+      yaw: lerp(p.yaw, V.yaw), pitch: lerp(p.pitch, V.pitch), wait: V.wait, t: V.t + (V.phase === 'flight' ? b * this.simDt : 0),
+      shell: r.shell, glow: r.glow, trim: r.trim,
+    };
+    if (leg) f.lane = laneOf(leg);
+    return f;
+  }
+
   private tick(): void {
     const w = this.world;
+    const S0 = w.state;
+    this.seaPrev = S0.sea ? { x: S0.sea.x, z: S0.sea.z, heading: S0.sea.heading } : undefined;
+    this.voyPrev = S0.voyage ? { x: S0.voyage.x, y: S0.voyage.y, d: S0.voyage.d, yaw: S0.voyage.yaw, pitch: S0.voyage.pitch } : undefined;
     if (Math.abs(this.player.x - this.player.sentX) + Math.abs(this.player.z - this.player.sentZ) > 0.05) {
       movePlayer(w, this.player.x, this.player.z);
       this.player.sentX = this.player.x;
@@ -1098,6 +1213,12 @@ export class Game {
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ax += 1;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) az -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) az += 1;
+    // aboard the Lodestar or a rocket the keys steer it (the crew stays put)
+    if (this.world.state.sea || this.world.state.voyage) {
+      this.helmHeld();
+      ax = 0;
+      az = 0;
+    }
     if (ax !== 0 || az !== 0) this.route = undefined;
     // survival: no walking while blacked out, stone or in a machine that can't move; a Cola or a machine sets the pace
     const cv = this.cview();
@@ -1182,6 +1303,12 @@ export class Game {
       fs.combat = cd;
       const v = piloted(this.world);
       if (v && !v.exo) delete fs.player;
+    }
+    const jd = this.journeyDraw(blend);
+    if (jd) {
+      fs.journey = jd;
+      this.player.target = undefined;
+      this.route = undefined;
     }
     this.renderer.draw(fs);
     this.lastFrame = { now: this.now, dt, fps: this.fps, tick: this.world.state.tick, blend, render: this.renderer.stats };

@@ -418,15 +418,111 @@ export interface CinematicsFile {
   list: CinematicDef[];
 }
 
-// ------------------------------------------------------------------------------------------ regions / space (kept for later waves)
-/** regions.json: Earth regions, worlds and map geography (loosely typed: not simulated in wave 1). */
+// ------------------------------------------------------------------------------------------ regions / sea / space
+/** A named place in a region or on a world: pos in the region's local studs ([x, y, z], centre = 0, 0). */
+export interface RegionLandmark {
+  id: string;
+  name: string;
+  pos: [number, number, number];
+  radius: number;
+}
+
+/** An extractor deposit (Regions deposits): `count` patches of `size` studs, near a landmark or `spread` from the centre. */
+export interface RegionDeposit {
+  item: string;
+  count: number;
+  size: number;
+  spread?: number;
+  near?: string;
+  color: string;
+  richness?: number;
+}
+
+/** Hand-gather nodes of a region (Regions nodes): `n` of `look`, near a landmark when given. */
+export interface RegionNodes {
+  item: string;
+  kind?: string;
+  look: string;
+  n: number;
+  near?: string;
+  spread?: number;
+}
+
+/** An Earth region (Defs/Regions list): a separate settlement map on the home world. */
+export interface RegionDef {
+  id: string;
+  name: string;
+  kind: string;
+  world: string;
+  /** half the square's side, studs */
+  half: number;
+  /** the square's centre in the sea's world studs (Geo: +X east, -Z north) */
+  offset: [number, number, number];
+  /** harbour (Japan, Amazon) / shipping dock ([x, z, yaw]) in local studs */
+  port?: [number, number, number];
+  dock?: [number, number, number];
+  spawn?: [number, number];
+  travel: { by: string; always?: boolean; sea?: boolean; text: string; needs?: { flags?: string[]; items?: string[] } };
+  deposits: RegionDeposit[];
+  nodes: RegionNodes[];
+  landmarks: RegionLandmark[];
+  /** the land on the sea chart: rects [x0, z0, x1, z1] and isles [x, z, r], local studs */
+  chart?: { land?: [number, number, number, number][]; isles?: [number, number, number][] };
+  statues?: { char: string; x: number; z: number; yaw: number }[];
+  biome?: string;
+  water?: { color: string; transparency: number };
+  grade?: { contrast: number; sat: number; tint: string };
+}
+
+/** regions.json: Earth regions, the Moon and the worlds' map geography. */
 export interface RegionsFile {
-  list: Record<string, unknown>[];
+  list: RegionDef[];
   ORDER: string[];
   HOPS: string[];
-  MOON: Record<string, unknown>;
-  WORLDS: Record<string, Record<string, unknown>>;
-  Geo: Record<string, unknown>;
+  MOON: {
+    id: string;
+    name: string;
+    offset: [number, number, number];
+    landmarks: RegionLandmark[];
+    deposits: RegionDeposit[];
+    terrain: Record<string, string>;
+    gravity: number;
+    hazards: unknown[];
+    [k: string]: unknown;
+  };
+  WORLDS: Record<string, { half?: number; nodes?: RegionNodes[]; colors?: Record<string, string>; apron?: { x: number; z: number; w: number; d: number }; [k: string]: unknown }>;
+  Geo: { K: number; LAT0: number; LON0: number };
+}
+
+/** sea.json: the sailing chart (Defs/Voyage, Shared/SeaMask, Defs/MapSites, ShipLooks.SPEC). World studs. */
+export interface SeaFile {
+  NEAR: number;
+  OWN: number;
+  LANE_W: number;
+  MARGIN: number;
+  BOUNDS: { x0: number; x1: number; z0: number; z1: number };
+  PORTS: Record<string, { id: string; region: string; name: string; x: number; z: number; note?: string }>;
+  PORT_NOTES: Record<string, string>;
+  LANES: { id: string; a: string; b: string; name: string; len: number; pts: { x: number; z: number; name?: string; port?: string }[] }[];
+  /** game land per 0.5-degree cell after the lane carving ('#' land): row 1 = LAT_N, column 1 = LON_W, east across 180 */
+  mask?: { SOURCE: string; LICENCE: string; RES: number; LON_W: number; LAT_N: number; W: number; H: number; rows: string[] };
+  ship: Record<string, ShipSpec>;
+  sites: { KINGDOM: string; list: { id: string; name: string; lat: number; lon: number; region?: string; note?: string; fictional?: boolean }[] };
+}
+
+/** ShipLooks.SPEC: a hull's handling (maxSpeed studs/s, turn deg/s at full rudder and speed, accel studs/s^2). */
+export interface ShipSpec {
+  name: string;
+  length: number;
+  beam: number;
+  draft: number;
+  maxSpeed: number;
+  turn: number;
+  accel: number;
+  orders: number[];
+  orderNames: string[];
+  /** 1-based index of STOP in orders */
+  stopOrder: number;
 }
 
 export interface PlanetsFile {

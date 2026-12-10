@@ -82,3 +82,45 @@ Every defence building already has a sprite (`palisade`, `watchtower`, `coilgun_
 - `coilgun_turret` and `tesla_coil_tower` with 8 facings of the barrel/head (a `variants` row per facing) so they turn
   to their target; today they stand still and the tracer leaves the muzzle.
 - `emp_mine` spent / armed variants (`variants: ["armed", "spent"]`).
+
+# Sailing + space part 1
+
+Everything below is drawn procedurally today (`src/render/journey.ts`, `src/render/procedural.ts`,
+`src/render/areas.ts`); a sprites.json entry with the id given replaces the fallback once it is wired. Colours per
+ART_DIRECTION (era rules; space alloys are era IV). Original looks only.
+
+## 6. Ships and rockets
+
+| id | view | size | anims / rows | notes |
+|---|---|---|---|---|
+| `ship_lodestar` | top-down, bow up, rotated by the renderer | 96 studs long, 26 beam (sea.json `ship.lodestar`), drawn at least 96 css px | `sails` rows: furled, half, full (the telegraph); a 4-frame pennant flutter | three-masted wooden hull, cream sails, the Dawnhold amber pennant at the stern; era II wood and canvas |
+| `ship_wake` | top-down strip | 1 x 4 cells, tileable along its length | 4-frame foam loop | white water behind the hull (today: fading strokes) |
+| `rocket_firstlight` | side-on for the pad and lift-off, about 220 css px tall | | `pad` (vapour venting), `ignite`, `climb` | the hand-built Moon Rocket: ceramic `aaa9a0` shell, `c4a050` trim, `ffaa46` exhaust glow (voyages.json MOONSHIP) |
+| `rocket_firstlight_rear` | from behind, for the voyage lane | ~92 css px | 4-frame engine glow | four fins, the engine bell glowing |
+| `launch_tower` | side-on backdrop | ~260 css px | static | the service tower beside the pad during the countdown |
+
+## 7. Space lane
+
+| id | notes |
+|---|---|
+| `voyage_gate` | the gold ring the pilot flies through (scaled by distance: one 256 px frame is enough), plus a dimmer `voyage_gate_far` |
+| `voyage_rock` | 4 variants of a lane asteroid, lit from the upper left |
+| `body_moon`, `body_earth` | discs for the end of the lane (512 px; the Moon from Regions.MOON terrain colours 8a8884 / 4d4c4a / a6a39e) |
+| `stars_tile` | a 512 px tileable starfield (today: 260 seeded points) |
+
+## 8. Moon terrain and nodes
+
+| id | notes |
+|---|---|
+| `_terrain` tiles `regolith`, `regolith_dark`, `mare` | the Moon's ground (procedural today: palette `moon` in `src/render/areas.ts`); no grass materials there |
+| `deco_crater_small`, `deco_crater` | Moon accents in place of the cape's ferns, flowers and overgrown rubble (today only `deco_boulder` is drawn there) |
+| `node_relay_wreck` | the fallen relay masts round the landing site (8 on the map): titanium struts, ceramic panels, a gold-foil dish, regolith dust; `full` / `empty` rows |
+| `node_boulder`, `node_blacksand`, `node_ice` | the Moon's gather nodes (stone, titanium ore, water ice); today pebble heaps in the item colour |
+| `player_eva` | the explorer in the sealed suit and helmet (worn automatically off Earth): rows as the `player` sheet |
+
+## 9. Earth regions
+
+The four regions use the cape's materials recoloured by palette (`src/render/areas.ts`). Wanted when there is time:
+`_terrain` material sets per region (`cinderkeep`: volcanic island, pale shell beach, turquoise shallows; `america`:
+dry golden grass and redwood floor; `amazon`: rainforest floor and brown river water; `india`: red laterite and palm
+shade), each with the 8 x 8 cell material + detail variants of section 7.1.

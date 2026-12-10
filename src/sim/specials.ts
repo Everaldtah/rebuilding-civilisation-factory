@@ -6,7 +6,7 @@ import { combatOn, healPlayer } from './combat';
 import { bagCount, bagTake } from './inventory';
 import { hasFlag, mod, workerBonus } from './mods';
 import type { BuildingState, Result } from './types';
-import { def, emit, type World } from './world';
+import { def, emit, planetOf, type World } from './world';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -57,7 +57,10 @@ export function sellPrice(w: World, item: string, n = 1): number {
 
 /** Kingdom.nearStore's Radio Tower rule: flag remote_store (Telephone) and a Radio Tower built on the player's world. */
 export function radioReach(w: World): boolean {
-  return hasFlag(w, 'remote_store') && countBuilt(w, 'radio_tower', w.state.player.world) > 0;
+  if (!hasFlag(w, 'remote_store')) return false;
+  // a Radio Tower anywhere on the player's planet (every Earth region is the one world in the source)
+  const planet = planetOf(w, w.state.player.world);
+  return w.state.buildings.some((b) => b.id === 'radio_tower' && planetOf(w, b.world) === planet);
 }
 
 /**

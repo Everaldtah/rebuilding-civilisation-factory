@@ -3,6 +3,9 @@
 // meter and tools bottom-right, the build button bottom-left. Coordinates are layer px at 100% UI scale.
 import type { BuildingDef } from '../data/types';
 import { regions } from '../data/index';
+import { areaInfo } from '../sim/areas';
+import { drawSeaChart } from '../render/journey';
+import { homeWorld } from '../sim/world';
 import type { Status } from '../sim/index';
 import { CATEGORY, categoryOf, CHART, SLATE } from './tokens';
 import { clamp, clear, fmtCount, fmtDec, fmtDur, fmtPower, h, Memo, nu, setText, show, toggle } from './dom';
@@ -242,6 +245,17 @@ class Minimap {
     }
     const g = this.cv.getContext('2d');
     if (!g) return;
+    // aboard: the sea chart round the ship (in flight: the chart of home)
+    const S = api.world.state;
+    if (S.sea || S.voyage) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = CHART.deep;
+      g.fillRect(0, 0, px, px);
+      const sailed = new Set(Object.keys(S.travel?.sailed ?? {}));
+      if (S.sea) drawSeaChart(g, 0, 0, px, px, dpr, { x: S.sea.x, z: S.sea.z, heading: S.sea.heading }, S.sea.course?.slice(S.sea.leg ?? 0), sailed, true, { x: S.sea.x, z: S.sea.z, span: 6000 });
+      else drawSeaChart(g, 0, 0, px, px, dpr, undefined, undefined, sailed, false);
+      return;
+    }
     const ov = api.overview();
     const cam = api.camera.get();
     const k = px / (MINI / MINI_CELL); // device px per cell
@@ -256,6 +270,7 @@ class Minimap {
     // buildings in category colours
     const db = api.db;
     for (const b of api.world.state.buildings) {
+      if (b.world !== api.world.state.player.world) continue;
       const d = db.buildings.get(b.id);
       if (!d) continue;
       const [w, dd] = b.rot % 2 ? [d.size[1], d.size[0]] : d.size;
@@ -308,9 +323,12 @@ class Minimap {
 
   update(): void {
     const api = this.ui.api;
-    const arcDef = api.db.data.story.ARCS.find((a) => a.n === api.world.state.arc);
+    const S = api.world.state;
+    const arcDef = api.db.data.story.ARCS.find((a) => a.n === S.arc);
     const reg = regions.list.find((r) => (r as { id: string }).id === arcDef?.region) as { name?: string } | undefined;
-    const name = (reg?.name ?? arcDef?.name ?? 'The cape').replace(/\s*\(.*\)\s*$/, '');
+    // the area you are in (areas.ts); at home the arc's region name as before
+    const area = S.player.world !== homeWorld(api.world) ? areaInfo(api.world, S.player.world)?.name : undefined;
+    const name = S.sea ? 'At sea' : S.voyage ? 'In flight' : (area ?? reg?.name ?? arcDef?.name ?? 'The cape').replace(/\s*\(.*\)\s*$/, '');
     setText(this.rn, name);
     const p = api.player();
     setText(this.coords, `${Math.floor(p.x)}, ${Math.floor(p.z)}`);
@@ -668,6 +686,7 @@ export class Hud {
       tool('store', 'Storehouse', 'Click the Storehouse in the world', () => ui.togglePanel('storehouse')),
       tool('flask', 'Knowledge', 'T: knowledge', () => ui.togglePanel('tech')),
       tool('map', 'Map', 'M: map', () => ui.togglePanel('map')),
+      tool('pin', 'Travel and the sea chart', 'J: travel', () => ui.togglePanel('travel')),
       tool('person', 'People', 'P: your people', () => ui.togglePanel('roster')),
       tool('help', 'Guide', 'G: what to do next', () => ui.togglePanel('guide')),
       tool('list', 'Handbook', 'H: how to play, every item and building', () => ui.togglePanel('handbook')),
@@ -730,6 +749,10 @@ export class Hud {
 
   frame(dt: number): void {
     if (this.root.style.display === 'none') return;
+    // aboard the Lodestar or a rocket: no hotbar (nothing to build at sea or in flight; the journey HUD sits there)
+    const S = this.ui.api.world.state;
+    const vis = S.sea || S.voyage ? 'hidden' : '';
+    if (this.hotbar.p.el.style.visibility !== vis) this.hotbar.p.el.style.visibility = vis;
     this.minimap.frame(dt);
     this.alerts.frame(dt);
     if (this.vitals.update() && this.vitals.height !== this.vitalsH) this.layout();

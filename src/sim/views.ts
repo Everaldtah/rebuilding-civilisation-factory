@@ -45,8 +45,10 @@ function progressOf(w: World, b: BuildingState): number {
   return b.prog;
 }
 
+/** The buildings on the area the player is in (the renderer draws one map at a time: areas.ts). */
 export function buildingViews(w: World): BuildingView[] {
-  return w.state.buildings.map((b) => {
+  const here = w.state.player.world;
+  return w.state.buildings.filter((b) => b.world === here).map((b) => {
     const d = def(w, b);
     const [fw, fd] = footprint(d, b.rot);
     const v: BuildingView = {
@@ -129,6 +131,7 @@ function beltPos(b: BuildingState, p: number): [number, number] {
 export function beltItems(w: World): BeltItemView[] {
   const out: BeltItemView[] = [];
   for (const b of w.state.buildings) {
+    if (b.world !== w.state.player.world) continue;
     if (b.item === undefined || !BELTISH[def(w, b).kind]) continue;
     const p = progressOf(w, b);
     const [x, z] = beltPos(b, p);
@@ -161,6 +164,7 @@ export interface ArmView {
 export function inserterArms(w: World): ArmView[] {
   const out: ArmView[] = [];
   for (const b of w.state.buildings) {
+    if (b.world !== w.state.player.world) continue;
     const d = def(w, b);
     if (d.kind !== 'inserter') continue;
     const ticks = d.ticks ?? 3;
@@ -223,7 +227,8 @@ export function techMissing(w: World, id: string) {
   return missingFor(w, id);
 }
 
-export function storeView(w: World, world: string = homeWorld(w)): Counts {
+/** A world's store (default: the player's: every Earth region shares the Earth store, the Moon has its own). */
+export function storeView(w: World, world: string = w.state.player.world): Counts {
   return { ...store(w, world) };
 }
 

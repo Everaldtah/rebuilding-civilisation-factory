@@ -3,13 +3,19 @@ import type { Counts } from '../data/types';
 import { distToStorehouse } from './buildings';
 import { mods } from './mods';
 import { radioReach } from './specials';
-import type { World } from './world';
+import { homeWorld, planetOf, type World } from './world';
+
+/** The store a world or area draws on: every Earth region shares the Earth store (Kingdom stores are per world). */
+export function storeKey(w: World, area: string): string {
+  return planetOf(w, area);
+}
 
 export function store(w: World, world: string): Counts {
-  let s = w.state.stores[world];
+  const key = storeKey(w, world);
+  let s = w.state.stores[key];
   if (!s) {
     s = {};
-    w.state.stores[world] = s;
+    w.state.stores[key] = s;
   }
   return s;
 }
@@ -37,6 +43,10 @@ export function storeTake(w: World, world: string, item: string, n: number): boo
  * Radio Tower with Telephone's remote_store reaches it from anywhere on its world.
  */
 export function nearStore(w: World): boolean {
+  if (w.state.sea || w.state.voyage) return false; // aboard: the backpack only
+  const world = w.state.player.world;
+  // off Earth there is no Storehouse: a Radio Tower with Telephone's remote_store reaches the world's store
+  if (planetOf(w, world) !== homeWorld(w)) return radioReach(w);
   if (w.state.settings.storeAlwaysNear) return true;
   if (radioReach(w)) return true;
   const range = w.db.data.config.STORE_RANGE / w.db.data.config.CELL;

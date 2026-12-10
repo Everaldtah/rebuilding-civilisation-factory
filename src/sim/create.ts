@@ -1,5 +1,6 @@
 // World creation and save / load. A save is the WorldState as plain JSON; the runtime caches are rebuilt on load.
 import type { GameData } from '../data/types';
+import { initAreaPlanets } from './areas';
 import { placeAuto, register } from './buildings';
 import { cs } from './combat';
 import { buildDb } from './db';
@@ -19,6 +20,7 @@ export function createWorld(opts: CreateWorldOptions = {}): World {
   const spec = resolveMap(opts);
   const state = initialState(db, spec, opts);
   const w: World = { state, db, rt: newRuntime(state), events: [] };
+  initAreaPlanets(w);
   if (opts.storehouse !== false) {
     const [cx, cz] = opts.storehouse ?? spec.storehouse ?? [Math.floor(spec.width / 2) - 1, Math.floor(spec.height / 2) - 1];
     const r = placeAuto(w, homeWorld(w), 'storehouse', cx, cz, 0);
@@ -30,28 +32,41 @@ export function createWorld(opts: CreateWorldOptions = {}): World {
   return w;
 }
 
+/** Save format version: 2 = areas (Earth regions, the Moon), travel, the ship at sea and rocket flights. */
+export const SAVE_VERSION = 2;
+
 export interface SaveFile {
   format: 'rc-factory-save';
-  version: 1;
+  version: 1 | 2;
   state: WorldState;
 }
 
 /** A deep copy of the state, ready for JSON.stringify. */
 export function serialize(w: World): SaveFile {
-  return { format: 'rc-factory-save', version: 1, state: JSON.parse(JSON.stringify(w.state)) as WorldState };
+  return { format: 'rc-factory-save', version: SAVE_VERSION, state: JSON.parse(JSON.stringify(w.state)) as WorldState };
 }
 
 /** Rebuilds a world from a save (or a bare WorldState). Buildings whose id no longer exists are dropped. */
 export function deserialize(save: SaveFile | WorldState, data: GameData = defaultData): World {
   const raw = 'format' in save ? save.state : save;
-  if (raw.version !== 1) throw new Error(`unsupported save version ${String(raw.version)}`);
-  const state = JSON.parse(JSON.stringify(raw)) as WorldState;
+  if (raw.version !== 1 && raw.version !== 2) throw new Error(`unsupported save version ${String(raw.version)}`);
+  const state = migrate(JSON.parse(JSON.stringify(raw)) as WorldState);
   const db = buildDb(data);
   state.buildings = state.buildings.filter((b) => db.buildings.has(b.id));
   const w: World = { state, db, rt: newRuntime(state), events: [] };
+  initAreaPlanets(w);
   for (const b of state.buildings) register(w, b);
   markModsDirty(w);
   return w;
+}
+
+/**
+ * Version 1 -> 2: a wave-1 save is the home area only (state.map is the Dawnhold's, player.world the home world): no
+ * areas, nothing at sea, nothing sailed. Nothing moves; the version goes up.
+ */
+export function migrate(state: WorldState): WorldState {
+  if (state.version === 1) state.version = 2;
+  return state;
 }
 
 export function saveToJson(w: World): string {

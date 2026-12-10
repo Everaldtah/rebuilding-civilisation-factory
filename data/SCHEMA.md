@@ -256,6 +256,26 @@ Camera, actor and VFX beats of the source are dropped by the exporter: this edit
 dialogue box, captions and title cards (`src/ui/story.ts`). Chapters name their cutscenes with `intro` / `outro`
 (story.json).
 
+### sea.json: `SeaFile` (Defs/Voyage + ShipLooks, Natural Earth mask; tools/export_data.luau "Sailing")
+
+```ts
+interface SeaFile {
+  NEAR: number; OWN: number; LANE_W: number; MARGIN: number;          // Voyage constants (studs)
+  BOUNDS: { x0: number; x1: number; z0: number; z1: number };         // the sailable chart, world studs
+  PORTS: Record<string, { id; region; name; x; z; note? }>;          // Regions.portOf per region (original names)
+  PORT_NOTES: Record<string, string>;
+  LANES: { id; a; b; name; len; pts: { x; z; name?; port? }[] }[];   // the charted lanes, world studs
+  mask?: { SOURCE; LICENCE; RES; LON_W; LAT_N; W; H; rows: string[] }; // game land ('#') per RES-degree cell
+  ship: Record<string, ShipSpec>;                                     // ShipLooks.SPEC (lodestar)
+  sites: { KINGDOM: string; list: { id; name; lat; lon; region?; note?; fictional? }[] };
+}
+interface ShipSpec { name; length; beam; draft; maxSpeed; turn; accel; orders: number[]; orderNames: string[]; stopOrder; ... }
+```
+
+Used by `src/sim/sea.ts` (geo, chart land, routes, the helm) and `src/render/journey.ts` (the chart). Since space part 1
+`regions.json` (now `RegionsFile` with `RegionDef` / `RegionLandmark` / `RegionDeposit` / `RegionNodes`), the
+`voyages.json` legs, rockets and gate constants, and `projects.json` SLIPWAY are read by the sim too.
+
 ## Files kept for later waves (loosely typed)
 
 | file | shape | from |

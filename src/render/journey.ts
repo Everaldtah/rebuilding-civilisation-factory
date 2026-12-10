@@ -1,0 +1,882 @@
+// The journeys (Client/Sailing, Client/Voyage): the Lodestar at sea, the nautical chart, and a rocket's countdown,
+// launch and flight down the voyage lane. Drawn instead of the area map while the crew is aboard (renderer.draw).
+//
+// Sea: a top-down view centred on the ship. Land comes from the sim's own chart (sea.ts: the exported mask outside the
+// region squares, each square's chart land inside), sampled into a local raster round the ship (12 studs per px) and
+// drawn smoothed, so the coast is the one the ship actually runs aground on. The chart is the whole sea at 24 studs
+// per px with the charted lanes, harbours (original-edition names: sea.json PORTS) and the course.
+// Flight: the lane ahead in perspective (gates as rings, rocks), the destination growing at the end of the lane, the
+// rocket from behind. The countdown and the first seconds of flight are the launch: the pad, vapour, ignition, the
+// climb through a darkening sky and the smoke column left behind.
+// Procedural only: sprites.json has no ship or rocket sheets yet (art/REQUESTS.md, "Sailing + space part 1").
+import { sea as seaData } from '../data/index';
+import { chartLand, maskLand, regionList, regionNear } from '../sim/sea';
+import type { Lane } from '../sim/voyage';
+import { AMBER, CHART, FONT, SLATE, TERRAIN, TEXT } from '../ui/tokens';
+import { AREA_PALETTES } from './areas';
+import { haloText } from './procedural';
+import { ctx2d, makeCanvas } from './sprites';
+
+export interface SeaDraw {
+  kind: 'sea';
+  x: number;
+  z: number;
+  /** radians, 0 = north (-Z), clockwise */
+  heading: number;
+  speed: number;
+  maxSpeed: number;
+  /** hull length, studs (ship spec) */
+  length: number;
+  order: number;
+  orders: string[];
+  rudder: number;
+  latLon: string;
+  /** degrees */
+  compass: number;
+  destName?: string;
+  point?: string;
+  dist?: number;
+  course?: { x: number; z: number; name?: string }[];
+  /** recent positions, oldest first (the wake) */
+  wake: { x: number; z: number }[];
+  /** regions with a charted route (fast sail) */
+  sailed: Set<string>;
+}
+
+export interface FlightDraw {
+  kind: 'flight';
+  phase: 'countdown' | 'flight' | 'arrived' | 'turned';
+  name: string;
+  fromPlanet: string;
+  to: string;
+  toName: string;
+  hull: number;
+  hullMax: number;
+  gate: number;
+  gates: number;
+  d: number;
+  length: number;
+  x: number;
+  y: number;
+  yaw: number;
+  pitch: number;
+  wait: number;
+  /** seconds since lift-off */
+  t: number;
+  lane?: Lane;
+  shell: string;
+  glow: string;
+  trim: string;
+}
+
+export type JourneyDraw = SeaDraw | FlightDraw;
+
+const hash = (a: number, b: number, s: number): number => {
+  let h = (a * 374761393 + b * 668265263 + s * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Land at a sea point (the sim's rule without the chart bounds). */
+function landAt(x: number, z: number): boolean {
+  const r = regionNear(x, z, 0);
+  return r ? chartLand(r, x, z) : maskLand(x, z);
+}
+
+/**
+ * Chessboard distance (in px, capped) from every px to the nearest px of the other class (land / water): two
+ * two-pass distance transforms, linear in the raster size.
+ */
+function edgeDist(land: Uint8Array, W: number, H: number, cap: number): Uint8Array {
+  const dt = (src: number): Uint8Array => {
+    const d = new Uint8Array(W * H).fill(cap);
+    for (let i = 0; i < W * H; i++) if (land[i] === src) d[i] = 0;
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const k = j * W + i;
+        let v = d[k]!;
+        if (i > 0) v = Math.min(v, d[k - 1]! + 1);
+        if (j > 0) {
+          v = Math.min(v, d[k - W]! + 1);
+          if (i > 0) v = Math.min(v, d[k - W - 1]! + 1);
+          if (i < W - 1) v = Math.min(v, d[k - W + 1]! + 1);
+        }
+        d[k] = v;
+      }
+    }
+    for (let j = H - 1; j >= 0; j--) {
+      for (let i = W - 1; i >= 0; i--) {
+        const k = j * W + i;
+        let v = d[k]!;
+        if (i < W - 1) v = Math.min(v, d[k + 1]! + 1);
+        if (j < H - 1) {
+          v = Math.min(v, d[k + W]! + 1);
+          if (i < W - 1) v = Math.min(v, d[k + W + 1]! + 1);
+          if (i > 0) v = Math.min(v, d[k + W - 1]! + 1);
+        }
+        d[k] = v;
+      }
+    }
+    return d;
+  };
+  const toLand = dt(1);
+  const toWater = dt(0);
+  const out = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) out[i] = land[i] ? toWater[i]! : toLand[i]!;
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------ the chart
+const CHART_SPP = 24;
+let chartCache: HTMLCanvasElement | undefined;
+
+/** The whole sea, 24 studs per px, built once (about half a million samples). */
+export function seaChart(): HTMLCanvasElement {
+  if (chartCache) return chartCache;
+  const B = seaData.BOUNDS;
+  const W = Math.ceil((B.x1 - B.x0) / CHART_SPP);
+  const H = Math.ceil((B.z1 - B.z0) / CHART_SPP);
+  const c = makeCanvas(W, H);
+  const g = ctx2d(c);
+  const img = g.createImageData(W, H);
+  const d = img.data;
+  const land = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) land[j * W + i] = landAt(B.x0 + (i + 0.5) * CHART_SPP, B.z0 + (j + 0.5) * CHART_SPP) ? 1 : 0;
+  const sea = rgb(CHART.water);
+  const deep = rgb(CHART.deep);
+  const meadow = rgb(CHART.meadow);
+  const shore = rgb(CHART.beach);
+  const ed = edgeDist(land, W, H, 9);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const k = j * W + i;
+      const near = ed[k]! <= 3;
+      const coast = ed[k]! <= 1;
+      const c3 = land[k] ? (coast ? shore : meadow) : near ? sea : deep;
+      d[k * 4] = c3[0];
+      d[k * 4 + 1] = c3[1];
+      d[k * 4 + 2] = c3[2];
+      d[k * 4 + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // graticule every 10 degrees is drawn by drawSeaChart (it scales); the lanes are drawn here
+  g.lineCap = 'round';
+  for (const lane of seaData.LANES) {
+    g.strokeStyle = 'rgba(205,186,138,0.55)';
+    g.setLineDash([4, 3]);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    lane.pts.forEach((p, i) => {
+      const px = (p.x - B.x0) / CHART_SPP;
+      const pz = (p.z - B.z0) / CHART_SPP;
+      if (i === 0) g.moveTo(px, pz);
+      else g.lineTo(px, pz);
+    });
+    g.stroke();
+  }
+  g.setLineDash([]);
+  chartCache = c;
+  return c;
+}
+
+/** The chart fitted into a rectangle, with harbours, region squares, the course and the ship. */
+export function drawSeaChart(g: CanvasRenderingContext2D, rx: number, ry: number, rw: number, rh: number, dpr: number,
+  ship?: { x: number; z: number; heading: number }, course?: { x: number; z: number }[], sailed?: Set<string>, labels = true,
+  focus?: { x: number; z: number; span: number }): void {
+  const B = seaData.BOUNDS;
+  const c = seaChart();
+  // whole chart fitted, or `span` studs across centred on a point
+  const k = focus ? Math.max(rw, rh) / (focus.span / CHART_SPP) : Math.min(rw / c.width, rh / c.height);
+  const ox = focus ? rx + rw / 2 - ((focus.x - B.x0) / CHART_SPP) * k : rx + (rw - c.width * k) / 2;
+  const oy = focus ? ry + rh / 2 - ((focus.z - B.z0) / CHART_SPP) * k : ry + (rh - c.height * k) / 2;
+  g.save();
+  g.beginPath();
+  g.rect(rx, ry, rw, rh);
+  g.clip();
+  const P = (x: number, z: number): [number, number] => [ox + ((x - B.x0) / CHART_SPP) * k, oy + ((z - B.z0) / CHART_SPP) * k];
+  g.imageSmoothingEnabled = true;
+  g.drawImage(c, ox, oy, c.width * k, c.height * k);
+  g.strokeStyle = 'rgba(14,16,20,0.8)';
+  g.lineWidth = 1 * dpr;
+  g.strokeRect(ox, oy, c.width * k, c.height * k);
+  // region squares
+  for (const r of regionList()) {
+    const [x0, z0] = P(r.offset[0] - r.half, r.offset[2] - r.half);
+    const [x1, z1] = P(r.offset[0] + r.half, r.offset[2] + r.half);
+    g.strokeStyle = sailed?.has(r.id) || r.id === 'japan' ? 'rgba(244,197,122,0.7)' : 'rgba(244,239,230,0.35)';
+    g.setLineDash([3 * dpr, 2 * dpr]);
+    g.strokeRect(x0, z0, x1 - x0, z1 - z0);
+  }
+  g.setLineDash([]);
+  // the course
+  if (ship && course && course.length) {
+    g.strokeStyle = AMBER[400];
+    g.lineWidth = 1.5 * dpr;
+    g.beginPath();
+    g.moveTo(...P(ship.x, ship.z));
+    for (const p of course) g.lineTo(...P(p.x, p.z));
+    g.stroke();
+  }
+  // harbours
+  g.font = `600 ${11 * dpr}px ${FONT.head}`;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  for (const p of Object.values(seaData.PORTS)) {
+    const [px, pz] = P(p.x, p.z);
+    g.fillStyle = TEXT.strong;
+    g.beginPath();
+    g.arc(px, pz, 2.5 * dpr, 0, Math.PI * 2);
+    g.fill();
+    if (labels) haloText(g, p.name, px + 5 * dpr, pz, TEXT.strong, 'rgba(14,16,20,0.85)', 3 * dpr);
+  }
+  if (ship) {
+    const [sx, sz] = P(ship.x, ship.z);
+    g.translate(sx, sz);
+    g.rotate(ship.heading);
+    g.fillStyle = AMBER[300];
+    g.strokeStyle = SLATE[950];
+    g.lineWidth = 1 * dpr;
+    g.beginPath();
+    g.moveTo(0, -7 * dpr);
+    g.lineTo(4.5 * dpr, 5 * dpr);
+    g.lineTo(0, 3 * dpr);
+    g.lineTo(-4.5 * dpr, 5 * dpr);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.restore();
+}
+
+// ------------------------------------------------------------------------------------------------ the sea round the ship
+const LOCAL_SPP = 12;
+const LOCAL_N = 320;
+interface Local { cx: number; cz: number; c: HTMLCanvasElement }
+let local: Local | undefined;
+
+function localRaster(x: number, z: number): Local {
+  const span = LOCAL_N * LOCAL_SPP;
+  if (local && Math.abs(x - local.cx) < span * 0.25 && Math.abs(z - local.cz) < span * 0.25) return local;
+  const cx = Math.round(x / 256) * 256;
+  const cz = Math.round(z / 256) * 256;
+  const c = local?.c ?? makeCanvas(LOCAL_N, LOCAL_N);
+  const g = ctx2d(c);
+  const img = g.createImageData(LOCAL_N, LOCAL_N);
+  const d = img.data;
+  const x0 = cx - span / 2;
+  const z0 = cz - span / 2;
+  const land = new Uint8Array(LOCAL_N * LOCAL_N);
+  for (let j = 0; j < LOCAL_N; j++) for (let i = 0; i < LOCAL_N; i++) land[j * LOCAL_N + i] = landAt(x0 + (i + 0.5) * LOCAL_SPP, z0 + (j + 0.5) * LOCAL_SPP) ? 1 : 0;
+  const ed = edgeDist(land, LOCAL_N, LOCAL_N, 9);
+  // each region's own ground (its palette), the open coasts in the cape's
+  const rn = regionNear(cx, cz, span);
+  const pal = (rn && AREA_PALETTES[rn.id === 'japan' ? 'earth' : rn.id]) || AREA_PALETTES.earth!;
+  for (let j = 0; j < LOCAL_N; j++) {
+    for (let i = 0; i < LOCAL_N; i++) {
+      const k = j * LOCAL_N + i;
+      const edge = ed[k]!;
+      let c3: [number, number, number];
+      if (land[k]) {
+        // broad woods and scrub from a smooth field fixed to the sea (no per-px noise)
+        const wx = x0 + i * LOCAL_SPP;
+        const wz = z0 + j * LOCAL_SPP;
+        const v = Math.sin(wx * 0.004) + Math.sin(wz * 0.0037 + 1.3) + Math.sin((wx + wz) * 0.0023 + 0.7);
+        c3 = rgb(edge <= 1 ? pal.beach[0] : v > 0.9 ? pal.forest[0] : v > 0.35 ? pal.brush[0] : pal.meadow[0]);
+      } else {
+        const a = rgb(TERRAIN.shallow[0]);
+        const b = rgb(TERRAIN.deep[1]);
+        const f = Math.min(1, (edge - 1) / 7);
+        c3 = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+      }
+      d[k * 4] = c3[0];
+      d[k * 4 + 1] = c3[1];
+      d[k * 4 + 2] = c3[2];
+      d[k * 4 + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  local = { cx, cz, c };
+  return local;
+}
+
+/** The Lodestar from above: a three-masted hull, bow up (heading 0). Length l px. */
+function drawShip(g: CanvasRenderingContext2D, l: number, speedFrac: number, now: number): void {
+  const b = l * 0.27;
+  // hull
+  g.fillStyle = '#4A3526';
+  g.strokeStyle = '#21170F';
+  g.lineWidth = Math.max(1, l * 0.02);
+  g.beginPath();
+  g.moveTo(0, -l / 2);
+  g.quadraticCurveTo(b * 0.62, -l * 0.28, b / 2, l * 0.1);
+  g.lineTo(b * 0.42, l / 2);
+  g.lineTo(-b * 0.42, l / 2);
+  g.lineTo(-b / 2, l * 0.1);
+  g.quadraticCurveTo(-b * 0.62, -l * 0.28, 0, -l / 2);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // deck planks
+  g.fillStyle = '#9C7A52';
+  g.beginPath();
+  g.moveTo(0, -l * 0.42);
+  g.quadraticCurveTo(b * 0.48, -l * 0.25, b * 0.38, l * 0.1);
+  g.lineTo(b * 0.32, l * 0.45);
+  g.lineTo(-b * 0.32, l * 0.45);
+  g.lineTo(-b * 0.38, l * 0.1);
+  g.quadraticCurveTo(-b * 0.48, -l * 0.25, 0, -l * 0.42);
+  g.fill();
+  g.strokeStyle = 'rgba(60,40,22,0.45)';
+  g.lineWidth = Math.max(0.5, l * 0.008);
+  for (let i = -2; i <= 2; i++) {
+    g.beginPath();
+    g.moveTo(i * b * 0.12, -l * 0.3);
+    g.lineTo(i * b * 0.12, l * 0.42);
+    g.stroke();
+  }
+  // sails (filled by the wind of the telegraph): three yards across the hull
+  const fill = 0.35 + 0.65 * speedFrac;
+  for (const [y, w] of [[-0.22, 1.25], [0.02, 1.45], [0.25, 1.15]] as const) {
+    const sw = b * w;
+    const belly = l * 0.06 * fill * (1 + 0.08 * Math.sin(now * 2 + y * 9));
+    g.fillStyle = '#E8E0CC';
+    g.strokeStyle = '#9A8F78';
+    g.lineWidth = Math.max(1, l * 0.012);
+    g.beginPath();
+    g.moveTo(-sw / 2, l * y);
+    g.quadraticCurveTo(0, l * y - belly * 2.2, sw / 2, l * y);
+    g.lineTo(sw / 2, l * y + l * 0.025);
+    g.quadraticCurveTo(0, l * y - belly * 1.4, -sw / 2, l * y + l * 0.025);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#3A2A1C';
+    g.beginPath();
+    g.arc(0, l * y + l * 0.02, Math.max(1.5, l * 0.025), 0, Math.PI * 2);
+    g.fill();
+  }
+  // the Dawnhold pennant at the stern
+  g.fillStyle = AMBER[500];
+  g.beginPath();
+  g.moveTo(0, l * 0.44);
+  g.lineTo(l * 0.08, l * 0.5 + Math.sin(now * 5) * l * 0.01);
+  g.lineTo(0, l * 0.5);
+  g.fill();
+}
+
+function panel(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, dpr: number): void {
+  g.fillStyle = 'rgba(20,23,28,0.86)';
+  g.strokeStyle = 'rgba(244,239,230,0.12)';
+  g.lineWidth = dpr;
+  g.beginPath();
+  g.roundRect(x, y, w, h, 6 * dpr);
+  g.fill();
+  g.stroke();
+}
+
+export function drawSeaScene(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, s: SeaDraw, now: number): void {
+  // view: about 1500 studs across at 1920 css px, at least 900
+  const k = Math.max(W / Math.max(900, 1500 * (W / dpr / 1920)), 0.35 * dpr);
+  const L = localRaster(s.x, s.z);
+  const span = LOCAL_N * LOCAL_SPP;
+  g.fillStyle = TERRAIN.deep[1];
+  g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.scale(k, k);
+  g.translate(-s.x, -s.z);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(L.c, L.cx - span / 2, L.cz - span / 2, span, span);
+  // swell: short crests fixed to the sea (scroll under the ship), drifting slowly
+  const cell = 90;
+  const vx0 = s.x - W / 2 / k;
+  const vz0 = s.z - H / 2 / k;
+  g.strokeStyle = 'rgba(207,224,218,0.16)';
+  g.lineWidth = 2 / k * dpr;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let cz = Math.floor(vz0 / cell); cz <= Math.ceil((vz0 + H / k) / cell); cz++) {
+    for (let cx = Math.floor(vx0 / cell); cx <= Math.ceil((vx0 + W / k) / cell); cx++) {
+      const hx = hash(cx, cz, 7);
+      const px = cx * cell + hx * cell;
+      const pz = cz * cell + hash(cx, cz, 8) * cell + Math.sin(now * 0.6 + hx * 6) * 6;
+      if (landAt(px, pz)) continue;
+      const len = 14 + hash(cx, cz, 9) * 22;
+      g.moveTo(px - len / 2, pz);
+      g.quadraticCurveTo(px, pz - 4, px + len / 2, pz);
+    }
+  }
+  g.stroke();
+  // wake: a widening, fading V behind the ship
+  if (s.wake.length > 1) {
+    for (let i = 1; i < s.wake.length; i++) {
+      const a = s.wake[i - 1]!;
+      const b = s.wake[i]!;
+      const age = (s.wake.length - i) / s.wake.length;
+      g.lineCap = 'butt';
+      g.strokeStyle = `rgba(232,238,236,${0.3 * (1 - age)})`;
+      g.lineWidth = (5 + age * 22) * (0.4 + 0.6 * Math.min(1, s.speed / s.maxSpeed));
+      g.beginPath();
+      g.moveTo(a.x, a.z);
+      g.lineTo(b.x, b.z);
+      g.stroke();
+    }
+  }
+  // the course ahead
+  if (s.course?.length) {
+    g.strokeStyle = 'rgba(239,180,88,0.85)';
+    g.lineWidth = 3 / k * dpr;
+    g.setLineDash([10 / k * dpr, 8 / k * dpr]);
+    g.beginPath();
+    g.moveTo(s.x, s.z);
+    for (const p of s.course) g.lineTo(p.x, p.z);
+    g.stroke();
+    g.setLineDash([]);
+    const n = s.course[0]!;
+    g.fillStyle = AMBER[300];
+    g.beginPath();
+    g.arc(n.x, n.z, 6 / k * dpr, 0, Math.PI * 2);
+    g.fill();
+  }
+  // harbour names in view
+  g.font = `600 ${13 / k * dpr}px ${FONT.head}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'bottom';
+  for (const p of Object.values(seaData.PORTS)) {
+    if (Math.abs(p.x - s.x) > W / k || Math.abs(p.z - s.z) > H / k) continue;
+    g.fillStyle = TEXT.strong;
+    g.beginPath();
+    g.arc(p.x, p.z, 5 / k * dpr, 0, Math.PI * 2);
+    g.fill();
+    haloText(g, p.name, p.x, p.z - 8 / k * dpr, TEXT.strong, 'rgba(14,16,20,0.85)', 4 / k * dpr);
+  }
+  g.restore();
+  // the ship at the centre (at least 72 css px long so it reads)
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.rotate(s.heading);
+  const shipL = Math.max(96 * dpr, s.length * k);
+  g.fillStyle = 'rgba(10,20,26,0.35)';
+  g.beginPath();
+  g.ellipse(shipL * 0.05, shipL * 0.06, shipL * 0.16, shipL * 0.5, 0, 0, Math.PI * 2);
+  g.fill();
+  drawShip(g, shipL, Math.min(1, Math.abs(s.speed) / s.maxSpeed), now);
+  g.restore();
+  drawSeaHud(g, W, H, dpr, s);
+}
+
+function drawSeaHud(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, s: SeaDraw): void {
+  const u = dpr;
+  // compass ribbon (top centre)
+  const cw = 360 * u;
+  const cx = W / 2 - cw / 2;
+  const cy = 16 * u;
+  panel(g, cx, cy, cw, 44 * u, u);
+  g.save();
+  g.beginPath();
+  g.rect(cx, cy, cw, 44 * u);
+  g.clip();
+  const pts = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let a = -90; a <= 90; a += 5) {
+    const deg = Math.round(s.compass + a);
+    const x = W / 2 + a * 2 * u;
+    const dd = ((deg % 360) + 360) % 360;
+    if (dd % 45 === 0) {
+      g.fillStyle = dd === 0 ? AMBER[300] : TEXT.strong;
+      g.font = `600 ${13 * u}px ${FONT.head}`;
+      g.fillText(pts[dd / 45]!, x, cy + 15 * u);
+    } else {
+      g.fillStyle = TEXT.faint;
+      g.fillRect(x - 0.5 * u, cy + 10 * u, u, (dd % 15 === 0 ? 8 : 4) * u);
+    }
+  }
+  g.restore();
+  g.fillStyle = AMBER[400];
+  g.beginPath();
+  g.moveTo(W / 2, cy + 44 * u);
+  g.lineTo(W / 2 - 6 * u, cy + 36 * u);
+  g.lineTo(W / 2 + 6 * u, cy + 36 * u);
+  g.fill();
+  g.font = `500 ${13 * u}px ${FONT.num}`;
+  g.fillStyle = TEXT.body;
+  g.fillText(`${String(Math.round(s.compass) % 360).padStart(3, '0')}°  ${s.latLon}`, W / 2, cy + 32 * u);
+  // telegraph + speed (right column, below the minimap)
+  const tx = W - 236 * u;
+  const th = (40 + s.orders.length * 22) * u;
+  const ty = 312 * u;
+  panel(g, tx, ty, 220 * u, th, u);
+  g.textAlign = 'left';
+  g.font = `600 ${14 * u}px ${FONT.head}`;
+  g.fillStyle = TEXT.strong;
+  g.fillText('Telegraph', tx + 12 * u, ty + 16 * u);
+  g.font = `500 ${13 * u}px ${FONT.num}`;
+  g.textAlign = 'right';
+  g.fillStyle = TEXT.body;
+  g.fillText(`${Math.round(Math.abs(s.speed))} studs/s`, tx + 208 * u, ty + 16 * u);
+  g.textAlign = 'left';
+  for (let i = s.orders.length - 1; i >= 0; i--) {
+    const y = ty + 40 * u + (s.orders.length - 1 - i) * 22 * u;
+    const on = i === s.order;
+    if (on) {
+      g.fillStyle = 'rgba(232,163,61,0.22)';
+      g.fillRect(tx + 6 * u, y - 10 * u, 208 * u, 20 * u);
+    }
+    g.fillStyle = on ? AMBER[300] : TEXT.muted;
+    g.font = `${on ? 600 : 400} ${13 * u}px ${FONT.ui}`;
+    g.fillText(s.orders[i]!, tx + 14 * u, y);
+  }
+  // rudder
+  g.fillStyle = TEXT.faint;
+  g.fillRect(tx + 120 * u, ty + th - 14 * u, 80 * u, 2 * u);
+  g.fillStyle = s.rudder ? AMBER[300] : TEXT.muted;
+  g.beginPath();
+  g.arc(tx + 160 * u + s.rudder * 36 * u, ty + th - 13 * u, 5 * u, 0, Math.PI * 2);
+  g.fill();
+  // destination (top centre, below the compass)
+  const line = s.destName
+    ? `Bound for ${s.destName}${s.point ? ` · steer ${s.point}` : ''}${s.dist !== undefined ? ` · ${(s.dist / 1000).toFixed(1)} k studs` : ''}`
+    : 'No course set: steer by hand, or open Travel (J) to set one';
+  g.font = `500 ${14 * u}px ${FONT.ui}`;
+  const lw = g.measureText(line).width + 32 * u;
+  panel(g, W / 2 - lw / 2, 68 * u, lw, 32 * u, u);
+  g.textAlign = 'center';
+  g.fillStyle = TEXT.strong;
+  g.fillText(line, W / 2, 84 * u);
+  g.font = `400 ${12 * u}px ${FONT.ui}`;
+  haloText(g, 'W S telegraph   A D rudder   J travel and chart', W / 2, 114 * u, TEXT.muted);
+}
+
+// ------------------------------------------------------------------------------------------------ flight
+const STARS: [number, number, number][] = [];
+for (let i = 0; i < 260; i++) STARS.push([hash(i, 1, 11), hash(i, 2, 11), hash(i, 3, 11)]);
+
+function hex6(c: string): string {
+  return c.startsWith('#') ? c : `#${c}`;
+}
+
+/** A rocket seen side-on (launch) or from behind (flight). */
+function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h: number, f: FlightDraw, flame: number, now: number): void {
+  const w = h * 0.22;
+  if (flame > 0) {
+    const fl = h * (0.35 + 0.5 * flame) * (1 + 0.08 * Math.sin(now * 40));
+    const grd = g.createLinearGradient(x, y, x, y + fl);
+    grd.addColorStop(0, '#FFF4D8');
+    grd.addColorStop(0.3, hex6(f.glow));
+    grd.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(x - w * 0.35, y);
+    g.quadraticCurveTo(x, y + fl * 1.1, x + w * 0.35, y);
+    g.fill();
+  }
+  g.fillStyle = hex6(f.shell);
+  g.strokeStyle = '#2B2E34';
+  g.lineWidth = Math.max(1, h * 0.012);
+  g.beginPath();
+  g.moveTo(x - w / 2, y - h * 0.08);
+  g.lineTo(x - w / 2, y - h * 0.72);
+  g.quadraticCurveTo(x - w / 2, y - h * 0.95, x, y - h);
+  g.quadraticCurveTo(x + w / 2, y - h * 0.95, x + w / 2, y - h * 0.72);
+  g.lineTo(x + w / 2, y - h * 0.08);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = hex6(f.trim);
+  g.fillRect(x - w / 2, y - h * 0.62, w, h * 0.05);
+  g.fillRect(x - w / 2, y - h * 0.3, w, h * 0.04);
+  // fins and bell
+  g.fillStyle = '#5A6170';
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(x + sx * w / 2, y - h * 0.24);
+    g.lineTo(x + sx * w * 1.05, y);
+    g.lineTo(x + sx * w / 2, y - h * 0.05);
+    g.fill();
+  }
+  g.fillStyle = '#2B2E34';
+  g.beginPath();
+  g.moveTo(x - w * 0.28, y - h * 0.08);
+  g.lineTo(x + w * 0.28, y - h * 0.08);
+  g.lineTo(x + w * 0.36, y);
+  g.lineTo(x - w * 0.36, y);
+  g.fill();
+  g.fillStyle = '#24324F';
+  g.beginPath();
+  g.arc(x, y - h * 0.78, w * 0.16, 0, Math.PI * 2);
+  g.fill();
+}
+
+function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, f: FlightDraw, now: number): void {
+  const fromMoon = f.fromPlanet !== 'earth';
+  // climb: 0 on the pad, rising through 4 s of flight
+  const climb = f.phase === 'countdown' ? 0 : Math.min(1, f.t / 4);
+  const rise = climb * climb * H * 1.2;
+  const dark = fromMoon ? 1 : Math.min(1, climb * 1.3);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, fromMoon ? '#050507' : `rgb(${Math.round(70 * (1 - dark) + 6 * dark)},${Math.round(110 * (1 - dark) + 8 * dark)},${Math.round(160 * (1 - dark) + 14 * dark)})`);
+  sky.addColorStop(1, fromMoon ? '#121216' : `rgb(${Math.round(170 * (1 - dark) + 12 * dark)},${Math.round(190 * (1 - dark) + 14 * dark)},${Math.round(200 * (1 - dark) + 22 * dark)})`);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  if (dark > 0.4) {
+    g.fillStyle = `rgba(244,239,230,${(dark - 0.4) * 1.2})`;
+    for (const [a, b, c] of STARS) g.fillRect(a * W, b * H, (1 + c) * dpr, (1 + c) * dpr);
+  }
+  // ground and pad (scroll down as the rocket climbs)
+  const gy = H * 0.78 + rise;
+  if (gy < H) {
+    const ground = fromMoon ? AREA_PALETTES.moon!.meadow : TERRAIN.meadow;
+    g.fillStyle = ground[1];
+    g.fillRect(0, gy, W, H - gy);
+    g.fillStyle = ground[0];
+    g.fillRect(0, gy, W, 8 * dpr);
+    g.fillStyle = '#6E6C68';
+    g.fillRect(W / 2 - 120 * dpr, gy - 10 * dpr, 240 * dpr, 12 * dpr);
+    // service tower
+    g.strokeStyle = '#8D95A4';
+    g.lineWidth = 3 * dpr;
+    const tx = W / 2 + 70 * dpr;
+    g.strokeRect(tx, gy - 260 * dpr, 26 * dpr, 250 * dpr);
+    for (let i = 0; i < 10; i++) {
+      g.beginPath();
+      g.moveTo(tx, gy - 10 * dpr - i * 25 * dpr);
+      g.lineTo(tx + 26 * dpr, gy - 35 * dpr - i * 25 * dpr);
+      g.stroke();
+    }
+  }
+  // smoke: billows at the pad from ignition, a column left behind on the climb
+  const ignite = f.phase === 'countdown' ? Math.max(0, 1 - f.wait / 1.5) : 1;
+  const rocketBase = H * 0.78 - 10 * dpr;
+  const ry = rocketBase - climb * climb * H * 0.35;
+  if (ignite > 0) {
+    for (let i = 0; i < 46; i++) {
+      const a = hash(i, 5, 21);
+      const b = hash(i, 6, 21);
+      const age = (now * 0.35 + a) % 1;
+      const onPad = i < 26;
+      const px = onPad ? W / 2 + (a - 0.5) * W * 0.5 * (0.3 + age) * ignite : W / 2 + (a - 0.5) * 50 * dpr * (1 + age);
+      const py = onPad ? gy - 20 * dpr - age * 60 * dpr : ry + (b * (gy - ry));
+      if (!onPad && climb <= 0) continue;
+      const r = (18 + age * 50) * dpr * (onPad ? ignite : 0.7);
+      g.fillStyle = `rgba(${fromMoon ? '150,146,140' : '232,236,239'},${0.5 * (1 - age)})`;
+      g.beginPath();
+      g.arc(px, py, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else {
+    // venting vapour before ignition
+    for (let i = 0; i < 8; i++) {
+      const age = (now * 0.5 + hash(i, 9, 3)) % 1;
+      g.fillStyle = `rgba(220,227,234,${0.4 * (1 - age)})`;
+      g.beginPath();
+      g.arc(W / 2 + 30 * dpr + age * 40 * dpr, rocketBase - 140 * dpr - age * 20 * dpr, (6 + age * 14) * dpr, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  drawRocketSide(g, W / 2, ry, 220 * dpr, f, ignite, now);
+  // countdown
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (f.phase === 'countdown') {
+    g.font = `700 ${64 * dpr}px ${FONT.head}`;
+    haloText(g, f.wait > 0.5 ? `T-${Math.ceil(f.wait)}` : 'Lift-off', W / 2, H * 0.2, TEXT.strong, 'rgba(14,16,20,0.8)', 6 * dpr);
+  }
+  g.font = `600 ${18 * dpr}px ${FONT.head}`;
+  haloText(g, `${f.name} to ${f.toName}`, W / 2, H * 0.2 + 56 * dpr, AMBER[300], 'rgba(14,16,20,0.8)', 4 * dpr);
+}
+
+function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, f: FlightDraw, now: number): void {
+  g.fillStyle = '#05060A';
+  g.fillRect(0, 0, W, H);
+  // stars, shifted by the heading (parallax at infinity)
+  const sx = -Math.tan(f.yaw) * H * 0.9;
+  const sy = Math.tan(f.pitch) * H * 0.9;
+  for (const [a, b, c] of STARS) {
+    const x = (((a * W * 1.4 + sx) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2;
+    const y = (((b * H * 1.4 + sy) % (H * 1.4)) + H * 1.4) % (H * 1.4) - H * 0.2;
+    g.fillStyle = `rgba(244,239,230,${0.3 + c * 0.6})`;
+    g.fillRect(x, y, (1 + c * 1.5) * dpr, (1 + c * 1.5) * dpr);
+  }
+  const F = H * 0.9;
+  const cx = W / 2;
+  const cy = H * 0.46;
+  const proj = (x: number, y: number, dd: number): [number, number, number] => {
+    const k = F / Math.max(dd, 1);
+    return [cx + ((x - f.x) / dd - Math.tan(f.yaw)) * F, cy - ((y - f.y) / dd - Math.tan(f.pitch)) * F, k];
+  };
+  // the destination at the end of the lane
+  const left = Math.max(1, f.length - f.d);
+  const prog = f.length > 0 ? f.d / f.length : 0;
+  const [bx, by] = proj(0, 0, Math.max(left, 600));
+  const br = (40 + 320 * prog * prog * prog) * dpr;
+  const toMoon = f.to === 'moon';
+  const body = g.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
+  body.addColorStop(0, toMoon ? '#C4C0B8' : '#5A8C92');
+  body.addColorStop(1, toMoon ? '#5E5C59' : '#24464F');
+  g.fillStyle = body;
+  g.beginPath();
+  g.arc(bx, by, br, 0, Math.PI * 2);
+  g.fill();
+  if (toMoon) {
+    g.fillStyle = 'rgba(77,76,74,0.45)';
+    for (let i = 0; i < 9; i++) {
+      g.beginPath();
+      g.arc(bx + (hash(i, 1, 4) - 0.5) * br * 1.2, by + (hash(i, 2, 4) - 0.5) * br * 1.2, br * (0.06 + hash(i, 3, 4) * 0.12), 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  // rocks and gates ahead, far to near
+  const lane = f.lane;
+  if (lane) {
+    const things: { dd: number; draw: () => void }[] = [];
+    lane.gates.forEach((gt, i) => {
+      const dd = gt.d - f.d;
+      if (dd <= 8 || dd > 3200 || i < f.gate) return;
+      things.push({ dd, draw: () => {
+        const [x, y, k] = proj(gt.x, gt.y, dd);
+        const r = gt.r * k;
+        const next = i === f.gate;
+        g.strokeStyle = next ? AMBER[400] : 'rgba(178,160,220,0.55)';
+        g.lineWidth = Math.max(1.5 * dpr, r * 0.12);
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.stroke();
+        if (next) {
+          g.strokeStyle = `rgba(244,197,122,${0.25 + 0.2 * Math.sin(now * 6)})`;
+          g.lineWidth = Math.max(1, r * 0.05);
+          g.beginPath();
+          g.arc(x, y, r * 1.15, 0, Math.PI * 2);
+          g.stroke();
+        }
+      } });
+    });
+    lane.rocks.forEach((rk, i) => {
+      const dd = rk.d - f.d;
+      if (dd <= 8 || dd > 2400) return;
+      things.push({ dd, draw: () => {
+        const [x, y, k] = proj(rk.x, rk.y, dd);
+        const r = Math.max(1.5 * dpr, rk.r * k);
+        g.fillStyle = '#6B6965';
+        g.beginPath();
+        for (let a = 0; a < 7; a++) {
+          const ang = (a / 7) * Math.PI * 2 + i;
+          const rr = r * (0.75 + 0.35 * hash(i, a, 13));
+          if (a === 0) g.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr);
+          else g.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr);
+        }
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(14,16,20,0.4)';
+        g.beginPath();
+        g.arc(x + r * 0.25, y + r * 0.25, r * 0.55, 0, Math.PI * 2);
+        g.fill();
+      } });
+    });
+    things.sort((a, b) => b.dd - a.dd);
+    for (const t of things) t.draw();
+  }
+  // the rocket from behind
+  const rx = W / 2;
+  const ry = H * 0.7;
+  const rr = 46 * dpr;
+  g.save();
+  g.translate(rx, ry);
+  g.rotate(Math.max(-0.5, Math.min(0.5, f.yaw)) * 0.6);
+  const glow = g.createRadialGradient(0, rr * 0.2, 2, 0, rr * 0.2, rr * 1.6);
+  glow.addColorStop(0, `${hex6(f.glow)}CC`);
+  glow.addColorStop(1, 'rgba(255,170,70,0)');
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(0, rr * 0.2, rr * (1.4 + 0.1 * Math.sin(now * 30)), 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#5A6170';
+  for (let a = 0; a < 4; a++) {
+    g.save();
+    g.rotate(Math.PI / 4 + (a * Math.PI) / 2);
+    g.fillRect(-rr * 0.06, -rr * 1.25, rr * 0.12, rr * 0.5);
+    g.restore();
+  }
+  g.fillStyle = hex6(f.shell);
+  g.strokeStyle = '#2B2E34';
+  g.lineWidth = 2 * dpr;
+  g.beginPath();
+  g.arc(0, 0, rr * 0.8, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = hex6(f.trim);
+  g.lineWidth = 4 * dpr;
+  g.beginPath();
+  g.arc(0, 0, rr * 0.62, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = '#2B2E34';
+  g.beginPath();
+  g.arc(0, 0, rr * 0.36, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#FFE2B0';
+  g.beginPath();
+  g.arc(0, 0, rr * 0.22, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+  // HUD: hull, gates, distance
+  const u = dpr;
+  const px0 = W - 296 * u;
+  const py0 = 312 * u;
+  panel(g, px0, py0, 280 * u, 104 * u, u);
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.font = `600 ${15 * u}px ${FONT.head}`;
+  g.fillStyle = TEXT.strong;
+  g.fillText(`${f.name} to ${f.toName}`, px0 + 12 * u, py0 + 18 * u);
+  const bar = (y: number, label: string, frac: number, col: string, text: string) => {
+    g.font = `400 ${12 * u}px ${FONT.ui}`;
+    g.fillStyle = TEXT.muted;
+    g.fillText(label, px0 + 12 * u, py0 + y);
+    g.fillStyle = SLATE[700];
+    g.fillRect(px0 + 74 * u, py0 + y - 4 * u, 130 * u, 8 * u);
+    g.fillStyle = col;
+    g.fillRect(px0 + 74 * u, py0 + y - 4 * u, 130 * u * Math.max(0, Math.min(1, frac)), 8 * u);
+    g.font = `500 ${12 * u}px ${FONT.num}`;
+    g.fillStyle = TEXT.body;
+    g.fillText(text, px0 + 212 * u, py0 + y);
+  };
+  bar(44 * u, 'Hull', f.hull / Math.max(1, f.hullMax), f.hull / f.hullMax > 0.35 ? '#5FBF8E' : '#E06A4E', `${Math.ceil(f.hull)}`);
+  bar(66 * u, 'Gates', f.gate / Math.max(1, f.gates), AMBER[400], `${f.gate}/${f.gates}`);
+  bar(88 * u, 'Lane', prog, '#B2A0DC', `${Math.round(prog * 100)}%`);
+  g.textAlign = 'center';
+  g.font = `400 ${12 * u}px ${FONT.ui}`;
+  haloText(g, 'W A S D steer through the gold ring   rocks dent the hull', W / 2, 24 * u, TEXT.muted);
+  if (f.phase === 'turned') {
+    g.font = `600 ${22 * u}px ${FONT.head}`;
+    haloText(g, 'Missed the gate: coming about', W / 2, H * 0.18, AMBER[300], 'rgba(14,16,20,0.8)', 5 * u);
+  }
+}
+
+export function drawFlightScene(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, f: FlightDraw, now: number): void {
+  // the launch fills the countdown and the first 4 s of flight, then cross-fades into the lane
+  if (f.phase === 'countdown' || f.t < 4) {
+    drawLaunch(g, W, H, dpr, f, now);
+    if (f.phase !== 'countdown' && f.t > 3) {
+      g.save();
+      g.globalAlpha = f.t - 3;
+      drawLane(g, W, H, dpr, f, now);
+      g.restore();
+    }
+    return;
+  }
+  drawLane(g, W, H, dpr, f, now);
+}
+
+export function drawJourney(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, j: JourneyDraw, now: number): void {
+  g.save();
+  if (j.kind === 'sea') drawSeaScene(g, W, H, dpr, j, now);
+  else drawFlightScene(g, W, H, dpr, j, now);
+  g.restore();
+}

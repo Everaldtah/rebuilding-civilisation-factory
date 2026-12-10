@@ -4,6 +4,7 @@
 // chests, filters for inserters / splitters / unloaders), logistics (Drone Hub / Roboport / Bot Crate / the hub
 // serving it / deconstruction mark), the Market's sell list, power, worker, stock governor and the upgrade (the one
 // primary action). Every change is a sim command through GameApi.dispatch.
+import { buildingJourneyRows } from './travel';
 import type { BuildingDef, RecipeDef } from '../../data/types';
 import type { MachineInfo } from '../../game/api';
 import { sellPrice } from '../../sim/index';
@@ -604,7 +605,8 @@ export class MachineWindow extends Panel {
     const guideHere = gs && (gact?.uid === uid || gfind?.building === m.id) ? { text: gcur?.text ?? gs.title, how: gcur?.how ?? gs.how } : undefined;
     const key = JSON.stringify([m, Math.round(m.progress * 40), ui.techView().progress[ui.api.world.state.research.current ?? ''], ui.scale,
       ui.api.world.state.player.bag, d.kind === 'lab' ? ui.api.world.state.research.current : 0, guideHere, ui.api.combat.defense(m.uid),
-      m.id === 'mech_bay' ? ui.api.combat.hangar(m.uid) : 0]);
+      m.id === 'mech_bay' ? ui.api.combat.hangar(m.uid) : 0, ui.api.world.state.buildings.find((b) => b.uid === uid)?.project,
+      d.id === 'launch_pad' || d.id === 'shipping_dock' ? ui.api.world.state.tick >> 3 : 0]);
     if (!this.memo.changed(key) && !force) return;
     this.win.setTitle(m.name, `${ui.L.kindLabel(d.kind)} · ${d.size[0]} × ${d.size[1]}`);
     clear(this.pips);
@@ -646,6 +648,7 @@ export class MachineWindow extends Panel {
         rows.push(h('div.t-body', null, it?.desc ?? d.desc ?? ''));
       }
     }
+    rows.push(...buildingJourneyRows(ui, m.id, m.uid));
     rows.push(...this.logisticsRows(m, d));
     rows.push(...this.combatRows(m, d));
     if (m.id === 'market') rows.push(...this.marketRows());

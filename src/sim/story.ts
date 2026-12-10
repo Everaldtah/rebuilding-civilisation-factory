@@ -12,6 +12,9 @@ import { markModsDirty } from './mods';
 import { recruit, releaseAway } from './people';
 import type { Result } from './types';
 import { def, emit, homeWorld, notify, type World } from './world';
+import { DESIGNS } from './projects';
+import { areaLandmarkIds } from './travel';
+import { areaOfRegion } from './areas';
 
 /** objective kinds whose value is read from the state (Story STATE_KINDS) */
 const STATE_KINDS = new Set(['research', 'build', 'have', 'revive', 'experiment', 'discover', 'assign', 'route']);
@@ -31,6 +34,13 @@ export function chapterWorld(w: World, c: Chapter): string {
  */
 export function tracked(w: World, c: Chapter, o: Objective): boolean {
   if (OBSERVABLE_KINDS.has(o.kind)) return true;
+  // sailing + space part 1 (areas.ts, sea.ts, voyage.ts, projects.ts): Earth regions, the Moon and its first chapters
+  if (o.kind === 'travel') return o.id !== undefined;
+  if (o.kind === 'launch' || o.kind === 'land') return o.id === 'moon';
+  if (o.kind === 'deliver') return o.to !== undefined && areaLandmarkIds(w).has(o.to);
+  if (o.kind === 'botbuild') return true;
+  if (o.kind === 'deconstruct') return o.id === 'relay_wreck';
+  if (o.kind === 'project') return o.id !== undefined && DESIGNS.some((d) => d.id === o.id);
   if (w.state.settings.combat === false || !COMBAT_KINDS.has(o.kind)) return false;
   const world = chapterWorld(w, c);
   if (world !== homeWorld(w)) return false;
@@ -47,10 +57,11 @@ function haveCount(w: World, item: string): number {
   return n + (w.state.player.bag[item] ?? 0);
 }
 
-function stateValue(w: World, kind: string, id: string | undefined): number {
+function stateValue(w: World, kind: string, id: string | undefined, at?: string): number {
   const S = w.state;
   if (kind === 'research') return id && S.research.done[id] ? 1 : 0;
-  if (kind === 'build') return id ? countBuilt(w, id) : 0;
+  // build ... at = <region>: only that region's buildings count (9.1 the Rocket Assembly in Japan, 9.2 the Cinderkeep pad)
+  if (kind === 'build') return id ? countBuilt(w, id, at ? areaOfRegion(w, at) : undefined) : 0;
   if (kind === 'have') return id ? haveCount(w, id) : 0;
   if (kind === 'revive') {
     if (!id || S.story.restone?.[id]) return 0; // turned back to stone: needs a fresh revival
@@ -210,7 +221,7 @@ export function storyCheck(w: World): void {
         let all = true;
         ch.objectives.forEach((o, i) => {
           if (STATE_KINDS.has(o.kind) && OBSERVABLE_KINDS.has(o.kind)) {
-            tr.prog[i] = Math.min(stateValue(w, o.kind, o.id), o.n ?? 1);
+            tr.prog[i] = Math.min(stateValue(w, o.kind, o.id, o.at), o.n ?? 1);
           } else if (o.kind === 'revive') {
             tr.prog[i] = Math.max(tr.prog[i] ?? 0, Math.min(stateValue(w, o.kind, o.id), o.n ?? 1));
           }
@@ -229,7 +240,11 @@ export function storyCheck(w: World): void {
 }
 
 /** Story onEvent: counted objective kinds (gather, craft, wake ...) add n; state kinds re-check. */
-export function storyEvent(w: World, kind: string, id: string | undefined, n: number): void {
+/**
+ * Story.event: an objective of `kind` (and id) made progress. by: how a trip was made (travel objectives with by =
+ * "sea" only count a sailed landfall); at: the Earth region a launch left from (launch objectives with `at`).
+ */
+export function storyEvent(w: World, kind: string, id: string | undefined, n: number, by?: string, at?: string): void {
   if (!w.state.settings.story) return;
   if (STATE_KINDS.has(kind) || kind === 'build') {
     storyCheck(w);
@@ -239,7 +254,8 @@ export function storyEvent(w: World, kind: string, id: string | undefined, n: nu
   for (const { track, ch } of activeChapters(w)) {
     const tr = w.state.story.tracks[track]!;
     ch.objectives.forEach((o, i) => {
-      if (o.kind === kind && (o.id === id || o.id === undefined) && (tr.prog[i] ?? 0) < (o.n ?? 1)) {
+      if (o.kind === kind && (o.id === id || o.id === undefined) && (tr.prog[i] ?? 0) < (o.n ?? 1)
+        && !(o.by === 'sea' && kind === 'travel' && by !== 'sea') && !(o.at && kind === 'launch' && at !== o.at)) {
         tr.prog[i] = Math.min((tr.prog[i] ?? 0) + n, o.n ?? 1);
         changed = true;
       }

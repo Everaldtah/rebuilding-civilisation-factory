@@ -850,6 +850,48 @@ function drawNode(g: CanvasRenderingContext2D, sg: CanvasRenderingContext2D, kin
     sg.restore();
   };
   switch (kind) {
+    case 'relay_wreck': {
+      // a fallen relay mast (era IV: titanium struts, ceramic panels, a gold-foil dish), dusted with regolith
+      shadowBlob(6, 4, 30, 12, 0.7);
+      g.save();
+      g.translate(x, y);
+      g.rotate((v - 1.5) * 0.5);
+      if (empty) {
+        g.fillStyle = '#76736C';
+        g.fillRect(-14, -2, 28, 4);
+        g.restore();
+        break;
+      }
+      g.strokeStyle = '#5A6170';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(-30, 4);
+      g.lineTo(26, -6);
+      g.moveTo(-30, -4);
+      g.lineTo(26, -14);
+      for (let i = 0; i < 6; i++) {
+        g.moveTo(-30 + i * 10, 4 - i * 1.8);
+        g.lineTo(-24 + i * 10, -6 - i * 1.8);
+      }
+      g.stroke();
+      g.fillStyle = '#E3E0D8';
+      g.strokeStyle = '#A9A59C';
+      g.lineWidth = 1;
+      g.fillRect(-12 + r() * 4, -2, 14, 9);
+      g.strokeRect(-12, -2, 14, 9);
+      g.fillStyle = '#C9A03A';
+      g.beginPath();
+      g.ellipse(22, -12, 9, 6, -0.4, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#8E6A1E';
+      g.beginPath();
+      g.ellipse(22, -12, 4, 2.5, -0.4, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(156,152,144,0.55)';
+      for (let i = 0; i < 5; i++) blob(g, -24 + r() * 44, -6 + r() * 12, 2 + r() * 2.5, 'rgba(156,152,144,0.55)');
+      g.restore();
+      break;
+    }
     case 'tree': {
       const species = v % TERRAIN.trees.length;
       const base = TERRAIN.trees[(v * 2 + 1) % TERRAIN.trees.length]!;

@@ -14,11 +14,33 @@ export interface HowTo {
   later: boolean;
 }
 
-/** ACTIONS ids not playable in this edition yet (space travel, Versus). */
-export const LATER = new Set(['travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
-  'platforms', 'spacesuit']);
+/** ACTIONS ids not playable in this edition yet (space part 2, Versus). Travel and the Moon voyage are ported. */
+export const LATER = new Set(['warpship', 'dyson', 'convergence', 'observatory', 'raid', 'platforms', 'spacesuit']);
 
 const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
+  travel: {
+    key: 'J',
+    name: 'Travel, sail and explore',
+    steps: [
+      'J opens Travel: where you are, the places you can go and the sea chart.',
+      'The first trip to a sea region is sailed. Research Shipbuilding, make the Lodestar, then Set sail at the home harbour or a Shipping Dock.',
+      'At the helm W and S work the telegraph and A and D the rudder. Follow the gold course line along the charted lanes.',
+      'Make landfall at the region to chart its route; after that, fast sail from Travel. Regions reached by air open with their research.',
+      'Every Earth region shares the Earth store. The Moon has its own store and power: reach its store with a Radio Tower there.',
+    ],
+    tip: 'Story deliveries count as you walk into the marked place with the items they ask for.',
+  },
+  voyage: {
+    key: 'J',
+    name: 'Fly a rocket to the Moon',
+    steps: [
+      'Build a Launch Pad (one per world) and make the Moon Rocket: the first flight is the Firstlight.',
+      'At the pad (or in Travel, J) press Launch: a countdown, lift-off, then the voyage lane.',
+      'Steer with W A S D through every gold gate; rocks dent the hull. Miss a gate and the ship turns back for it.',
+      'After the first landing a Transfer Rocket makes the trip a quick one. The other planets come in a later update.',
+    ],
+    tip: 'Salvage the relay wrecks on the Moon with the deconstruction planner (Z): robots take them apart for their parts.',
+  },
   move: {
     key: 'WASD',
     name: 'Move and look around',

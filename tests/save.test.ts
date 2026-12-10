@@ -64,12 +64,26 @@ describe('save / load', () => {
     step(w, 20);
     const save = JSON.parse(saveToJson(w)) as { format: string; version: number; state: { buildings: { id: string }[] } };
     expect(save.format).toBe('rc-factory-save');
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     save.state.buildings[1]!.id = 'no_such_building';
     const n = save.state.buildings.length;
     const back = loadFromJson(JSON.stringify(save));
     expect(back.state.buildings.length).toBe(n - 1);
     step(back, 20);
+  });
+
+  it('a version 1 save (wave 1: the home area only) still loads and migrates to version 2', () => {
+    const w = factory();
+    step(w, 20);
+    const save = JSON.parse(saveToJson(w)) as { version: number; state: { version: number } };
+    save.version = 1;
+    save.state.version = 1;
+    const back = loadFromJson(JSON.stringify(save));
+    expect(back.state.version).toBe(2);
+    expect(back.state.player.world).toBe('earth');
+    step(back, 20);
+    step(w, 20);
+    expect(back.state.buildings.length).toBe(w.state.buildings.length);
   });
 
   it('a generated world saves and loads too', () => {

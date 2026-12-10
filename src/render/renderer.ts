@@ -14,6 +14,7 @@ import {
 } from './combat';
 import { drawSmoke, Effects, emitterKind, processTint, type SmokeSource } from './fx';
 import type { Icons } from './icons';
+import { drawJourney, type JourneyDraw } from './journey';
 import { armPose, armRig, drawArmParts, drawArmShadow } from './armrig';
 import {
   drawGuideEdge, drawGuidePin, drawGuideTarget, drawGuideTrail, insideInset, type Inset,
@@ -30,7 +31,7 @@ import { COMPASS, DIR, HAND_H, HEIGHT_PX, P } from './projection';
 import { Scene, type RB, type RN } from './scene';
 import { ShadowLayer, type ShadowObj } from './shadows';
 import { ctx2d, drawOverlay, frameCell, makeCanvas, resetMipBudget, type Sprite, type SpriteStore } from './sprites';
-import { Terrain } from './terrain';
+import { type TerrainPalette, Terrain } from './terrain';
 import { WaterFx } from './water';
 
 /** Name-tag / stand-in colour for people the crowd gives no role colour. */
@@ -128,6 +129,8 @@ export interface GuideMarkerDraw {
 
 export interface FrameState {
   cam: ViewCam;
+  /** aboard the Lodestar or a rocket: the journey is drawn instead of the area (journey.ts) */
+  journey?: JourneyDraw;
   /** render clock, seconds */
   now: number;
   /** 0..1 between the previous and the current sim tick */
@@ -222,9 +225,10 @@ export class Renderer {
     readonly defs: Map<string, BuildingDef>,
     readonly items: Map<string, ItemDef>,
     map: MapState,
+    pal?: TerrainPalette,
   ) {
     this.g = ctx2d(canvas);
-    this.terrain = new Terrain(map);
+    this.terrain = new Terrain(map, pal);
     this.scene = new Scene(store, defs, items, map.width);
     this.shadows = new ShadowLayer(map.width, map.height);
     this.water = new WaterFx(this.terrain.waterCells, map.width, map.height);
@@ -357,6 +361,11 @@ export class Renderer {
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'medium';
     resetMipBudget(10);
+    if (f.journey) {
+      drawJourney(g, W, H, cam.dpr, f.journey, f.now);
+      this.stats = { ms: performance.now() - t0, stage: { terrain: 0, flat: 0, shadows: 0, objects: 0, top: 0 }, belts: 0, items: 0, objects: 0, particles: 0, chunksPending: 0 };
+      return;
+    }
     const [ox, oy] = cam.origin();
     const s = cam.s;
     const ui = cam.dpr;

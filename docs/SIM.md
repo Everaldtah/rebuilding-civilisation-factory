@@ -341,6 +341,59 @@ numbers are studs and seconds (`combatdefs.ts`, each with the source line it mir
 - **Raids** (Survival.spawnBoss "raider"): while a raid objective is open, waves of 3 raiders 60 studs out (at most
   3 alive).
 
+## Areas, sailing and space part 1 (areas.ts, sea.ts, travel.ts, voyage.ts, projects.ts)
+
+**Areas.** An area is a map: `earth` (the Dawnhold's cape, the wave-1 map), the four other Earth regions
+(`cinderkeep`, `america`, `amazon`, `india`: Defs/Regions list) and `moon` (Regions.MOON + WORLDS.moon). Buildings and
+the player carry the area in `world`. `state.map` / `state.nodes` are always the player's area; every other visited
+area sits in `state.areas[id] = { map, nodes }` and `enterArea(w, to, by)` swaps them (and the runtime grids:
+`rt.grid` is the current area, `rt.grids` the others). A region map is generated on first visit from its data (128 x 128
+cells: land rects and isles of its chart, deposits, nodes, landmarks; seeded by the world seed and the area id only) and
+saved with the world. Stores are per **planet** (`planetOf`): every Earth region shares the Earth store, the Moon has
+its own; off Earth the store is reached with a Radio Tower on that planet (`radioReach`), not by standing at a
+storehouse. Power networks are per building `world` (already in wave 1).
+
+**Sailing** (Services/Sea, Client/Sailing, Defs/Voyage, Defs/Geo): `sail(dest?)` launches the Lodestar from a harbour
+of the area you are in (the home harbour, a Shipping Dock or a Shipyard; gates: Shipbuilding, the Lodestar in the
+store or a backpack, not at sea / in flight). The sea is in world studs (Geo: K = 120 studs per degree, Mercator); land
+is `data/sea.json` mask (0.5 degree cells after the lane carving) outside the region squares and each square's chart
+land inside. `helm(order, rudder, dest)`: the telegraph (ASTERN .. FULL AHEAD), the rudder (-1..1) and the course.
+Every tick the speed eases toward `orders[order] x maxSpeed` at `accel`, the heading turns at
+`turn x (0.3 + 0.7 x speed fraction)`; shoal water stops the ship. The course is the shortest way along the charted
+lanes (Dijkstra over the lane points; off-lane water costs 1.5x). Entering a region's square + 64 studs is landfall:
+the crew goes ashore at that region's dock (`enterArea`), the first landfall charts the route (`travel.sailed`) and
+quick trips (fast sail) open. `putBack` returns to the harbour you left.
+
+**Travel** (Services/Travel): `travelOptions(w)` is the picker (why not, per destination); `travel(w, id)` is a quick
+trip (home always; sea regions once sailed; air regions by their research; the Moon once flown, from a Launch Pad with
+a Transfer Rocket; Earth from the Moon always). Deliveries (`deliver` objectives) count when you enter the landmark's
+circle with the items.
+
+**Voyage** (Services/Voyage, Defs/Space/Voyages): `launch(w, to)` from a Launch Pad on this world (one per world) with
+the leg's rocket (the first Moon flight: the Firstlight from the Moon Rocket). A countdown (5 s), then the lane: length
+`9000 + 1500 (tier - 1)`, `6 + tier` gates of radius GATE_R, rock clusters between gates, all from the leg's own seeded
+RNG (the same every time). `steer(x, y)` turns yaw and pitch at the rocket's turn rate (max 70 degrees); a gate counts
+within `r + 4` studs, a missed gate turns the ship back to it, a rock costs `8 + 1.5 r` hull. The end of the lane is the
+landing (`land`): first Moon landing discovers lunar regolith. The rocket item is not used up.
+
+**The Moon** (first part): its own map (regolith, titanium ore, ice, the eight relay wrecks of the Custodian's relay
+round the landing site, salvaged by construction bots through the deconstruction planner: `WRECK_LOOT` in order, never
+growing back), store and power; Moon construction is ordinary placement (`worlds` / `onlyOn` checked by planet). The
+**Lunar Slipway** (`project: 'slipway'`) builds its designs (projects.json SLIPWAY): pick one with `setDesign`, it
+draws the parts from the Moon store, assembles for `secs` and sends the result to the store (`repeat`). Terraform bays
+count their pool (store bots x powered bay slots); trips are timed. The story objectives `travel`, `launch`, `land`,
+`deliver`, `deconstruct relay_wreck`, `botbuild` and `project` are counted by the sim (`storyEvent(w, kind, id, n, by,
+at)`; `build ... at=<region>` counts that area only), and the Guide has steps for them (sail / travel / launch /
+design acts).
+
+**Saves**: version 2 (`areas`, `travel`, `sea`, `voyage`, building `project`); `migrate` lifts version 1 saves (no
+structural change: a v1 world is all on `earth`).
+
+**Extension points for part 2** (typed, refused with "Later: that course opens in a later update" /
+"Not available in this version"): the other planets' legs in `launchGate`, platforms (`platform` kind), the Warpship,
+the Dyson swarm categories, the Observatory, tube terminals, cargo rockets, suit modules (the Starward Suit grid is
+an arc 11 / Mars tech) and per-planet hazards (`Regions.MOON.hazards` is empty: the Moon needs no carried suit).
+
 ## Deliberate deviations from the source
 
 1. **Workers optional by default** (above). `workers: 'required'` restores the source.
@@ -349,9 +402,10 @@ numbers are studs and seconds (`combatdefs.ts`, each with the source line it mir
    `state.player.x/z` (cells; move with `movePlayer`).
 3. **The storehouse is always near** (`storeAlwaysNear: true`): the source lets you use the store anywhere in the
    same region; a wave-1 map is one region. With it off, `Config.STORE_RANGE` from the storehouse applies.
-4. **Objectives the sim can't observe** (reach a landmark, revive, deliver, defeat, travel, wake, launch, land, route,
-   botbuild, deconstruct, project) complete when their chapter starts (`externalObjectives: 'auto'`; a `revive`
-   recruits the character, a `wake` adds villagers). `'manual'` leaves them to `completeObjective`.
+4. **Objectives the sim can't observe** (reach a landmark, revive, defeat, wake, route) complete when their chapter
+   starts (`externalObjectives: 'auto'`; a `revive` recruits the character, a `wake` adds villagers). `'manual'`
+   leaves them to `completeObjective`. Since space part 1 the sim counts `travel`, `launch`, `land`, `deliver`,
+   `botbuild`, `deconstruct` and `project` itself.
 5. **Deterministic order**: buildings step in placement order, and wherever the source iterated a Luau hash table
    (fuel items, output round-robin, characters, tracks, stores) the sim iterates sorted keys. The source's order there
    is unspecified, so behaviour within a tick can differ in ties; throughput is unchanged.
@@ -387,6 +441,16 @@ numbers are studs and seconds (`combatdefs.ts`, each with the source line it mir
 20. **No intro cine wait** before a boss fight, a charge stops at walls, and the restone statue stands near the camp.
 21. **Off-world bosses** (the Custodian on the Moon, the planet bosses) and the space raid fleet are typed extension
     points only: their chapters stay external (deviation 4).
+22. **Region maps are 128 x 128 cells** (4 studs per cell at the home scale; the regions' squares are 1280-2000 studs,
+    so a region cell covers 10-16 studs) and node counts are 0.6x the region lists; the home area keeps its wave-1
+    map. Combat, raids and bosses stay on the home area (combat pauses abroad, at sea and in flight).
+23. **The helm and the stick are sim commands** stepped at the tick rate (the source moves the ship and the rocket on
+    the pilot's client and the server checks them). One pilot: the crew roles (Navigator, Engineer, Gunner) are not
+    split. The voyage lane has its own seeded RNG; a missed gate puts the ship back before the gate.
+24. **Quick trips are instant** (the fade is the UI's); balloon hops and the tube terminal are not ported; deliveries
+    count on entering the landmark circle with the items; Shipping Dock harbours sail from the area's own harbour
+    point. Cargo by rocket is not in part 1: the Moon store fills by radio, bots and the slipway.
+25. **Terraform trips are timed**, not flown by visible bots.
 
 ## Logistics: Drone Hubs, Roboports, blueprints, ghosts (the source's Services/Logistics and Services/Roboports)
 
@@ -442,10 +506,12 @@ Logistics deviations:
 ## Not simulated in wave 1 (data kept, extension points marked in code)
 
 - **Terraform bots** (`tbay`): they draw power and show `working` / `no_power`; terraforming is space content.
-- **Space**: other worlds, platforms, projects (`platform`, `project` kinds refuse placement with "Not available in
-  this version"), rockets, voyages, the Dyson swarm (power receivers produce their nominal output), solar off Earth.
+- **Space part 2**: the planets beyond the Moon, platforms (`platform` kind refuses placement with "Not available in
+  this version"), the other `project` kinds (the Lunar Slipway is ported), the Dyson swarm (power receivers produce
+  their nominal output), the Warpship, the Observatory, suit modules.
   `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
-- **Sailing and off-world combat**: boats, the Custodian and planet bosses, the space raid fleet, Versus raids.
+- **Off-world combat**: the Custodian and planet bosses, the space raid fleet, Versus raids (combat is paused away from
+  the home area; sailing and the Moon are ported: see "Areas, sailing and space part 1").
   Buildings take no damage (the source's home-world combat never damages them either).
 - **Economy**: Sols are earned from chapters and the Market and buy Shop characters; no Robux products or paid boosts.
 - **Landmarks and regions**: reaching a landmark is external (deviation 4); statues and boss arenas are placed by

@@ -218,6 +218,23 @@ export class GuideCtl {
       case 'storeTake':
         ui.dispatch({ type: 'storeTake', item: a.item, n: a.n });
         break;
+      case 'insert':
+        if (ui.dispatch({ type: 'insert', uid: a.uid, item: a.item })) api.select(a.uid);
+        break;
+      case 'sail':
+        // at sea: set the course; ashore: launch the Lodestar for it (else Travel shows why not)
+        if (api.world.state.sea) ui.dispatch({ type: 'helm', dest: a.dest });
+        else if (!ui.dispatch({ type: 'sail', dest: a.dest })) ui.openPanel('travel');
+        break;
+      case 'travel':
+        if (!ui.dispatch({ type: 'travel', to: a.to })) ui.openPanel('travel');
+        break;
+      case 'launch':
+        if (!ui.dispatch({ type: 'launch', to: a.to })) ui.openPanel('travel');
+        break;
+      case 'design':
+        if (ui.dispatch({ type: 'setDesign', uid: a.uid, design: a.design })) api.select(a.uid);
+        break;
       default:
         break;
     }

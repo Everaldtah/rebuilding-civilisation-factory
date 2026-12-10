@@ -64,3 +64,17 @@ export { generateMap, mapFromAscii, DEFAULT_LEGEND, type MapSpec, type LegendEnt
 export { charLevel, footprint, techTier, type GameDb } from './db';
 export { DEFAULT_SETTINGS, DIRS, isWater, type CreateWorldOptions, type World, type StatsView } from './world';
 export type * from './types';
+// sailing + space part 1
+export {
+  AREA_CELLS, areaInfo, areaInfos, areaLandmarks, areaMap, areaNodes, areaOfRegion, arrivalCell, enterArea, ensureArea, MOON,
+  regionOfArea, visitedAreas, WRECK_KIND, WRECK_LOOT, type AreaInfo, type AreaLandmark,
+} from './areas';
+export {
+  bearing, chartLand, harbourOf, helm, launchSite, LANDFALL, lodestar, maskLand, nextWaypoint, noGo, point16, portOf, putBack, regionNear,
+  route, sail, sailGate, seaView, toLatLon, toWorld, travelState, type Waypoint,
+} from './sea';
+export { travel, travelOptions, worldSeconds, type TravelOption } from './travel';
+export { abortFlight, launch, launchGate, laneOf, legOf, rocketOf, steer, voyageView, type Lane, type LegSpec, type RocketSpec } from './voyage';
+export { DESIGNS, projectOf, setDesign, terraformPool, type Design } from './projects';
+export { mapOf, planetOf } from './world';
+export { SAVE_VERSION, migrate } from './create';

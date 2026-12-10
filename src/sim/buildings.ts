@@ -12,7 +12,7 @@ import { isPort, portAccepts, takeDocked } from './robots';
 import { storyEvent } from './story';
 import type { BuildingState, Limit, Result, Rot } from './types';
 import {
-  at, BELTISH, cellIndex, def, dir, emit, homeWorld, inBounds, isWater, tagsAt, type World,
+  at, BELTISH, cellIndex, def, dir, emit, gridOf, homeWorld, inBounds, isWater, mapOf, planetOf, tagsAt, type World,
 } from './world';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -51,11 +51,16 @@ export function distToStorehouse(w: World, world: string, x: number, z: number):
   return best;
 }
 
+function planetName(w: World, area: string): string {
+  const p = planetOf(w, area);
+  return p === homeWorld(w) ? 'Earth' : `${p[0]!.toUpperCase()}${p.slice(1)}`;
+}
+
 // ------------------------------------------------------------------------------------------ registry
-function depositUnder(w: World, d: BuildingDef, cx: number, cz: number, rot: number, want?: string): string | undefined {
+function depositUnder(w: World, d: BuildingDef, cx: number, cz: number, rot: number, want?: string, area?: string): string | undefined {
   const count = new Map<string, number>();
   for (const [x, z] of cellsOf(d, cx, cz, rot)) {
-    for (const t of tagsAt(w, x, z)) {
+    for (const t of tagsAt(w, x, z, area)) {
       if (!t.startsWith('deposit:')) continue;
       const item = t.slice(8);
       if (want && item !== want) continue;
@@ -75,11 +80,12 @@ export function register(w: World, b: BuildingState): void {
   w.rt.byUid.set(b.uid, b);
   if (d.kind === 'extractor' && !d.out && !b.deposit) {
     const need = d.needs?.startsWith('deposit:') ? d.needs.slice(8) : undefined;
-    const dep = depositUnder(w, d, b.cx, b.cz, b.rot, need && need !== 'any' ? need : undefined);
+    const dep = depositUnder(w, d, b.cx, b.cz, b.rot, need && need !== 'any' ? need : undefined, b.world);
     if (dep) b.deposit = dep;
   }
-  if (b.world === homeWorld(w)) {
-    for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) w.rt.grid.set(cellIndex(w, x, z), b);
+  if (mapOf(w, b.world)) {
+    const g = gridOf(w, b.world);
+    for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.set(cellIndex(w, x, z, b.world), b);
   }
   w.rt.topoDirty = true;
   w.rt.powerDirty = true;
@@ -89,9 +95,10 @@ export function register(w: World, b: BuildingState): void {
 
 export function unregister(w: World, b: BuildingState): void {
   const d = def(w, b);
+  const g = gridOf(w, b.world);
   for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) {
-    const k = cellIndex(w, x, z);
-    if (w.rt.grid.get(k) === b) w.rt.grid.delete(k);
+    const k = cellIndex(w, x, z, b.world);
+    if (g.get(k) === b) g.delete(k);
   }
   w.rt.byUid.delete(b.uid);
   w.rt.outs.delete(b.uid);
@@ -119,19 +126,19 @@ export function getBuilding(w: World, uid: string): BuildingState | undefined {
 // ------------------------------------------------------------------------------------------ placement
 const BUILD_REACH_STUDS = 70;
 
-function countTagged(w: World, tag: string, x0: number, z0: number, radius: number): number {
+function countTagged(w: World, tag: string, x0: number, z0: number, radius: number, area?: string): number {
   let n = 0;
   for (let z = Math.floor(z0 - radius - 1); z <= z0 + radius + 1; z++) {
     for (let x = Math.floor(x0 - radius - 1); x <= x0 + radius + 1; x++) {
-      if (Math.hypot(x + 0.5 - x0, z + 0.5 - z0) <= radius && tagsAt(w, x, z).includes(tag)) n++;
+      if (Math.hypot(x + 0.5 - x0, z + 0.5 - z0) <= radius && tagsAt(w, x, z, area).includes(tag)) n++;
     }
   }
   return n;
 }
 
-function waterNear(w: World, x0: number, z0: number, half: number): boolean {
+function waterNear(w: World, x0: number, z0: number, half: number, area?: string): boolean {
   for (let z = Math.floor(z0 - half); z < z0 + half; z++) {
-    for (let x = Math.floor(x0 - half); x < x0 + half; x++) if (isWater(w, x, z)) return true;
+    for (let x = Math.floor(x0 - half); x < x0 + half; x++) if (isWater(w, x, z, area)) return true;
   }
   return false;
 }
@@ -145,11 +152,15 @@ function waterNear(w: World, x0: number, z0: number, half: number): boolean {
 export function canPlace(w: World, world: string, id: string, cx: number, cz: number, rot: number, byPlayer = false): Result<null> {
   const d = w.db.buildings.get(id);
   if (!d) return fail('Unknown building');
-  if (d.kind === 'platform' || d.kind === 'project') return fail('Not available in this version'); // later wave
-  if (d.onlyOn && d.onlyOn !== world) return fail(`Only on ${d.onlyOn[0]!.toUpperCase()}${d.onlyOn.slice(1)}`);
-  if (world !== homeWorld(w)) return fail('Only the home world has a map in this version');
+  // platforms and the Transit Tube Terminal are part 2; the Lunar Slipway is simulated (projects.ts)
+  if (d.kind === 'platform' || (d.kind === 'project' && d.project !== 'slipway')) return fail('Not available in this version');
+  if (d.onlyOn && d.onlyOn !== planetOf(w, world)) return fail(`Only on ${d.onlyOn[0]!.toUpperCase()}${d.onlyOn.slice(1)}`);
+  if (!mapOf(w, world)) return fail('Nobody has been there yet');
+  if (d.worlds && !d.worlds.includes(planetOf(w, world))) return fail(`Not on ${planetName(w, world)}`);
+  if (d.id === 'storehouse' && world !== homeWorld(w) && w.state.buildings.some((b) => b.id === 'storehouse')) return fail('The Storehouse stays at the home camp');
+  if (d.launch && w.state.buildings.some((b) => b.id === id && b.world === world)) return fail('One per world');
   const cells = cellsOf(d, cx, cz, rot);
-  for (const [x, z] of cells) if (!inBounds(w, x, z)) return fail('Outside the map');
+  for (const [x, z] of cells) if (!inBounds(w, x, z, world)) return fail('Outside the map');
   for (const [x, z] of cells) if (at(w, world, x, z)) return fail('Something is already there');
   const cfg = w.db.data.config;
   const [x0, z0] = centerOf(d, cx, cz, rot);
@@ -157,15 +168,15 @@ export function canPlace(w: World, world: string, id: string, cx: number, cz: nu
     const p = w.state.player;
     if (Math.hypot(x0 - p.x, z0 - p.z) > BUILD_REACH_STUDS / cfg.CELL) return fail('Too far away');
   }
-  for (const [x, z] of cells) if (isWater(w, x, z)) return fail("Can't build on water or empty space");
+  for (const [x, z] of cells) if (isWater(w, x, z, world)) return fail("Can't build on water or empty space");
   const need = d.needs;
   if (need) {
-    if (need === 'forest' && countTagged(w, 'forest', x0, z0, 28 / cfg.CELL) < 3) return fail('Needs at least 3 trees nearby');
-    if (need === 'brush' && countTagged(w, 'brush', x0, z0, 24 / cfg.CELL) < 2) return fail('Needs grass or vines nearby');
-    if (need === 'water' && !waterNear(w, x0, z0, Math.ceil(14 / cfg.CELL))) return fail('Must be next to water');
+    if (need === 'forest' && countTagged(w, 'forest', x0, z0, 28 / cfg.CELL, world) < 3) return fail('Needs at least 3 trees nearby');
+    if (need === 'brush' && countTagged(w, 'brush', x0, z0, 24 / cfg.CELL, world) < 2) return fail('Needs grass or vines nearby');
+    if (need === 'water' && !waterNear(w, x0, z0, Math.ceil(14 / cfg.CELL), world)) return fail('Must be next to water');
     if (need.startsWith('deposit:')) {
       const item = need.slice(8);
-      if (!depositUnder(w, d, cx, cz, rot, item === 'any' ? undefined : item)) {
+      if (!depositUnder(w, d, cx, cz, rot, item === 'any' ? undefined : item, world)) {
         return fail(`Must stand on a ${item === 'any' ? 'mineral' : itemName(w, item)} deposit`);
       }
     }
@@ -242,9 +253,10 @@ export function rotate(w: World, uid: string): Result<Rot> {
   const [fw, fd] = footprint(def(w, b), b.rot);
   if (fw !== fd) return fail('Only square buildings rotate in place');
   const d = def(w, b);
-  for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) w.rt.grid.delete(cellIndex(w, x, z));
+  const g = gridOf(w, b.world);
+  for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.delete(cellIndex(w, x, z, b.world));
   b.rot = ((b.rot + 1) % 4) as Rot;
-  for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) w.rt.grid.set(cellIndex(w, x, z), b);
+  for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.set(cellIndex(w, x, z, b.world), b);
   w.rt.topoDirty = true;
   w.rt.powerDirty = true;
   return ok(b.rot);

@@ -5,7 +5,7 @@ import { buildDb, type GameDb } from './db';
 import { encodeMap, generateMap, mapFromAscii, type GenerateOptions, type MapSpec } from './map';
 import { seedRng } from './rng';
 import type {
-  Blueprint, BuildingState, NodeState, PortState, SimEvent, SimSettings, Status, Vec3, WorldState,
+  Blueprint, BuildingState, MapState, NodeState, PortState, SimEvent, SimSettings, Status, Vec3, WorldState,
 } from './types';
 
 export interface PowerNet {
@@ -72,6 +72,11 @@ export interface Runtime {
   fxBudget?: Map<string, number>;
   /** every bot crate and the Roboport network whose construction area covers it (ghosts.ts refreshCrates) */
   crates?: { list: BuildingState[]; covered: Map<string, string> };
+  /** area (map) id -> planet (areas.ts); unset = every area is its own planet */
+  areaPlanet?: Map<string, string>;
+  /** occupancy grids and tile tags of the areas the player is not in (areas.ts; `grid` / `tileTags` are the current one's) */
+  grids?: Map<string, Map<number, BuildingState>>;
+  areaTags?: Map<string, string[][]>;
 }
 
 /** A roboport as the network code sees it (Roboports Port: derived parts + the saved docks in `st`). */
@@ -137,33 +142,66 @@ export function def(w: World, b: BuildingState): BuildingDef {
   return d;
 }
 
-export function cellIndex(w: World, cx: number, cz: number): number {
-  return cz * w.state.map.width + cx;
+/** The map of an area: the player's (state.map) or a visited one waiting in state.areas (areas.ts). */
+export function mapOf(w: World, area?: string): MapState | undefined {
+  if (area === undefined || area === w.state.player.world) return w.state.map;
+  return w.state.areas?.[area]?.map;
 }
 
-export function inBounds(w: World, cx: number, cz: number): boolean {
-  return cx >= 0 && cz >= 0 && cx < w.state.map.width && cz < w.state.map.height;
+/** Cell index on an area's map (default: the player's area). */
+export function cellIndex(w: World, cx: number, cz: number, area?: string): number {
+  return cz * (mapOf(w, area)?.width ?? 0) + cx;
+}
+
+export function inBounds(w: World, cx: number, cz: number, area?: string): boolean {
+  const M = mapOf(w, area);
+  return !!M && cx >= 0 && cz >= 0 && cx < M.width && cz < M.height;
 }
 
 /** Tags of a cell (terrain first); out of bounds = []. */
-export function tagsAt(w: World, cx: number, cz: number): readonly string[] {
-  if (!inBounds(w, cx, cz)) return [];
-  const t = w.state.map.tiles[cellIndex(w, cx, cz)] ?? 0;
-  return w.rt.tileTags[t] ?? [];
+export function tagsAt(w: World, cx: number, cz: number, area?: string): readonly string[] {
+  const M = mapOf(w, area);
+  if (!M || cx < 0 || cz < 0 || cx >= M.width || cz >= M.height) return [];
+  const t = M.tiles[cz * M.width + cx] ?? 0;
+  if (area === undefined || area === w.state.player.world) return w.rt.tileTags[t] ?? [];
+  w.rt.areaTags ??= new Map();
+  let tags = w.rt.areaTags.get(area);
+  if (!tags) {
+    tags = M.tileTypes.map((s) => s.split(','));
+    w.rt.areaTags.set(area, tags);
+  }
+  return tags[t] ?? [];
 }
 
-export function isWater(w: World, cx: number, cz: number): boolean {
-  return tagsAt(w, cx, cz)[0] === 'water';
+export function isWater(w: World, cx: number, cz: number, area?: string): boolean {
+  return tagsAt(w, cx, cz, area)[0] === 'water';
 }
 
-/** Factory `at`: the building covering a cell of the home world. */
+/** The occupancy grid of an area (rt.grid is the player's area's). */
+export function gridOf(w: World, area: string): Map<number, BuildingState> {
+  if (area === w.state.player.world) return w.rt.grid;
+  w.rt.grids ??= new Map();
+  let g = w.rt.grids.get(area);
+  if (!g) {
+    g = new Map();
+    w.rt.grids.set(area, g);
+  }
+  return g;
+}
+
+/** Factory `at`: the building covering a cell of an area's map. */
 export function at(w: World, world: string, cx: number, cz: number): BuildingState | undefined {
-  if (world !== homeWorld(w) || !inBounds(w, cx, cz)) return undefined;
-  return w.rt.grid.get(cellIndex(w, cx, cz));
+  if (!inBounds(w, cx, cz, world)) return undefined;
+  return gridOf(w, world).get(cellIndex(w, cx, cz, world));
 }
 
 export function homeWorld(w: World): string {
   return w.db.data.config.WORLD;
+}
+
+/** The planet an area (map) belongs to: Earth's regions are on the home world; the Moon and planets are their own. */
+export function planetOf(w: World, area: string): string {
+  return w.rt.areaPlanet?.get(area) ?? area;
 }
 
 export function emit(w: World, e: SimEvent): void {
@@ -244,7 +282,7 @@ export function initialState(db: GameDb, spec: MapSpec, opts: CreateWorldOptions
   const settings: SimSettings = { ...DEFAULT_SETTINGS, ...opts.settings };
   const home = db.data.config.WORLD;
   return {
-    version: 1,
+    version: 2,
     tick: 0,
     rng: seedRng(opts.seed ?? 1),
     settings,

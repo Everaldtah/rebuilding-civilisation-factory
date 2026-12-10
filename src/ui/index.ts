@@ -33,6 +33,7 @@ import { MenuWindow, NewGameWindow, SavesWindow, SettingsWindow, TitleScreen } f
 import { RosterWindow } from './windows/roster';
 import { HandbookWindow } from './windows/handbook';
 import { LogbookWindow } from './windows/logbook';
+import { TravelWindow } from './windows/travel';
 import { GuideCtl } from './guide';
 import { StoryDirector } from './story';
 
@@ -136,6 +137,7 @@ export class Ui {
   readonly roster: RosterWindow;
   readonly handbook: HandbookWindow;
   readonly logbook: LogbookWindow;
+  readonly travel: TravelWindow;
   readonly guide: GuideCtl;
   readonly story: StoryDirector;
   private dirtyFlag = true;
@@ -183,6 +185,7 @@ export class Ui {
     this.roster = new RosterWindow(this);
     this.handbook = new HandbookWindow(this);
     this.logbook = new LogbookWindow(this);
+    this.travel = new TravelWindow(this);
     this.guide = new GuideCtl(this);
     this.hud.root.appendChild(this.guide.card.el);
     this.story = new StoryDirector(this);
@@ -320,19 +323,20 @@ export class Ui {
       case 'guide': return this.guide.win.win;
       case 'handbook': return this.handbook.win;
       case 'logbook': return this.logbook.win;
+      case 'travel': return this.travel.win;
       default: return undefined;
     }
   }
 
   /** True while a centre or full-screen window is open (it covers the HUD a tip may ring). */
   get windowOpen(): boolean {
-    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.guide.win.win, this.tech.win, this.map.win]
+    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.guide.win.win, this.tech.win, this.map.win]
       .some((w) => w.isOpen);
   }
 
   /** centre windows share the middle of the screen: one at a time */
   private closeCentre(except: Win): void {
-    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.guide.win.win]) {
+    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.guide.win.win]) {
       if (w !== except && w.isOpen) w.close(true);
     }
   }
@@ -416,6 +420,11 @@ export class Ui {
         this.closeFull();
         this.closeCentre(this.logbook.win);
         this.logbook.show();
+        break;
+      case 'travel':
+        this.closeFull();
+        this.closeCentre(this.travel.win);
+        this.travel.show();
         break;
       default:
         break;
@@ -695,6 +704,9 @@ export class Ui {
       case 'KeyM':
         this.togglePanel('map');
         return true;
+      case 'KeyJ':
+        this.togglePanel('travel');
+        return true;
       case 'KeyB':
         this.togglePanel('build');
         return true;
@@ -749,7 +761,7 @@ export class Ui {
     if (was) this.tvCache = undefined;
     this.hud.update(force || was);
     this.guide.update(force || was);
-    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook]) {
+    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel]) {
       if (p.win.isOpen) p.update(force || was);
     }
     if (this.title.visible) this.title.update();

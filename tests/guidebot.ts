@@ -9,6 +9,7 @@
 import {
   apply, bestWeapon, buildingCenter, combatView, findTarget, nextStep, previewPlace, reachFor, step, type GuideStep, type World,
 } from '../src/sim/index';
+import { flyCourse, sailTo } from './sailbot';
 
 export interface BotResult {
   /** chapter reached (the main track's current chapter, or "done") */
@@ -227,7 +228,7 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
       }
       if (a.kind === 'place') {
         // "click the ground" / "beside 3 or more trees" ...: where the ghost turns green, near the storehouse
-        const spot = freeSpot(w, a.building, storehouse(w));
+        const spot = freeSpot(w, a.building, a.near ?? (w.state.player.world === 'earth' ? storehouse(w) : [Math.floor(w.state.player.x), Math.floor(w.state.player.z)]));
         if (!spot) {
           say(`  no green spot for ${a.building}`);
           wait(10);
@@ -260,6 +261,49 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
         const r = apply(w, { type: 'storeTake', item: a.item, n: a.n });
         if (!r.ok) {
           say(`  take failed: ${r.error}`);
+          wait(5);
+        }
+        continue;
+      }
+      if (a.kind === 'sail') {
+        // launch (or re-set the course) and sail the lanes to landfall, as a careful player at the helm does
+        const r = w.state.sea ? apply(w, { type: 'helm', dest: a.dest }) : apply(w, { type: 'sail', dest: a.dest });
+        if (!r.ok) {
+          say(`  sail failed: ${r.error}`);
+          wait(5);
+          continue;
+        }
+        const secs = sailTo(w, a.dest, 1500);
+        say(secs > 0 ? `  landfall after ${secs.toFixed(0)} s at sea` : '  still at sea');
+        continue;
+      }
+      if (a.kind === 'travel') {
+        const r = apply(w, { type: 'travel', to: a.to });
+        if (!r.ok) {
+          say(`  travel failed: ${r.error}`);
+          wait(5);
+        }
+        continue;
+      }
+      if (a.kind === 'launch') {
+        const r = apply(w, { type: 'launch', to: a.to });
+        if (!r.ok) {
+          say(`  launch failed: ${r.error}`);
+          wait(5);
+          continue;
+        }
+        say(`  flight: ${flyCourse(w, 900)}`);
+        continue;
+      }
+      if (a.kind === 'design') {
+        const r = apply(w, { type: 'setDesign', uid: a.uid, design: a.design });
+        if (!r.ok) say(`  design failed: ${r.error}`);
+        continue;
+      }
+      if (a.kind === 'insert') {
+        const r = apply(w, { type: 'insert', uid: a.uid, item: a.item });
+        if (!r.ok) {
+          say(`  insert failed: ${r.error}`);
           wait(5);
         }
         continue;

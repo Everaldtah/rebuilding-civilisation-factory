@@ -24,6 +24,7 @@ import { computeSites, placeStatues, stepStatues } from './statues';
 import { storyEvent } from './story';
 import type { CombatState, CreatureState, Result } from './types';
 import { def, emit, homeWorld, notify, type World } from './world';
+import { enterArea } from './areas';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -175,9 +176,9 @@ function respawn(w: World): void {
   delete c.deadUntil;
   c.hp = maxHp(w);
   const [x, z] = spawnPoint(w);
+  if (w.state.player.world !== homeWorld(w)) enterArea(w, homeWorld(w));
   w.state.player.x = x;
   w.state.player.z = z;
-  w.state.player.world = homeWorld(w);
   emit(w, { type: 'respawn', x, z });
 }
 

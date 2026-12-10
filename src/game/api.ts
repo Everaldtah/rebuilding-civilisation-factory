@@ -11,7 +11,7 @@ import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
 
 export type PanelId = 'craft' | 'tech' | 'building' | 'inventory' | 'map' | 'menu' | 'build' | 'storehouse' | 'settings'
-  | 'roster' | 'guide' | 'handbook' | 'logbook';
+  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel';
 
 /**
  * Typed hooks for sound (no audio ships yet): the game and the UI emit these on the 'audio' event; a sound layer
@@ -128,6 +128,8 @@ export interface CameraInfo {
 }
 
 export interface GameEvents {
+  /** travel moved the player to another area (Earth region, the Moon): its map is drawn now */
+  area: string;
   /** every rendered frame (keep handlers cheap) */
   frame: FrameInfo;
   /** after every sim tick */

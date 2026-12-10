@@ -315,6 +315,37 @@ write("bosses.json", M(raw.Bosses, "Bosses"), "Defs/Space/Bosses.luau")
 write("projects.json", M(raw.Projects, "Projects"), "Defs/Space/Projects.luau")
 write("voyages.json", M(raw.Voyages, "Voyages"), "Defs/Space/Voyages.luau (data only; lane/nav/rocket are functions)")
 
+-- Sailing (Defs/Voyage + Shared/SeaMask + Defs/MapSites; the Lodestar's hull numbers read as text from Shared/ShipLooks)
+do
+	local Voyage = require(DEFS .. "Voyage")
+	local MapSites = require(DEFS .. "MapSites")
+	local Mask = Voyage.SeaMask
+	-- the game's land per mask cell after the lane carving and the region zones (Voyage.gameLand): '#' land, '.' sea
+	local rows = {}
+	if Mask then
+		for r = 1, Mask.H do
+			local line = table.create(Mask.W)
+			for c = 1, Mask.W do line[c] = if Voyage.gameLand(c, r) then "#" else "." end
+			rows[r] = table.concat(line)
+		end
+	end
+	local lanes = {}
+	for _, l in Voyage.LANES do
+		local pts = {}
+		for _, p in l.pts do table.insert(pts, { x = p.x, z = p.z, name = p.name, port = p.port }) end
+		table.insert(lanes, { id = l.id, a = l.a, b = l.b, name = l.name, len = l.len, pts = pts })
+	end
+	local spec = literal("src/ReplicatedStorage/Shared/ShipLooks.luau", "ShipLooks%.SPEC%s*=%s*(%b{})")
+	write("sea.json", {
+		NEAR = Voyage.NEAR, OWN = Voyage.OWN, LANE_W = Voyage.LANE_W, MARGIN = Voyage.MARGIN,
+		BOUNDS = Voyage.BOUNDS, PORTS = Voyage.PORTS, PORT_NOTES = Voyage.PORT_NOTES, LANES = lanes,
+		mask = if Mask then { SOURCE = Mask.SOURCE, LICENCE = Mask.LICENCE, RES = Mask.RES, LON_W = Mask.LON_W,
+			LAT_N = Mask.LAT_N, W = Mask.W, H = Mask.H, rows = rows } else nil,
+		ship = spec,
+		sites = { KINGDOM = MapSites.KINGDOM, list = MapSites.list },
+	}, "Defs/Voyage.luau (ports, resolved lanes, bounds) + Shared/SeaMask.luau (game land after lane carving, Voyage.gameLand) + Defs/MapSites.luau + Shared/ShipLooks.luau SPEC (text)")
+end
+
 do -- planets + what its functions compute, for every pair of worlds
 	local P = live.Planets
 	currentFile = "planets.json"

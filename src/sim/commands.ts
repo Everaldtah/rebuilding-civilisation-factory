@@ -22,6 +22,10 @@ import { revive } from './statues';
 import { sell } from './specials';
 import { completeObjective, jumpToChapter, storyCheck } from './story';
 import { pushUndo, undo } from './undo';
+import { setDesign } from './projects';
+import { helm, putBack, sail } from './sea';
+import { travel } from './travel';
+import { abortFlight, launch, steer } from './voyage';
 import type { Result } from './types';
 import { BELTISH, def, notify, type UndoEntry, type World } from './world';
 
@@ -92,7 +96,16 @@ export type Command =
   | { type: 'recall'; vid?: string }
   | { type: 'repairMech'; bay: string; index: number }
   | { type: 'stowMech'; bay: string; index: number }
-  | { type: 'cureMech'; vid?: string };
+  | { type: 'cureMech'; vid?: string }
+  // sailing + space part 1 (sea.ts, travel.ts, voyage.ts, projects.ts)
+  | { type: 'sail'; dest?: string }
+  | { type: 'helm'; order?: number; rudder?: number; dest?: string | null }
+  | { type: 'putBack' }
+  | { type: 'travel'; to: string }
+  | { type: 'launch'; to: string }
+  | { type: 'steer'; x: number; y: number }
+  | { type: 'abortFlight' }
+  | { type: 'setDesign'; uid: string; design: string | null; repeat?: boolean };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -318,6 +331,14 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'repairMech': return repairMech(w, c.bay, c.index);
     case 'stowMech': return stowMech(w, c.bay, c.index);
     case 'cureMech': return cureMech(w, c.vid);
+    case 'sail': return sail(w, c.dest);
+    case 'helm': return helm(w, c.order, c.rudder, c.dest);
+    case 'putBack': return putBack(w);
+    case 'travel': return travel(w, c.to);
+    case 'launch': return launch(w, c.to);
+    case 'steer': return steer(w, c.x, c.y);
+    case 'abortFlight': return abortFlight(w);
+    case 'setDesign': return setDesign(w, c.uid, c.design, c.repeat);
     default: {
       const never: never = c;
       return fail(`Unknown command ${(never as { type: string }).type}`);

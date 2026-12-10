@@ -16,3 +16,5 @@ desktop/out/
 desktop/dist/
 # internal research notes about another studio's game, kept local
 docs/STYLE_RESEARCH.md
+__pycache__/
+*.pyc

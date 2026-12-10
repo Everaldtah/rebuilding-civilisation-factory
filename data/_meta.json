@@ -192,6 +192,11 @@
       "from": "Defs/Space/Voyages.luau (data only; lane/nav/rocket are functions)"
     },
     {
+      "bytes": 103056,
+      "file": "sea.json",
+      "from": "Defs/Voyage.luau (ports, resolved lanes, bounds) + Shared/SeaMask.luau (game land after lane carving, Voyage.gameLand) + Defs/MapSites.luau + Shared/ShipLooks.luau SPEC (text)"
+    },
+    {
       "bytes": 51194,
       "count": 10,
       "file": "planets.json",

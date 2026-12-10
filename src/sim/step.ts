@@ -12,7 +12,11 @@ import { stepRobots } from './robots';
 import { randInt } from './rng';
 import { stepStats } from './stats';
 import { storyCheck } from './story';
-import { def, emit, notify, setStatus, type World } from './world';
+import { projectsSecond } from './projects';
+import { stepSea } from './sea';
+import { stepTravel } from './travel';
+import { stepVoyage } from './voyage';
+import { def, emit, homeWorld, notify, setStatus, type World } from './world';
 
 /** Day clock and thunderstorms (World envLoop): storms every STORM_EVERY s for STORM_LENGTH s. */
 function stepEnv(w: World): void {
@@ -53,7 +57,7 @@ function tick(w: World): void {
     else if (k === 'special' || k === 'lamp') stepSpecial(w, b);
     else if (k === 'hub' || k === 'tbay') {
       // Drone Hubs and Roboports draw power (their drones and robots: drones.ts / robots.ts); Terraform Bays too
-      // (terraform robots are a later wave)
+      // (their bots serve the project sites: projects.ts)
       b.wants = true;
       setStatus(b, b.sat > 0 ? 'working' : 'no_power');
     }
@@ -66,8 +70,14 @@ function tick(w: World): void {
   stepCrafting(w);
   stepNodes(w);
   stepPeople(w);
-  // survival, creatures, defences, statues and machines (Services/Survival, Defenses, Vehicles)
-  stepCombat(w);
+  // the Lodestar at sea, a rocket in flight, deliveries, the project sites (sea.ts, voyage.ts, travel.ts, projects.ts)
+  stepSea(w);
+  stepVoyage(w);
+  stepTravel(w);
+  if (w.state.tick % w.db.hz === 0) projectsSecond(w);
+  // survival, creatures, defences, statues and machines (Services/Survival, Defenses, Vehicles): on the home area only
+  // (part 1: the regions' and the Moon's bosses keep their stand-in sites at home)
+  if (w.state.player.world === homeWorld(w) && !w.state.sea && !w.state.voyage) stepCombat(w);
   if (w.state.tick % w.db.hz === 0) storyCheck(w);
 }
 

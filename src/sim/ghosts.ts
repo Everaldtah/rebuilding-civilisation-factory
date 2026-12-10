@@ -19,6 +19,7 @@ import { isHeavy, markRescan } from './drones';
 import { netAt, ready, send, type BotKind } from './robots';
 import { stat } from './stats';
 import { storyEvent } from './story';
+import { WRECK_KIND, WRECK_LOOT } from './areas';
 import type {
   Blueprint, BlueprintEntry, BuildingState, GhostState, JobState, Leg, LegAct, Limit, LogbookPage, NodeState, Result, Vec3,
 } from './types';
@@ -992,7 +993,14 @@ function placeGhostByBot(w: World, gid: string): boolean {
 }
 
 function nodeById(w: World, id: number): NodeState | undefined {
-  return w.state.nodes.find((n) => n.id === id);
+  const here = w.state.nodes.find((n) => n.id === id);
+  if (here || !w.state.areas) return here;
+  // a node on another area's map (bots keep working where the player is not)
+  for (const k of Object.keys(w.state.areas).sort()) {
+    const n = w.state.areas[k]!.nodes.find((x) => x.id === id);
+    if (n) return n;
+  }
+  return undefined;
 }
 
 /** World.harvestNode: the whole node at once (it grows back like a gathered-out node) */
@@ -1033,6 +1041,21 @@ export function runAct(w: World, j: JobState, act: LegAct): boolean | undefined 
       const n = nodeById(w, act.node);
       if (L.deconNodes[act.node] === undefined || !n) return false;
       delete L.deconNodes[act.node];
+      if (n.kind === WRECK_KIND) {
+        // the Custodian's relay wreckage: salvage (Services/Projects WRECK_LOOT, in order), never grows back
+        if (n.left <= 0) return true;
+        n.left = 0;
+        const T = (w.state.travel ??= { sailed: {}, flown: {} });
+        const loot = WRECK_LOOT[(T.wrecks ?? 0) % WRECK_LOOT.length]!;
+        T.wrecks = (T.wrecks ?? 0) + 1;
+        for (const [it, k] of Object.entries(loot)) {
+          sinkTo(w, act.crate, j.world)(it, k);
+          stat(w, 'prod', it, k);
+        }
+        emit(w, { type: 'deconstruct', id: WRECK_KIND });
+        storyEvent(w, 'deconstruct', WRECK_KIND, 1);
+        return true;
+      }
       const [got, k] = harvestNode(w, n);
       if (got && k > 0) {
         sinkTo(w, act.crate, j.world)(got, k);
