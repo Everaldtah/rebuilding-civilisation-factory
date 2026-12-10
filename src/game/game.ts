@@ -5,6 +5,7 @@ import {
   apply, available, bagView, buildingViews, cellInfo, charsView, craftView, createWorld, drainEvents, footprint,
   isWater, loadFromJson, machineInfo, movePlayer, nodesView, powerView, previewPlace, recipeUnlocked, renderSnapshot, saveToJson,
   statsView, step, storeView, storyView, techMissing, techView, type Command, type Result, type SimEvent, type World,
+  bpList, ghostIdAt, ghostsView, isDroneHub, isPort, logisticsView, undoCount,
 } from '../sim/index';
 import type { Icons } from '../render/icons';
 import { Renderer, type BuildPreview, type FrameState, type GhostCell, type GuideMarkerDraw } from '../render/renderer';
@@ -16,8 +17,11 @@ import { Crowd, findPath, smoothPath } from './crowd';
 import { Portraits } from './portraits';
 import { Player } from './player';
 import { writeSave } from './save';
+import { ghostPlacing, LogiFx, logisticsStatic, rangesFor, stampPreview, type LogiTool, type StampPreview } from './logistics';
+import type { LogisticsDraw } from '../render/logistics';
 
-const BUILDING_CMDS = new Set<Command['type']>(['place', 'remove', 'rotate', 'setRecipe', 'setFilter', 'setLimit', 'upgrade', 'insert', 'take', 'assign', 'gather']);
+const BUILDING_CMDS = new Set<Command['type']>(['place', 'remove', 'rotate', 'setRecipe', 'setFilter', 'setLimit', 'upgrade', 'insert', 'take', 'assign', 'gather',
+  'ghostBuild', 'ghostBuildNear', 'bpCopy', 'undo']);
 const GATHER_REACH = 3.5;
 
 export type GameMode = 'play' | 'demo' | 'bench';
@@ -49,7 +53,19 @@ export class Game {
   private toolId: string | undefined;
   private rot = 0;
   private invalid: string | undefined;
-  private drag: { kind: 'pan' | 'place' | 'remove' | 'gather'; x: number; y: number; moved: boolean; cell?: [number, number]; lastUid?: string; node?: number; next?: number } | undefined;
+  private drag: { kind: 'pan' | 'place' | 'remove' | 'gather' | 'rect'; x: number; y: number; moved: boolean; cell?: [number, number]; lastUid?: string; node?: number; next?: number } | undefined;
+  /** the blueprint / deconstruction tool (src/game/logistics.ts) */
+  private logi: LogiTool | undefined;
+  /** select / decon rectangle being dragged (cells) */
+  private selRect: { x1: number; z1: number; x2: number; z2: number } | undefined;
+  /** place ghosts even with the building in the bag (Construction Bots) */
+  ghostMode = false;
+  /** night grade + lamp light (off by default: ART_DIRECTION 11 only grades night if a day-night cycle ships; ?night=1) */
+  nightLighting = typeof location !== 'undefined' && /[?&]night=1\b/.test(location.search);
+  readonly logiFx = new LogiFx();
+  private logiCache: { key: string; d: Omit<LogisticsDraw, 'flyers'> } | undefined;
+  private stampCache: { key: string; pv: StampPreview } | undefined;
+  private cmdCount = 0;
   private open_ = new Set<PanelId>();
   private fpsFrames = 0;
   private fpsT0 = 0;
@@ -106,6 +122,10 @@ export class Game {
     this.cam.centerOn(this.player.x, this.player.z);
     this.cam.follow = true;
     this.selectedUid = undefined;
+    this.logi = undefined;
+    this.selRect = undefined;
+    this.logiFx.clear();
+    this.logiCache = undefined;
     this.acc = 0;
     this.emit('world', w);
   }
@@ -133,6 +153,7 @@ export class Game {
   // ------------------------------------------------------------------------------------------------ commands
   dispatch(cmd: Command): Result<unknown> {
     const r = apply(this.world, cmd);
+    this.cmdCount++;
     if (r.ok && BUILDING_CMDS.has(cmd.type)) this.renderer.setBuildings(buildingViews(this.world), nodesView(this.world));
     if (r.ok && cmd.type === 'remove' && this.selectedUid === cmd.uid) this.select(undefined);
     this.handleEvents();
@@ -170,11 +191,21 @@ export class Game {
         if (out) fx.float(`+${out[1]} ${this.world.db.items.get(out[0])?.name ?? out[0]}`, this.player.x, this.player.z, this.now, WORLD.floatGood, 1.2);
         break;
       }
-      case 'build': {
+      case 'build':
+      case 'botbuild': {
         const b = this.renderer.scene.byUid.get(e.uid);
         if (b) fx.burst(b.gx, b.gz + b.d / 2 - 0.1, '#8B867C', this.now, 10);
         break;
       }
+      case 'drone':
+        this.logiFx.onEvent(this.world, e, (this.world.state.tick - 1) * this.simDt);
+        break;
+      case 'heal':
+        fx.float(`+${e.n}`, this.player.x, this.player.z - 0.6, this.now, WORLD.floatGood, 0.9);
+        break;
+      case 'sell':
+        fx.float(`+${e.sols} Sols`, this.player.x, this.player.z, this.now, WORLD.floatGood, 1.2);
+        break;
       default:
         break;
     }
@@ -217,7 +248,11 @@ export class Game {
     if (id !== undefined && !this.world.db.buildings.has(id)) return;
     this.toolId = id;
     if (rot !== undefined) this.rot = ((rot % 4) + 4) % 4;
-    if (id) this.select(undefined);
+    if (id) {
+      this.select(undefined);
+      this.logi = undefined;
+      this.selRect = undefined;
+    }
     this.emit('tool', this.toolInfo());
   }
 
@@ -225,7 +260,141 @@ export class Game {
     const t: ToolInfo = { rot: this.rot };
     if (this.toolId) t.building = this.toolId;
     if (this.invalid) t.invalid = this.invalid;
+    if (this.logi) t.logi = { ...this.logi };
+    if (this.toolId && ghostPlacing(this.world, this.toolId, this.ghostMode, this.shift())) t.ghost = true;
     return t;
+  }
+
+  /** The blueprint / deconstruction tool (undefined = put it away). Leaves building placement. */
+  setLogiTool(t: LogiTool | undefined): void {
+    this.logi = t ? { ...t } : undefined;
+    this.selRect = undefined;
+    if (t) {
+      this.toolId = undefined;
+      this.select(undefined);
+    }
+    this.emit('tool', this.toolInfo());
+  }
+
+  private shift(): boolean {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
+  private floatAtCursor(text: string, good: boolean): void {
+    const c = this.hover.cell ?? [Math.floor(this.player.x), Math.floor(this.player.z)];
+    this.renderer.fx.float(text, c[0] + 0.5, c[1] + 0.5, this.now, good ? WORLD.floatGood : WORLD.floatBad, good ? 1.2 : 0.8);
+  }
+
+  /** A blueprint tool or key needs the Blueprint Logbook (or Construction Bots). */
+  private bpReady(): boolean {
+    if (logisticsView(this.world).logbook) return true;
+    this.floatAtCursor('Research the Blueprint Logbook first (Tech Tree, Arc 2).', false);
+    return false;
+  }
+
+  /** Ctrl+C / Ctrl+X: drag over buildings to copy (cut) them to the clipboard. */
+  beginCopy(cut: boolean): void {
+    if (!this.bpReady()) return;
+    this.setLogiTool({ mode: cut ? 'cut' : 'copy', rot: 0, flip: false });
+  }
+
+  /** Ctrl+V: stamp the clipboard. */
+  paste(): void {
+    if (!this.bpReady()) return;
+    if (!bpList(this.world).some((e) => e.lib === 'clip')) {
+      this.floatAtCursor('The clipboard is empty: Ctrl+C copies an area', false);
+      return;
+    }
+    this.setLogiTool({ mode: 'stamp', lib: 'clip', name: 'Clipboard', rot: this.logi?.mode === 'stamp' ? this.logi.rot : 0, flip: false });
+  }
+
+  /** Z: the deconstruction planner (Construction Bots). */
+  toggleDecon(): void {
+    if (this.logi?.mode === 'decon') {
+      this.setLogiTool(undefined);
+      return;
+    }
+    if (!logisticsView(this.world).construction) {
+      this.floatAtCursor('Research Construction Bots first.', false);
+      return;
+    }
+    this.setLogiTool({ mode: 'decon', rot: 0, flip: false });
+  }
+
+  /** Shift+E: build every ghost near you that the backpack (or the storehouse, near it) can pay for. */
+  buildNearby(): void {
+    if (!this.bpReady()) return;
+    const r = this.dispatch({ type: 'ghostBuildNear' });
+    if (!r.ok) {
+      this.floatAtCursor(r.error, false);
+      return;
+    }
+    const v = r.value as { built: number; blocked: number; missing: Record<string, number> };
+    const miss = Object.values(v.missing ?? {}).reduce((a, b) => a + b, 0);
+    let text = v.built > 0 ? `Built ${v.built} ghost${v.built === 1 ? '' : 's'}.` : 'Built nothing.';
+    if (miss > 0) text += ` Missing for ${miss}.`;
+    if (v.blocked > 0) text += ` ${v.blocked} blocked.`;
+    this.renderer.fx.float(text, this.player.x, this.player.z - 0.4, this.now, v.built > 0 ? WORLD.floatGood : WORLD.floatBad, 1.4);
+  }
+
+  /** Ctrl+Z: undo the last build action (a port addition: the Roblox edition has no undo). */
+  undoLast(): void {
+    const r = this.dispatch({ type: 'undo' });
+    this.floatAtCursor(r.ok ? `Undid ${r.value as string}` : r.error, r.ok);
+  }
+
+  private finishRect(): void {
+    const t = this.logi;
+    const r = this.selRect;
+    this.selRect = undefined;
+    if (!t || !r) return;
+    const box = { x1: Math.min(r.x1, r.x2), z1: Math.min(r.z1, r.z2), x2: Math.max(r.x1, r.x2), z2: Math.max(r.z1, r.z2) };
+    if (t.mode === 'copy' || t.mode === 'cut') {
+      const res = this.dispatch({ type: 'bpCopy', ...box, cut: t.mode === 'cut' });
+      if (!res.ok) {
+        this.floatAtCursor(res.error, false);
+        return;
+      }
+      const v = res.value as { count: number };
+      this.floatAtCursor(`${t.mode === 'cut' ? 'Cut' : 'Copied'} ${v.count} building${v.count === 1 ? '' : 's'}`, true);
+      this.setLogiTool({ mode: 'stamp', lib: 'clip', name: 'Clipboard', rot: 0, flip: false });
+    } else if (t.mode === 'save') {
+      const cmd: Command = { type: 'bpSave', name: t.name ?? 'Blueprint', ...box };
+      if (t.lib) cmd.lib = t.lib;
+      const res = this.dispatch(cmd);
+      if (!res.ok) this.floatAtCursor(res.error, false);
+      else {
+        const v = res.value as { name: string; count: number };
+        this.floatAtCursor(`Saved "${v.name}" (${v.count} buildings)`, true);
+        this.setLogiTool(undefined);
+        this.open('logbook');
+      }
+    } else if (t.mode === 'decon') {
+      const unmark = t.unmark === true || this.shift();
+      const res = this.dispatch(unmark ? { type: 'deconCancel', ...box } : { type: 'deconMark', ...box });
+      if (!res.ok) this.floatAtCursor(res.error, false);
+      else if (unmark) this.floatAtCursor(`Unmarked ${res.value as number}`, true);
+      else {
+        const v = res.value as { buildings: number; nodes: number };
+        this.floatAtCursor(`Marked ${v.buildings} building${v.buildings === 1 ? '' : 's'}${v.nodes > 0 ? `, ${v.nodes} node${v.nodes === 1 ? '' : 's'}` : ''}`, true);
+      }
+    }
+  }
+
+  private stampAtCursor(): void {
+    const t = this.logi;
+    const c = this.hover.cell;
+    if (!t || t.mode !== 'stamp' || !c) return;
+    const pv = stampPreview(this.world, t, c);
+    const cmd: Command = { type: 'bpPlace', cx: pv.cx, cz: pv.cz, rot: t.rot, flip: t.flip };
+    if (t.lib) cmd.lib = t.lib;
+    if (t.name) cmd.name = t.name;
+    const r = this.dispatch(cmd);
+    if (!r.ok) this.floatAtCursor(r.error, false);
+    else {
+      const v = r.value as { placed: number; skipped: number };
+      this.floatAtCursor(`${v.placed} ghost${v.placed === 1 ? '' : 's'}${v.skipped > 0 ? ` (${v.skipped} blocked)` : ''}`, true);
+    }
   }
 
   /** Building ids for the build bar: buildings in the backpack or craftable now, in data order. */
@@ -281,10 +450,21 @@ export class Game {
           this.setTool(undefined);
           return;
         }
+        if (this.logi) {
+          this.setLogiTool(undefined);
+          return;
+        }
         this.drag = { kind: 'remove', x, y, moved: false };
         this.removeUnderCursor();
       } else if (e.button === 0) {
-        if (this.toolId) {
+        if (this.logi) {
+          const c = this.hover.cell;
+          if (this.logi.mode === 'stamp') this.stampAtCursor();
+          else if (c) {
+            this.drag = { kind: 'rect', x, y, moved: false };
+            this.selRect = { x1: c[0], z1: c[1], x2: c[0], z2: c[1] };
+          }
+        } else if (this.toolId) {
           this.drag = { kind: 'place', x, y, moved: false };
           this.placeAtCursor(true);
         } else if (this.hover.person) {
@@ -295,6 +475,11 @@ export class Game {
         } else if (this.hover.uid) {
           this.select(this.hover.uid);
           this.drag = { kind: 'pan', x, y, moved: false };
+        } else if (this.ghostUnderCursor()) {
+          // a ghost: build it by hand from the backpack (the Roblox edition's ghost prompt)
+          const gid = this.ghostUnderCursor()!;
+          const r = this.dispatch({ type: 'ghostBuild', gid });
+          if (!r.ok) this.floatAtCursor(r.error, false);
         } else if (this.hover.node !== undefined) {
           this.drag = { kind: 'gather', x, y, moved: false, node: this.hover.node, next: this.now + this.world.db.data.config.GATHER_HOLD };
           this.gatherNode(this.hover.node);
@@ -316,10 +501,18 @@ export class Game {
       this.updateHover();
       if (d?.kind === 'place') this.placeAtCursor(false);
       if (d?.kind === 'remove') this.removeUnderCursor();
+      if (d?.kind === 'rect' && this.selRect && this.hover.cell) {
+        this.selRect.x2 = this.hover.cell[0];
+        this.selRect.z2 = this.hover.cell[1];
+      }
     });
     const end = (e: PointerEvent) => {
       const d = this.drag;
       this.drag = undefined;
+      if (d?.kind === 'rect') {
+        this.finishRect();
+        return;
+      }
       if (d?.kind === 'pan' && !d.moved && e.button === 0 && !this.hover.uid && this.hover.node === undefined && !this.hover.person) {
         this.select(undefined);
         // a click on water: walk to the shore and fill a jar
@@ -357,6 +550,35 @@ export class Game {
   }
 
   private onKey(e: KeyboardEvent): void {
+    // Ctrl+C / Ctrl+X / Ctrl+V (clipboard) and Ctrl+Z (undo, a port addition)
+    if (e.ctrlKey || e.metaKey) {
+      if (e.code === 'KeyC') this.beginCopy(false);
+      else if (e.code === 'KeyX') this.beginCopy(true);
+      else if (e.code === 'KeyV') this.paste();
+      else if (e.code === 'KeyZ') this.undoLast();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (this.logi?.mode === 'stamp' && (e.code === 'KeyR' || e.code === 'KeyF')) {
+      if (e.code === 'KeyR') this.logi.rot = (this.logi.rot + (e.shiftKey ? 3 : 1)) % 4;
+      else this.logi.flip = !this.logi.flip;
+      this.emit('tool', this.toolInfo());
+      return;
+    }
+    if (e.code === 'KeyL') {
+      if (this.open_.has('logbook')) this.close('logbook');
+      else this.open('logbook');
+      return;
+    }
+    if (e.code === 'KeyE' && e.shiftKey) {
+      this.buildNearby();
+      return;
+    }
+    if (e.code === 'KeyZ') {
+      this.toggleDecon();
+      return;
+    }
     const digit = /^Digit(\d)$/.exec(e.code);
     if (digit) {
       const i = (Number(digit[1]) + 9) % 10;
@@ -381,7 +603,8 @@ export class Game {
         break;
       }
       case 'Escape':
-        if (this.toolId) this.setTool(undefined);
+        if (this.logi) this.setLogiTool(undefined);
+        else if (this.toolId) this.setTool(undefined);
         else if (this.open_.size > 0) this.close();
         else this.select(undefined);
         break;
@@ -446,6 +669,15 @@ export class Game {
     const def = this.world.db.buildings.get(id)!;
     const cell = this.ghostCell(def);
     if (!cell) return;
+    const ghost = ghostPlacing(this.world, id, this.ghostMode, this.shift());
+    if (ghost) {
+      // Construction Bots: a ghost the robots build from the store (one per cell crossed while dragging)
+      if (!first && d.cell && d.cell[0] === cell[0] && d.cell[1] === cell[1]) return;
+      d.cell = cell;
+      const r = this.dispatch({ type: 'ghost', id, cx: cell[0], cz: cell[1], rot: this.rot });
+      if (!r.ok && first) this.renderer.fx.float(r.error, cell[0] + 0.5, cell[1] + 0.5, this.now, WORLD.floatBad, 0.6);
+      return;
+    }
     if (first || !d.cell) {
       d.cell = cell;
       const r = this.dispatch({ type: 'place', id, cx: cell[0], cz: cell[1], rot: this.rot });
@@ -484,9 +716,21 @@ export class Game {
     }
   }
 
+  /** The ghost on the hovered cell when no building is there. */
+  private ghostUnderCursor(): string | undefined {
+    const c = this.hover.cell;
+    if (!c || this.hover.uid || !this.world.state.logistics) return undefined;
+    return ghostIdAt(this.world, this.world.state.player.world, c[0], c[1]);
+  }
+
   private removeUnderCursor(): void {
     const uid = this.hover.uid;
-    if (!uid) return;
+    if (!uid) {
+      // right mouse over a ghost cancels it
+      const gid = this.ghostUnderCursor();
+      if (gid) this.dispatch({ type: 'bpCancel', gid });
+      return;
+    }
     const b = this.world.state.buildings.find((x) => x.uid === uid);
     if (!b || b.id === 'storehouse') return;
     const r = this.dispatch({ type: 'remove', uid });
@@ -670,11 +914,12 @@ export class Game {
       if (cell) {
         const pv = previewPlace(this.world, def.id, cell[0], cell[1], this.rot);
         const have = this.world.state.player.bag[def.id] ?? 0;
-        const gc: GhostCell = { cx: cell[0], cz: cell[1], rot: this.rot, ok: pv.ok && have > 0 };
+        const ghost = ghostPlacing(this.world, def.id, this.ghostMode, this.shift());
+        const gc: GhostCell = { cx: cell[0], cz: cell[1], rot: this.rot, ok: pv.ok && (have > 0 || ghost) };
         if (!pv.ok) gc.reason = pv.error;
-        else if (have <= 0) gc.reason = `You need a ${def.name} (craft it first)`;
+        else if (have <= 0 && !ghost) gc.reason = `You need a ${def.name} (craft it first)`;
         this.invalid = gc.reason;
-        build = { id: def.id, def, cells: [gc], cursor: this.mouse, label: `${def.name}  x${have}` };
+        build = { id: def.id, def, cells: [gc], cursor: this.mouse, label: ghost ? `Ghost: ${def.name}  (robots build it)` : `${def.name}  x${have}` };
       }
     }
     const tech = this.world.state.research.current;
@@ -682,7 +927,7 @@ export class Game {
       cam: this.cam, now: this.now, blend,
       player: { x: this.player.x, z: this.player.z, facing: this.player.facing, walking: this.player.walking, sprite: this.avatar,
         working: !this.player.walking && this.now < this.workUntil },
-      researching: tech !== undefined, showGrid: this.toolId !== undefined,
+      researching: tech !== undefined, showGrid: this.toolId !== undefined || this.logi !== undefined,
       people: this.peopleDraw(blend),
     };
     if (this.guideMarker) {
@@ -696,6 +941,8 @@ export class Game {
     if (this.hover.cell) fs.hoverCell = this.hover.cell;
     if (build) fs.build = build;
     if (this.drag?.kind === 'remove' && this.hover.uid) fs.removing = this.hover.uid;
+    const lg = this.logisticsDraw(blend);
+    if (lg) fs.logistics = lg;
     this.renderer.draw(fs);
     this.lastFrame = { now: this.now, dt, fps: this.fps, tick: this.world.state.tick, blend, render: this.renderer.stats };
     this.emit('frame', this.lastFrame);
@@ -704,6 +951,45 @@ export class Game {
       this.saveT += dt;
       if (this.saveT >= this.opts.autosave) this.autosaveNow();
     }
+  }
+
+  /** The logistics layer for this frame (world part cached per tick and command; flyers every frame). */
+  private logisticsDraw(blend: number): LogisticsDraw | undefined {
+    const w = this.world;
+    const key = `${w.state.tick}:${this.cmdCount}:${this.nightLighting ? 1 : 0}`;
+    if (!this.logiCache || this.logiCache.key !== key) this.logiCache = { key, d: logisticsStatic(w, this.nightLighting) };
+    const t = (w.state.tick - 1 + (this.paused ? 1 : blend)) * this.simDt;
+    const flyers = w.state.logistics ? this.logiFx.flyers(w, t) : [];
+    const st = this.logiCache.d;
+    const d: LogisticsDraw = { ...st, flyers };
+    const holding = this.toolId ? w.db.buildings.get(this.toolId) : undefined;
+    const ghostTool = this.toolId !== undefined && ghostPlacing(w, this.toolId, this.ghostMode, this.shift());
+    const all = this.logi !== undefined || ghostTool || (holding !== undefined && (isDroneHub(holding) || holding.id === 'roboport'));
+    const sel = this.selectedUid ? w.rt.byUid.get(this.selectedUid) : undefined;
+    const showSel = sel !== undefined && (isDroneHub(w.db.buildings.get(sel.id)!) || isPort(w, sel));
+    if (all || showSel) {
+      const r = rangesFor(w, all, this.selectedUid);
+      if (r) d.ranges = r;
+    }
+    if (this.logi?.mode === 'stamp' && this.hover.cell && this.mouse && !this.renderer.chartMode) {
+      const t = this.logi;
+      const sk = `${key}:${t.lib}:${t.name}:${t.rot}:${t.flip}:${this.hover.cell[0]},${this.hover.cell[1]}`;
+      if (this.stampCache?.key !== sk) this.stampCache = { key: sk, pv: stampPreview(w, t, this.hover.cell) };
+      const pv = this.stampCache.pv;
+      d.stamp = { cells: pv.cells, label: pv.label, cursor: this.mouse, ...(pv.reason ? { reason: pv.reason } : {}) };
+    }
+    if (this.logi && this.logi.mode !== 'stamp' && (this.selRect || this.hover.cell)) {
+      const mode = this.logi.mode === 'decon' && (this.logi.unmark || this.shift()) ? 'undecon' : this.logi.mode;
+      const c = this.hover.cell ?? [0, 0];
+      const r = this.selRect ?? { x1: c[0], z1: c[1], x2: c[0], z2: c[1] };
+      const label = mode === 'copy' ? 'Copy: drag over the buildings to copy (Esc cancels)'
+        : mode === 'cut' ? 'Cut: drag over the buildings to cut (Esc cancels)'
+          : mode === 'save' ? `Save "${this.logi.name ?? 'Blueprint'}": drag over the area (Esc cancels)`
+            : mode === 'undecon' ? 'Unmark: drag over marked buildings and trees' : 'Deconstruct: drag to mark for robots (Shift: unmark, Z: done)';
+      d.select = { ...r, mode, label, ...(this.mouse ? { cursor: this.mouse } : {}) };
+    }
+    if (d.ghosts.length === 0 && d.decon.length === 0 && d.flyers.length === 0 && !d.ranges && !d.stamp && !d.select && !d.night) return undefined;
+    return d;
   }
 
   private peopleDraw(blend: number): NonNullable<FrameState['people']> {
@@ -788,6 +1074,32 @@ export class Game {
       tool: () => game.toolInfo(),
       setTool: (id, rot) => game.setTool(id, rot),
       hotbar: () => game.hotbar(),
+      logistics: {
+        view: () => logisticsView(w()),
+        list: () => bpList(w()),
+        ghosts: () => ghostsView(w()),
+        tool: () => (game.logi ? { ...game.logi } : undefined),
+        setTool: (t) => game.setLogiTool(t),
+        copy: (cut) => game.beginCopy(cut),
+        paste: () => game.paste(),
+        decon: () => game.toggleDecon(),
+        buildNearby: () => game.buildNearby(),
+        undo: () => game.undoLast(),
+        undoCount: () => undoCount(w()),
+        get ghostMode() {
+          return game.ghostMode;
+        },
+        set ghostMode(v: boolean) {
+          game.ghostMode = v;
+          game.emit('tool', game.toolInfo());
+        },
+        get nightLighting() {
+          return game.nightLighting;
+        },
+        set nightLighting(v: boolean) {
+          game.nightLighting = v;
+        },
+      },
       setKeyFilter: (fn) => {
         game.keyFilter = fn;
       },

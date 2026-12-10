@@ -111,7 +111,8 @@ if (!args.has('--no-installer')) {
       // executableName: shortcuts must point at RebuildingCivilisation.exe (otherwise NSIS assumes '<productName>.exe',
       // which doesn't exist). signAndEditExecutable off: packager already set icon + version info, and there is no
       // code-signing certificate.
-      win: { icon: ICON, signAndEditExecutable: false, executableName: NAME },
+      // win.artifactName names the portable zip; nsis.artifactName the installer
+      win: { icon: ICON, signAndEditExecutable: false, executableName: NAME, artifactName: `${NAME}-\${version}-win-x64.\${ext}` },
       nsis: {
         // assisted, per-user (no UAC). Zenith.net runs it as `Setup.exe /S /D=<folder>`; silent installs never start
         // the game unless --force-run is passed.
@@ -121,17 +122,16 @@ if (!args.has('--no-installer')) {
         installerIcon: ICON, uninstallerIcon: ICON, runAfterFinish: true, deleteAppDataOnUninstall: false,
         differentialPackage: false,
       },
-      zip: { artifactName: `${NAME}-\${version}-win-x64.\${ext}` },
     },
   });
   for (const f of files.filter((f) => /\.(exe|zip)$/i.test(f))) {
     const buf = fs.readFileSync(f);
-    artefacts.push({ file: path.basename(f), path: f, bytes: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex') });
+    artefacts.push({ file: path.basename(f), path: path.relative(ROOT, f).split(path.sep).join('/'), bytes: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex') });
   }
 }
 
 const info = {
-  product: PRODUCT, version, electron: electronVersion, appId: APP_ID, exe: `${NAME}.exe`, unpacked: appDir,
+  product: PRODUCT, version, electron: electronVersion, appId: APP_ID, exe: `${NAME}.exe`, unpacked: path.relative(ROOT, appDir).split(path.sep).join('/'),
   builtAt: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), artefacts,
 };
 fs.mkdirSync(RELEASE, { recursive: true });

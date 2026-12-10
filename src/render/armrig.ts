@@ -1,11 +1,18 @@
 // Inserter arms drawn from rotated parts (art/pipeline README, "Inserters"): sheet rows upper, fore, hand_open,
 // hand_closed, each pointing north (up the screen) from its `pivot` to its `end`. The shoulder is the base sprite's
-// `points.pivot`; the arm swings at shoulder height (dipping a little at pick-up and drop) and a 2-bone IK puts the
-// wrist over the hand position, the elbow always bent to the same side so the pose never flips. A hand whose pixels
-// hang below its pivot (a basket on a rope) stays upright; a claw that points along the arm turns with the forearm.
-import { handPos } from './interp';
-import { P } from './projection';
+// `points.pivot`; the held item follows interp.ts heldItemPos (the swing path at hand height, rising mid-swing, and
+// the item's own spot on the belt at pick-up), and a 2-bone IK puts the hand so the item sits there, the elbow
+// always bent to the same side so the pose never flips. Rigid parts cannot reach every point on screen: a target
+// down the screen (south, and down to a belt) is further away in 2D than the parts are long, as a 3D arm leaning
+// towards the camera would look longer, so the parts stretch along their length (at most MAX_STRETCH) instead of
+// stopping short. A hand whose pixels hang below its pivot (a basket on a rope) stays upright; a claw that points
+// along the arm turns with the forearm.
+import { heldItemPos, type PickPoint } from './interp';
+import { HEIGHT_PX, P } from './projection';
 import { ctx2d, makeCanvas, type Sprite } from './sprites';
+
+/** the most the upper arm and forearm are stretched along their length to reach a far point */
+const MAX_STRETCH = 1.25;
 
 type Part = { row: number; pivot: [number, number]; end: [number, number] };
 
@@ -34,6 +41,8 @@ export interface ArmPose {
   wy: number;
   t1: number;
   t2: number;
+  /** length scale of the upper arm and forearm (1 = as drawn) */
+  st: number;
   /** screen point of the held item's centre */
   ix: number;
   iy: number;
@@ -104,29 +113,37 @@ export function armRig(arm: Sprite): ArmRig | null {
  * (ox, oy) is the screen position of the world origin.
  */
 export function armPose(rig: ArmRig, arm: Sprite, base: Sprite, ax: number, ay: number, ox: number, oy: number, s: number,
-  a: { cx: number; cz: number; rot: number; reach: number; angle: number }): ArmPose {
+  a: { cx: number; cz: number; rot: number; reach: number; angle: number; pick?: PickPoint }): ArmPose {
   const kA = s / (arm.e.ppc ?? P);
   const kB = s / (base.e.ppc ?? P);
   const pv = base.e.points?.pivot;
   const lift = pv ? (base.e.anchorY - pv[1]) * kB : 0.3 * s;
   const sx = ax + (pv ? (pv[0] - base.e.anchorX) * kB : 0);
   const sy = ay - lift;
-  const [hx, hz] = handPos(a.cx, a.cz, a.rot, a.reach, a.angle);
-  const dip = (1 - Math.sin(Math.max(0, Math.min(Math.PI, a.angle)))) * 0.06 * s;
-  // the item's target point, then the wrist that puts the hand's item centre there
+  // the held item's point (shared with interp.ts), then the wrist that puts the hand's item centre there
+  const [hx, hz, hh] = heldItemPos(a.cx, a.cz, a.rot, a.reach, a.angle, a.pick);
   const tx = ox + hx * s;
-  const ty = oy + hz * s - lift + dip;
+  const ty = oy + hz * s - hh * HEIGHT_PX * (s / P);
   let wx = tx;
   let wy = ty;
   if (rig.hang) {
     wx -= rig.item[0] * kA;
     wy -= rig.item[1] * kA;
+  } else {
+    // a claw turns with the forearm: aim the wrist so its item point lands on the target (forearm ~ along the reach)
+    const th = Math.atan2(tx - sx, -(ty - sy));
+    const c = Math.cos(th);
+    const n = Math.sin(th);
+    wx -= (rig.item[0] * c - rig.item[1] * n) * kA;
+    wy -= (rig.item[0] * n + rig.item[1] * c) * kA;
   }
-  const l1 = rig.l1 * kA;
-  const l2 = rig.l2 * kA;
   const vx = wx - sx;
   const vy = wy - sy;
   const d0 = Math.hypot(vx, vy) || 1e-6;
+  // out of reach: stretch both parts along their length (screen foreshortening of an arm leaning down the screen)
+  const st = Math.max(1, Math.min(MAX_STRETCH, d0 / ((rig.l1 + rig.l2) * kA)));
+  const l1 = rig.l1 * kA * st;
+  const l2 = rig.l2 * kA * st;
   const ux = vx / d0;
   const uy = vy / d0;
   const d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(d0, l1 + l2 - 1e-3));
@@ -139,25 +156,15 @@ export function armPose(rig: ArmRig, arm: Sprite, base: Sprite, ax: number, ay: 
   wy = sy + uy * d;
   const t1 = Math.atan2(ex - sx, -(ey - sy));
   const t2 = Math.atan2(wx - ex, -(wy - ey));
-  let ix: number;
-  let iy: number;
-  if (rig.hang) {
-    ix = wx + rig.item[0] * kA;
-    iy = wy + rig.item[1] * kA;
-  } else {
-    const c = Math.cos(t2);
-    const n = Math.sin(t2);
-    ix = wx + (rig.item[0] * c - rig.item[1] * n) * kA;
-    iy = wy + (rig.item[0] * n + rig.item[1] * c) * kA;
-  }
-  return { sx, sy, ex, ey, wx, wy, t1, t2, ix, iy };
+  // the item is drawn at its own point: the same path the items layer uses before and after the hand holds it
+  return { sx, sy, ex, ey, wx, wy, t1, t2, st, ix: tx, iy: ty };
 }
 
 /** Draws the arm parts (upper, forearm, hand) in pose `p`. */
 export function drawArmParts(g: CanvasRenderingContext2D, rig: ArmRig, arm: Sprite, p: ArmPose, s: number, holding: boolean): void {
   const sh = arm.sheet;
-  sh.drawRot(g, 0, rig.upper.row, p.sx, p.sy, rig.upper.pivot[0], rig.upper.pivot[1], s, p.t1);
-  sh.drawRot(g, 0, rig.fore.row, p.ex, p.ey, rig.fore.pivot[0], rig.fore.pivot[1], s, p.t2);
+  sh.drawRot(g, 0, rig.upper.row, p.sx, p.sy, rig.upper.pivot[0], rig.upper.pivot[1], s, p.t1, p.st);
+  sh.drawRot(g, 0, rig.fore.row, p.ex, p.ey, rig.fore.pivot[0], rig.fore.pivot[1], s, p.t2, p.st);
   const hand = holding ? rig.closed : rig.open;
   if (hand) sh.drawRot(g, 0, hand.row, p.wx, p.wy, hand.pivot[0], hand.pivot[1], s, rig.hang ? 0 : p.t2);
 }
@@ -167,13 +174,13 @@ export function drawArmShadow(g: CanvasRenderingContext2D, rig: ArmRig, arm: Spr
   const sh = arm.shadow;
   if (!sh) return;
   const kA = s / (arm.e.ppc ?? P);
-  const one = (part: Part | undefined, x: number, y: number, t: number) => {
+  const one = (part: Part | undefined, x: number, y: number, t: number, st: number) => {
     if (!part) return;
     const off = rig.shadowOff.get(part.row);
     if (!off) return;
-    sh.drawRot(g, 0, part.row, x + off[0] * kA, y + off[1] * kA, part.pivot[0] + off[0], part.pivot[1] + off[1], s, t);
+    sh.drawRot(g, 0, part.row, x + off[0] * kA, y + off[1] * kA, part.pivot[0] + off[0], part.pivot[1] + off[1], s, t, st);
   };
-  one(rig.upper, p.sx, p.sy, p.t1);
-  one(rig.fore, p.ex, p.ey, p.t2);
-  one(holding ? rig.closed : rig.open, p.wx, p.wy, rig.hang ? 0 : p.t2);
+  one(rig.upper, p.sx, p.sy, p.t1, p.st);
+  one(rig.fore, p.ex, p.ey, p.t2, p.st);
+  one(holding ? rig.closed : rig.open, p.wx, p.wy, rig.hang ? 0 : p.t2, 1);
 }

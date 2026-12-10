@@ -1,12 +1,16 @@
 // Terrain: procedural tileable material textures per ground type, dual-grid (marching squares) transition masks with
 // noisy soft edges, decoratives, all composed into chunk canvases per zoom level and cached (LRU by pixel area).
-// Layer order follows ART_DIRECTION 7.4: water draws its shoreline on the water side (eroded mask + foam band), deep
-// water sits two cells from land, deposits fade over about half a cell. Outside the map is open sea.
+// Layer order follows ART_DIRECTION 7.4: water draws its shoreline on the water side (eroded mask + foam band; with
+// the pipeline's `transitions.foam` the shore uses its masks and foam pieces), deep water sits two cells from land,
+// deposits fade over about half a cell. Outside the map is open sea. Deposit sheens (the crude-oil shimmer) animate,
+// so they are drawn over the cached chunks every frame (sheen.ts).
 import type { MapState } from '../sim/index';
 import { CHART, hexRgb, shade, TERRAIN } from '../ui/tokens';
+import { reduceMotion } from './motion';
 import { fbm, hash3, rng, smoothstep } from './noise';
 import { P } from './projection';
-import { ctx2d, makeCanvas, Sheet, type Sprite } from './sprites';
+import { SheenLayer } from './sheen';
+import { ctx2d, makeCanvas, Sheet, type Sprite, type TransitionImages } from './sprites';
 
 /** Decorative sheets (sprites.json `deco_*`) and where they grow: [id, ground, chance per cell]. Sparse on purpose:
  * the procedural decals carry the density, these are the accents. */
@@ -127,6 +131,9 @@ export function keyOutPad(px: Uint8ClampedArray, w: number, h: number, fw: numbe
   return pads;
 }
 
+/** Use the sprite pipeline's shoreline masks + foam pieces (`?shore=pipeline`); default is the procedural foam band. */
+const PIPELINE_SHORE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('shore') === 'pipeline';
+
 export const CHUNK = 16;
 /** px-per-cell levels terrain chunks are cached at; above the last one chunks are upscaled */
 export const TERRAIN_LEVELS = [16, 24, 32, 48, 64] as const;
@@ -151,22 +158,39 @@ interface Layer {
   alpha: number;
   scaled: Map<number, CanvasPattern>;
   any: boolean;
-  /** dark edge pieces drawn along this layer's border (sprites.json `_terrain.transitions.lip`, rock / concrete) */
+  /**
+   * pieces drawn along this layer's border after it: the dark lip (sprites.json `_terrain.transitions.lip`, rock /
+   * concrete) or, for water, the shoreline foam (`transitions.foam`)
+   */
   lip?: HTMLCanvasElement[][];
+  /** not drawn (the procedural foam band once the pipeline's foam pieces are in use) */
+  off?: boolean;
 }
 
 /**
  * The pipeline's transition atlas (16 pieces x N variation rows of `size` px, index TL*1 + TR*2 + BR*4 + BL*8) as a
  * MaskSet in this file's config order (TL*1 + TR*2 + BL*4 + BR*8).
+ * The pipeline's index bits mark the higher-priority tile (`transitions.priority`, lowest first), so for a layer drawn
+ * on the lower-priority side (water, whose corners are the unset bits) `under` takes the complementary piece: the mask
+ * inverted (water covers exactly what the land piece leaves open) or, for the foam pieces (which lie on the unset
+ * side of their piece), the piece as is.
  */
-function atlasSet(img: HTMLImageElement, size: number, rows: number): HTMLCanvasElement[][] {
+function atlasSet(img: HTMLImageElement, size: number, rows: number, under?: 'mask' | 'edge'): HTMLCanvasElement[][] {
   const out: HTMLCanvasElement[][] = [];
   for (let cfg = 0; cfg < 16; cfg++) {
-    const idx = (cfg & 3) | (((cfg >> 3) & 1) << 2) | (((cfg >> 2) & 1) << 3);
+    const src = under ? 15 - cfg : cfg;
+    const idx = (src & 3) | (((src >> 3) & 1) << 2) | (((src >> 2) & 1) << 3);
     const vs: HTMLCanvasElement[] = [];
     for (let v = 0; v < VARIANTS; v++) {
       const c = makeCanvas(size, size);
-      ctx2d(c).drawImage(img, idx * size, (v % rows) * size, size, size, 0, 0, size, size);
+      const cg = ctx2d(c);
+      if (under === 'mask') {
+        cg.fillStyle = '#fff';
+        cg.fillRect(0, 0, size, size);
+        cg.globalCompositeOperation = 'destination-out';
+      }
+      cg.drawImage(img, idx * size, (v % rows) * size, size, size, 0, 0, size, size);
+      cg.globalCompositeOperation = 'source-over';
       vs.push(c);
     }
     out.push(vs);
@@ -412,6 +436,8 @@ export class Terrain {
   private props = new Map<string, Sprite | undefined>();
   /** deposit sheets with the ground pad keyed out (the stones only), by sprite */
   private stones = new WeakMap<Sprite, { sheet: Sheet; pads: string[] } | null>();
+  /** animated sheens over deposits (`deposit_<item>_sheen`), by deposit item */
+  private sheens = new Map<string, SheenLayer>();
   private layers: Layer[] = [];
   private meadowTex: Tex;
   /** real materials in use (sprites.json `_terrain`) */
@@ -556,8 +582,12 @@ export class Terrain {
     return c;
   }
 
-  /** Swaps in the art pipeline's terrain materials (sprites.json `_terrain`); the procedural masks stay. */
-  useMaterials(tiles: Map<string, HTMLImageElement>, trans?: { img: HTMLImageElement; lip?: HTMLImageElement; size: number; rows: number; lipFor: string[] }): void {
+  /**
+   * Swaps in the art pipeline's terrain materials (sprites.json `_terrain`). Land layers take the pipeline's transition
+   * masks; water keeps its procedural shore unless the pipeline ships foam pieces (`transitions.foam`), which are cut
+   * for its masks: then the shore uses both and the procedural foam band goes.
+   */
+  useMaterials(tiles: Map<string, HTMLImageElement>, trans?: TransitionImages): void {
     const meadow = tiles.get('meadow');
     if (meadow) {
       this.meadowTex = meadow;
@@ -575,16 +605,29 @@ export class Terrain {
     };
     const masks = trans ? atlasSet(trans.img, trans.size, trans.rows) : undefined;
     const lips = trans?.lip ? atlasSet(trans.lip, trans.size, trans.rows) : undefined;
+    // water is the lowest priority: its shore takes the land pieces' complement, the foam the land pieces' index.
+    // Off unless PIPELINE_SHORE is set: the pipeline's current shore masks leave water specks on the sand and a ragged
+    // edge, so the procedural foam band stays the default until those masks are re-cut.
+    const foam = PIPELINE_SHORE && trans?.foam && masks && trans.foamFor.includes('shallow_water') ? atlasSet(trans.foam, trans.size, trans.rows, 'edge') : undefined;
+    const waterMasks = foam ? atlasSet(trans!.img, trans!.size, trans!.rows, 'mask') : undefined;
+    let foamed = false;
     for (const layer of this.layers) {
       const mat = by[layer.name];
       const t = mat ? tiles.get(mat) : undefined;
       if (!t) continue;
       layer.tex = t;
       layer.scaled.clear();
-      // land materials take the pipeline's organic edges; water keeps its own shore masks
+      // land materials take the pipeline's organic edges; water keeps its own shore masks, or takes the pipeline's
+      // together with the foam pieces cut for them (drawn over the water side of each shore piece)
       if (masks && !['water', 'deep', 'foam'].includes(layer.name)) layer.set = { th: layer.set.th, e: layer.set.e, masks };
+      if (layer.name === 'water' && foam && waterMasks) {
+        layer.set = { th: layer.set.th, e: layer.set.e, masks: waterMasks };
+        layer.lip = foam;
+        foamed = true;
+      }
       if (lips && trans!.lipFor.includes(mat!)) layer.lip = lips;
     }
+    for (const layer of this.layers) if (layer.name === 'foam') layer.off = foamed;
     this.real = true;
     for (const ch of this.chunks.values()) ch.dirty = true;
   }
@@ -631,6 +674,37 @@ export class Terrain {
       }
     }
     if (changed) for (const ch of this.chunks.values()) ch.dirty = true;
+    this.useSheens(get);
+  }
+
+  /**
+   * Sheen masks over deposits: `deposit_<item>_sheen` (with `sheenFor: deposit_<item>`), drawn only while the deposit
+   * sheet itself is in use, so the mask always lies over its own pools.
+   */
+  private useSheens(get: (id: string) => Sprite | undefined): void {
+    for (const id of this.propIds()) {
+      if (!id.startsWith('deposit_')) continue;
+      const item = id.slice(8);
+      const sp = get(`${id}_sheen`);
+      const usable = sp && !sp.procedural && (sp.e.sheenFor ?? id) === id && this.props.get(id) ? sp : undefined;
+      let layer = this.sheens.get(item);
+      if (!usable) {
+        layer?.setSprite(undefined);
+        continue;
+      }
+      if (!layer) {
+        layer = new SheenLayer(this.w, this.h, CHUNK);
+        const vars = (usable.e['variations'] as number | undefined) ?? 6;
+        const cells: [number, number, number][] = [];
+        for (let i = 0; i < this.deposit.length; i++) {
+          if (this.deposit[i] !== item) continue;
+          cells.push([i % this.w, Math.floor(i / this.w), (this.depStage[i]! - 1) * vars + (this.depVar[i]! % vars)]);
+        }
+        layer.setCells(cells);
+        this.sheens.set(item, layer);
+      }
+      layer.setSprite(usable);
+    }
   }
 
   /** Cells with gather nodes (decorative sprites keep clear of them). */
@@ -748,6 +822,7 @@ export class Terrain {
     const sc = this.scratch;
     const sg = ctx2d(sc);
     for (const layer of this.layers) {
+      if (layer.off) continue;
       // any cell of this layer in (or next to) the chunk?
       let present = false;
       for (let z = z0 - 1; z <= z0 + CHUNK && !present; z++) for (let x = x0 - 1; x <= x0 + CHUNK; x++) if (this.cell(layer, x, z)) { present = true; break; }
@@ -864,8 +939,11 @@ export class Terrain {
     return c;
   }
 
-  /** Draws the terrain for the view. `ox, oy` = screen position of world (0, 0); `s` = px per cell. */
-  draw(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, vw: number, vh: number, buildBudget = 2): void {
+  /**
+   * Draws the terrain for the view. `ox, oy` = screen position of world (0, 0); `s` = px per cell; `now` = render clock
+   * (seconds) for the animated deposit sheens (omitted: no sheens).
+   */
+  draw(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, vw: number, vh: number, buildBudget = 2, now?: number): void {
     this.clock++;
     let L: number = TERRAIN_LEVELS[TERRAIN_LEVELS.length - 1]!;
     for (const lv of TERRAIN_LEVELS) if (s <= lv + 1e-6) { L = lv; break; }
@@ -914,6 +992,10 @@ export class Terrain {
           g.drawImage(this.chart, kx * CHUNK, kz * CHUNK, cw, chh, dx, dy, cw * s, chh * s);
         }
       }
+    }
+    if (now !== undefined && this.sheens.size > 0) {
+      const still = reduceMotion();
+      for (const layer of this.sheens.values()) if (layer.active) layer.draw(g, ox, oy, s, vw, vh, now, still);
     }
     this.evict();
   }

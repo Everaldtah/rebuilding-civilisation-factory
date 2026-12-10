@@ -1,7 +1,8 @@
 // The build menu (ART_DIRECTION 5.7): a window docked bottom-left above the build button, a rail of the six building
 // categories, a search field, and a grid of every building the player can make, grouped by arc. Buildings whose
 // technology is revealed but not researched show as locked silhouettes. A click holds the building for placement
-// (crafting one first when the backpack has none); Alt+click puts it on the quickbar.
+// (crafting one first when the backpack has none); Alt+click puts it on the quickbar. With the Blueprint Logbook a tool
+// row adds the Logbook (L), paste (Ctrl+V), the deconstruction planner (Z) and ghost mode (Construction Bots).
 import type { BuildingDef } from '../../data/types';
 import { categoryOf, CATEGORY, eraOf, type Category } from '../tokens';
 import { clear, h, Memo, setText } from '../dom';
@@ -18,6 +19,8 @@ export class BuildMenu extends Panel {
   private label = h('span.t-cap');
   private cat: Category = 'production';
   private memo = new Memo();
+  private tools = h('div.row', { style: 'gap:6px;flex-wrap:wrap;display:none' });
+  private toolSig = '';
 
   constructor(ui: Ui) {
     super(ui, {
@@ -35,6 +38,7 @@ export class BuildMenu extends Panel {
     this.win.body.style.gap = '0';
     this.win.body.append(this.rail, h('div.col.grow', { style: 'padding:8px 12px 12px;gap:8px;min-width:0;min-height:0' },
       h('div.row', null, this.label, h('div.grow'), h('div.search', { style: 'width:180px' }, icon('search', 14), this.search)),
+      this.tools,
       h('div', { style: 'flex:1;overflow:auto;min-height:0' }, this.list)));
     this.win.onClose = () => ui.closePanel('build');
     this.setCat('production');
@@ -95,8 +99,39 @@ export class BuildMenu extends Panel {
     ui.api.setTool(d.id);
   }
 
+  /** Logbook / paste / decon / ghost-mode buttons once blueprints are researched. */
+  private updateTools(): void {
+    const api = this.ui.api;
+    const v = api.logistics.view();
+    const sig = `${v.logbook}:${v.construction}:${api.logistics.ghostMode}:${api.tool().logi?.mode ?? ''}`;
+    if (sig === this.toolSig) return;
+    this.toolSig = sig;
+    clear(this.tools);
+    this.tools.style.display = v.logbook ? 'flex' : 'none';
+    if (!v.logbook) return;
+    const b = (label: string, tt: string, hint: string, on: boolean, fn: () => void) => h(`button.btn.s24${on ? '.pri' : ''}`, {
+      style: 'height:24px;padding:0 8px;font-size:12px', 'data-tip': 't', 'data-tt': tt, 'data-hint': hint, onclick: () => fn(),
+    }, label);
+    const mode = api.tool().logi?.mode;
+    this.tools.append(
+      b('Logbook', 'Blueprint Logbook', 'L', false, () => api.open('logbook')),
+      b('Copy', 'Copy an area', 'Ctrl+C: drag over buildings', mode === 'copy', () => api.logistics.copy(false)),
+      b('Paste', 'Stamp the clipboard', 'Ctrl+V (R turns, F mirrors)', mode === 'stamp', () => api.logistics.paste()));
+    if (v.construction) {
+      this.tools.append(
+        b('Deconstruct', 'Mark for robots', 'Z: drag (Shift: unmark)', mode === 'decon', () => api.logistics.decon()),
+        b('Ghost mode', 'Place ghosts for robots even with the building in your backpack', 'Shift while placing does the same', api.logistics.ghostMode,
+          () => {
+            api.logistics.ghostMode = !api.logistics.ghostMode;
+            this.toolSig = '';
+            this.updateTools();
+          }));
+    }
+  }
+
   update(force: boolean): void {
     const ui = this.ui;
+    this.updateTools();
     const q = this.search.value.trim().toLowerCase();
     const bag = ui.api.world.state.player.bag;
     const st = ui.api.world.state.stores[ui.api.world.state.player.world] ?? {};

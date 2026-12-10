@@ -98,6 +98,10 @@ export function completeTech(w: World, id: string): void {
   markModsDirty(w);
   w.rt.powerDirty = true; // mods.power
   notify(w, `Research complete: ${t.name}`, 'discovery');
+  if (id === 'blueprint_logbook') {
+    // Logistics: the blueprint tools appear the moment their tech completes, with a hint
+    notify(w, 'Blueprint Logbook unlocked! Ctrl+C copies an area, Ctrl+V pastes it as ghosts, E builds a ghost, L opens the logbook (on touch / gamepad: Build menu > Logbook).', 'good');
+  }
   emit(w, { type: 'tech', id });
   discoveryShort(w, id);
   storyEvent(w, 'research', id, 1);

@@ -244,8 +244,10 @@ async function start(): Promise<void> {
       spellcheck: false,
       safeDialogs: true,
       devTools,
-      // the smoke window is never shown: keep its frames and timers running anyway
+      // the smoke window is never shown: Chromium draws no frames for a hidden window, so it renders offscreen
+      // (no surface on screen at all) with frames and timers unthrottled
       backgroundThrottling: !SMOKE,
+      ...(SMOKE ? { offscreen: true } : {}),
     },
   });
   win.on('page-title-updated', (e) => e.preventDefault());

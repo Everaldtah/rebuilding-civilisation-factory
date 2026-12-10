@@ -9,9 +9,16 @@ import { markModsDirty } from './mods';
 import { assign, buyChar, recruit, useAbility } from './people';
 import { chooseResearch, completeTech, experiment, recheckResearch, unqueueResearch } from './research';
 import { setBeltItem } from './logistics';
+import {
+  bpCancel, bpClipSave, bpCopy, bpDelete, bpDup, bpExport, bpImport, bpPlace, bpRename, bpBook, bpSave, deconCancel,
+  deconMark, ghostBuild, ghostBuildNear, placeGhost, type Lib,
+} from './ghosts';
+import { setPortTarget } from './robots';
+import { sell } from './specials';
 import { completeObjective, storyCheck } from './story';
+import { pushUndo, undo } from './undo';
 import type { Result } from './types';
-import { BELTISH, def, notify, type World } from './world';
+import { BELTISH, def, notify, type UndoEntry, type World } from './world';
 
 export type Command =
   | { type: 'place'; id: string; cx: number; cz: number; rot: number }
@@ -37,7 +44,27 @@ export type Command =
   | { type: 'ability'; id: string }
   | { type: 'movePlayer'; x: number; z: number }
   | { type: 'setDifficulty'; id: string }
-  | { type: 'completeObjective'; chapter: string; index: number };
+  | { type: 'completeObjective'; chapter: string; index: number }
+  // ---- logistics (drones.ts, robots.ts, ghosts.ts), the Market, undo
+  | { type: 'sell'; item: string; n: number }
+  | { type: 'ghost'; id: string; cx: number; cz: number; rot: number }
+  | { type: 'ghostBuild'; gid: string }
+  | { type: 'ghostBuildNear'; radius?: number }
+  | { type: 'bpCopy'; x1: number; z1: number; x2: number; z2: number; cut?: boolean }
+  | { type: 'bpSave'; name: string; x1: number; z1: number; x2: number; z2: number; lib?: Lib }
+  | { type: 'bpClipSave'; name: string; lib?: Lib }
+  | { type: 'bpPlace'; name?: string; lib?: Lib; cx: number; cz: number; rot: number; flip?: boolean }
+  | { type: 'bpCancel'; gid?: string }
+  | { type: 'bpDelete'; name?: string; lib?: Lib }
+  | { type: 'bpRename'; lib: Lib; name: string; to: string }
+  | { type: 'bpDup'; lib: Lib; name?: string; toLib?: Lib; newName?: string }
+  | { type: 'bpBook'; lib: Lib; name: string; book: string }
+  | { type: 'bpExport'; lib: Lib; name?: string }
+  | { type: 'bpImport'; code: string; lib?: Lib; name?: string }
+  | { type: 'deconMark'; x1: number; z1: number; x2: number; z2: number }
+  | { type: 'deconCancel'; x1?: number; z1?: number; x2?: number; z2?: number }
+  | { type: 'portTarget'; uid: string; kind: 'construction' | 'logistic'; n: number | null }
+  | { type: 'undo' };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -96,11 +123,120 @@ export function setDifficulty(w: World, id: string): Result<string> {
   return ok(id);
 }
 
-export function apply(w: World, c: Command): Result<unknown> {
+/** The build commands record what Ctrl+Z needs (undo.ts) when they succeed. */
+function recorded(w: World, c: Command): Result<unknown> | undefined {
   switch (c.type) {
-    case 'place': return place(w, c.id, c.cx, c.cz, c.rot);
-    case 'remove': return remove(w, c.uid);
-    case 'rotate': return rotate(w, c.uid);
+    case 'place': {
+      const r = place(w, c.id, c.cx, c.cz, c.rot);
+      if (r.ok) {
+        const b = getBuilding(w, r.value)!;
+        pushUndo(w, { k: 'place', uid: b.uid, id: b.id, cx: b.cx, cz: b.cz, rot: b.rot });
+      }
+      return r;
+    }
+    case 'remove': {
+      const b = getBuilding(w, c.uid);
+      const e: UndoEntry | undefined = b ? { k: 'remove', id: b.id, cx: b.cx, cz: b.cz, rot: b.rot } : undefined;
+      if (b && e && e.k === 'remove') {
+        if (b.recipe) e.recipe = b.recipe;
+        if (b.filter) e.filter = b.filter;
+        if (b.limit) e.limit = { ...b.limit };
+      }
+      const r = remove(w, c.uid);
+      if (r.ok && e) pushUndo(w, e);
+      return r;
+    }
+    case 'rotate': {
+      const r = rotate(w, c.uid);
+      if (r.ok) pushUndo(w, { k: 'rotate', uid: c.uid, turns: 1 });
+      return r;
+    }
+    case 'ghost': {
+      const r = placeGhost(w, c.id, c.cx, c.cz, c.rot);
+      if (r.ok) pushUndo(w, { k: 'ghosts', gids: [r.value] });
+      return r;
+    }
+    case 'bpPlace': {
+      const r = bpPlace(w, c.name, c.cx, c.cz, c.rot, c.lib, c.flip);
+      if (r.ok) pushUndo(w, { k: 'ghosts', gids: r.value.gids });
+      return r;
+    }
+    case 'ghostBuild': {
+      const r = ghostBuild(w, c.gid);
+      if (r.ok) {
+        const b = getBuilding(w, r.value);
+        if (b) pushUndo(w, { k: 'place', uid: b.uid, id: b.id, cx: b.cx, cz: b.cz, rot: b.rot });
+      }
+      return r;
+    }
+    case 'ghostBuildNear': {
+      const r = ghostBuildNear(w, c.radius);
+      if (r.ok && r.value.uids.length > 0) {
+        const list: UndoEntry[] = [];
+        for (const uid of r.value.uids) {
+          const b = getBuilding(w, uid);
+          if (b) list.push({ k: 'place', uid, id: b.id, cx: b.cx, cz: b.cz, rot: b.rot });
+        }
+        pushUndo(w, { k: 'group', list, label: `build ${list.length} ghosts` });
+      }
+      return r;
+    }
+    case 'deconMark': {
+      const r = deconMark(w, c.x1, c.z1, c.x2, c.z2);
+      if (r.ok) pushUndo(w, { k: 'decon', uids: r.value.uids, nodes: r.value.nodeIds });
+      return r;
+    }
+    case 'bpCopy': {
+      // a cut picks buildings up (undo puts them back) or marks them (undo unmarks)
+      const before = c.cut ? capturedRemovals(w, c) : [];
+      const r = bpCopy(w, c.x1, c.z1, c.x2, c.z2, c.cut);
+      if (r.ok && c.cut && r.value.cut > 0) {
+        if (r.value.how === 'marked') {
+          pushUndo(w, { k: 'decon', uids: before.map((e) => e.uid), nodes: [] });
+        } else {
+          pushUndo(w, { k: 'group', list: before.filter((e) => !getBuilding(w, e.uid)).map((e) => e.e), label: 'cut' });
+        }
+      }
+      return r;
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** the buildings a cut would take, as undo entries (captured before the cut changes them) */
+function capturedRemovals(w: World, c: Extract<Command, { type: 'bpCopy' }>): { uid: string; e: UndoEntry }[] {
+  const x1 = Math.floor(Math.min(c.x1, c.x2));
+  const x2 = Math.floor(Math.max(c.x1, c.x2));
+  const z1 = Math.floor(Math.min(c.z1, c.z2));
+  const z2 = Math.floor(Math.max(c.z1, c.z2));
+  const out: { uid: string; e: UndoEntry }[] = [];
+  for (const b of w.state.buildings) {
+    const d = def(w, b);
+    if (b.world !== w.state.player.world || d.protected || d.kind === 'storehouse' || b.cx < x1 || b.cx > x2 || b.cz < z1 || b.cz > z2) continue;
+    const e: UndoEntry = { k: 'remove', id: b.id, cx: b.cx, cz: b.cz, rot: b.rot };
+    if (b.recipe) e.recipe = b.recipe;
+    if (b.filter) e.filter = b.filter;
+    if (b.limit) e.limit = { ...b.limit };
+    out.push({ uid: b.uid, e });
+  }
+  return out;
+}
+
+export function apply(w: World, c: Command): Result<unknown> {
+  const rec = recorded(w, c);
+  if (rec) return rec;
+  switch (c.type) {
+    case 'place':
+    case 'remove':
+    case 'rotate':
+    case 'ghost':
+    case 'bpPlace':
+    case 'ghostBuild':
+    case 'ghostBuildNear':
+    case 'deconMark':
+    case 'bpCopy':
+      return fail('Unhandled'); // recorded() handles these
     case 'setRecipe': return setRecipe(w, c.uid, c.recipe);
     case 'setFilter': return setFilter(w, c.uid, c.item);
     case 'setLimit': return setLimit(w, c.uid, c.n, c.item);
@@ -122,6 +258,19 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'movePlayer': return movePlayer(w, c.x, c.z);
     case 'setDifficulty': return setDifficulty(w, c.id);
     case 'completeObjective': return completeObjective(w, c.chapter, c.index);
+    case 'sell': return sell(w, c.item, c.n);
+    case 'bpSave': return bpSave(w, c.name, c.x1, c.z1, c.x2, c.z2, c.lib);
+    case 'bpClipSave': return bpClipSave(w, c.name, c.lib);
+    case 'bpCancel': return bpCancel(w, c.gid);
+    case 'bpDelete': return bpDelete(w, c.name, c.lib);
+    case 'bpRename': return bpRename(w, c.lib, c.name, c.to);
+    case 'bpDup': return bpDup(w, c.lib, c.name, c.toLib, c.newName);
+    case 'bpBook': return bpBook(w, c.lib, c.name, c.book);
+    case 'bpExport': return bpExport(w, c.lib, c.name);
+    case 'bpImport': return bpImport(w, c.code, c.lib, c.name);
+    case 'deconCancel': return deconCancel(w, c.x1, c.z1, c.x2, c.z2);
+    case 'portTarget': return setPortTarget(w, c.uid, c.kind, c.n);
+    case 'undo': return undo(w);
     default: {
       const never: never = c;
       return fail(`Unknown command ${(never as { type: string }).type}`);

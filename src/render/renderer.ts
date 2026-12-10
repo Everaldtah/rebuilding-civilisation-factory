@@ -1,7 +1,8 @@
 // Canvas2D world renderer. Layer order (ART_DIRECTION 6.4): terrain (+ decals, deposits, decoratives) -> water shimmer
 // -> build grid -> belts -> items on belts -> shadow composite (static chunks + moving arms + people) -> guide trail ->
-// y-sorted objects (buildings, inserter arms, gather nodes, people, the player) -> held items -> particles -> power
-// wires -> status badges -> name tags -> build overlays -> guide marker -> floating text.
+// y-sorted objects (buildings, inserter arms, gather nodes, people, the player) -> held items -> particles -> logistics
+// (night grade, reach squares, ghosts, decon marks, drones and robots: logistics.ts) -> power wires -> status badges ->
+// name tags -> build overlays -> guide marker -> floating text.
 // Below the sprite zoom range the world is drawn as a map. Sim state arrives as snapshots (push / setBuildings), the
 // screen interpolates between the last two by `blend`.
 import type { BuildingDef, ItemDef } from '../data/types';
@@ -13,7 +14,8 @@ import { armPose, armRig, drawArmParts, drawArmShadow } from './armrig';
 import {
   drawGuideEdge, drawGuidePin, drawGuideTarget, drawGuideTrail, insideInset, type Inset,
 } from './guide';
-import { handPos, Interp, type ArmDraw, type ItemDraw, type Snap } from './interp';
+import { handPos, heldItemPos, Interp, type ArmDraw, type ItemDraw, type Snap } from './interp';
+import { drawLogistics, type LogisticsDraw } from './logistics';
 import { badge, badgeBlinks, badgeFor, brackets, chevron, grid, hatch, smallLabel } from './overlays';
 import {
   actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, facingDir, makeActor, type Actor,
@@ -23,7 +25,7 @@ import { drawProceduralArm, haloText } from './procedural';
 import { COMPASS, DIR, HAND_H, HEIGHT_PX, P } from './projection';
 import { Scene, type RB, type RN } from './scene';
 import { ShadowLayer, type ShadowObj } from './shadows';
-import { ctx2d, frameCell, makeCanvas, resetMipBudget, type OverlayEntry, type Sprite, type SpriteStore } from './sprites';
+import { ctx2d, drawOverlay, frameCell, makeCanvas, resetMipBudget, type Sprite, type SpriteStore } from './sprites';
 import { Terrain } from './terrain';
 import { WaterFx } from './water';
 
@@ -144,6 +146,8 @@ export interface FrameState {
   researching: boolean;
   /** buildings that have a recipe set (uid -> recipe) come from the views; labs show no badge while not researching */
   showGrid: boolean;
+  /** ghosts, decon marks, reach squares, drones and robots in the air, night grade (src/render/logistics.ts) */
+  logistics?: LogisticsDraw;
 }
 
 export interface RenderStats {
@@ -358,7 +362,7 @@ export class Renderer {
     const k = s / P;
     const hp = HEIGHT_PX * k;
     const now = f.now;
-    this.terrain.draw(g, ox, oy, s, W, H, 3);
+    this.terrain.draw(g, ox, oy, s, W, H, 3, now);
     this.water.draw(g, ox, oy, s, W, H, now, cam.zoom);
     const t1 = performance.now();
     if (f.showGrid) grid(g, ox, oy, s, W, H, this.terrain.w, this.terrain.h);
@@ -471,11 +475,7 @@ export class Renderer {
       const ax = ox + b.gx * s;
       const ay = oy + b.gz * s;
       sp.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
-      if (sp.overlay && sp.e.overlay) {
-        const ov = sp.e.overlay;
-        const [oc, orow] = overlayCell(ov, overlayFrame(ov, v, now + b.phase), b.row);
-        sp.overlay.draw(g, oc, orow, ax, ay, sp.e.anchorX - ov.x, sp.e.anchorY - ov.y, s);
-      }
+      if (sp.overlay) drawOverlay(g, sp, v?.status === 'working', now + b.phase, b.row, ax, ay, s);
       if (b.kind === 'inserter') {
         const a = armByUid.get(b.uid);
         if (a) {
@@ -520,8 +520,8 @@ export class Renderer {
         if (at) {
           g.drawImage(img, Math.round(at[0] - sz / 2), Math.round(at[1] - sz / 2), sz, sz);
         } else {
-          const [hx, hz] = handPos(a.cx, a.cz, a.rot, a.reach, a.angle);
-          g.drawImage(img, Math.round(ox + hx * s - sz / 2), Math.round(oy + hz * s - HAND_H * hp - sz / 2), sz, sz);
+          const [hx, hz, hh] = heldItemPos(a.cx, a.cz, a.rot, a.reach, a.angle, a.pick);
+          g.drawImage(img, Math.round(ox + hx * s - sz / 2), Math.round(oy + hz * s - hh * hp - sz / 2), sz, sz);
         }
         nItems++;
       }
@@ -529,6 +529,8 @@ export class Renderer {
     }
     // ---------------------------------------------------------------- smoke
     const nPart = particles ? drawSmoke(g, this.smoke, now, s) : 0;
+    // ---------------------------------------------------------------- logistics (night, ghosts, drones, robots)
+    if (f.logistics) drawLogistics(g, f.logistics, this, ox, oy, s, hp, ui, now, W, H);
     // ---------------------------------------------------------------- power wires
     this.drawWires(g, ox, oy, s, vx0, vx1, vz0, vz1);
     // ---------------------------------------------------------------- status badges
@@ -1060,22 +1062,6 @@ function frameOf(sp: Sprite, v: BuildingView | undefined, t: number): number {
     return n > 1 ? a + (Math.floor(t * fps) % n) : a;
   }
   return 0;
-}
-
-/** Overlay frame (sprites.json `overlay`): its working loop while working, its idle loop (or frame 0) otherwise. */
-function overlayFrame(ov: OverlayEntry, v: BuildingView | undefined, t: number): number {
-  if (ov.frames <= 1) return 0;
-  const fps = ov.fps || 12;
-  const [a, b] = v?.status === 'working' ? ov.work ?? [0, ov.frames - 1] : ov.idle ?? [0, 0];
-  const n = b - a + 1;
-  return n > 1 ? a + (Math.floor(t * fps) % n) : a;
-}
-
-/** Column / row of overlay frame `f` for direction row `r` (rows wrap at `cols` like body sheets). */
-function overlayCell(ov: OverlayEntry, f: number, r: number): [number, number] {
-  const cols = ov.cols && ov.cols < ov.frames ? ov.cols : Math.max(1, ov.frames);
-  const perRow = Math.ceil(Math.max(1, ov.frames) / cols);
-  return [f % cols, r * perRow + Math.floor(f / cols)];
 }
 
 const BEARING: Record<string, number> = { N: 0, E: Math.PI / 2, S: Math.PI, W: (3 * Math.PI) / 2 };

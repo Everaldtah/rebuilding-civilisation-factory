@@ -65,10 +65,13 @@ export interface Runtime {
   decoded?: Map<string, Blueprint | false>;
   /** the player's clipboard: this session only, as the source keeps it in server memory */
   clip?: Blueprint;
-  /** the player's last build actions, newest last (undo.ts) */
+  /** the player's last build actions, newest last (undo.ts), and the group being recorded */
   undo?: UndoEntry[];
+  undoOpen?: { list: UndoEntry[]; label: string };
   /** drone fx sent this second, per world (Logistics fxBudget) */
   fxBudget?: Map<string, number>;
+  /** every bot crate and the Roboport network whose construction area covers it (ghosts.ts refreshCrates) */
+  crates?: { list: BuildingState[]; covered: Map<string, string> };
 }
 
 /** A roboport as the network code sees it (Roboports Port: derived parts + the saved docks in `st`). */

@@ -9,7 +9,7 @@ export function lstate(w: World): LogisticsState {
   let L = w.state.logistics;
   if (!L) {
     L = {
-      blueprints: {}, ghosts: {}, nextGhost: 1, decon: {}, deconNodes: {}, portTargets: {}, served: {},
+      blueprints: {}, ghosts: {}, nextGhost: 1, decon: {}, deconNodes: {}, portTargets: {}, served: {}, hubServed: {}, swept: -1,
       lastScan: -1e9, moves: 0, movesPerMin: 0, movesT: 0,
       ports: {}, jobs: [], nextBot: 1, launches: 0, launchesPerMin: 0, launchT: 0,
       busy: {}, claimed: {}, reqInbound: {}, lcarry: {}, netRr: {},

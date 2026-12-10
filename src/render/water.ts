@@ -1,11 +1,15 @@
 // Animated water (ART_DIRECTION 7.2 "animated normal-map ripple"): the pipeline's ripple normals are turned once into
 // soft light textures (the ripple faces turned towards the key light, top-left; specular glints read as speckle).
-// With sprites.json `_terrain.waterAnim` (16 looping frames of tiling normals, 64 texture px per cell) each frame
-// cross-fades the current and next frame, plus a second copy rotated, larger and half a loop apart so the 4-cell tile
-// does not read as a grid; with only the static `_terrain.waterNormal`, two copies drift in different directions and
-// scales instead. The sheen is masked by a soft 1-px-per-cell water mask (shore water fades out so the foam band stays
-// clean; the open sea outside the map is included). Cost: nothing when no water is in view, else a few fills over the
-// visible water's bounding box at a quarter of the screen resolution and one smoothed upscale.
+// With sprites.json `_terrain.waterAnim` (16 looping frames of tiling normals) the normals are sampled by world
+// position, cell (cx, cy) -> ((cx * 64) mod 256, (cy * 64) mod 256), in frame floor(t * fps) mod 16 cross-faded to the
+// next (anim.ts waterFrames); a fainter second copy, rotated, larger and half a loop apart (also anchored to the
+// world), keeps the 4-cell tile from reading as a grid. With only the static `_terrain.waterNormal`, two copies drift
+// in different directions and scales instead. The sheen is masked by a soft 1-px-per-cell water mask: shore water
+// fades out so the foam stays clean, shallow water lights at 0.6 and deep water at 0.35 (the pipeline's strengths);
+// the open sea outside the map counts as deep. Reduce motion holds the water still. Cost: nothing when no water is in
+// view, else a few fills over the visible water's bounding box at a quarter of the screen resolution and one upscale.
+import { waterFrames, waterMatrix } from './anim';
+import { reduceMotion } from './motion';
 import { CHUNK } from './terrain';
 import { P } from './projection';
 import { ctx2d, makeCanvas } from './sprites';
@@ -17,6 +21,10 @@ const WATER_RES = 0.25;
 const TEX_PER_CELL = P / 4;
 /** texture px of the animated normals per cell (sprites.json `_terrain.waterAnim`: cell (cx, cy) -> (cx * 64) mod 256) */
 const ANIM_TEX_PER_CELL = P;
+/** sheen strength of deep water relative to shallow (`_terrain.waterAnim.use`: 0.6 shallow, 0.35 deep) */
+const DEEP_K = 0.35 / 0.6;
+/** sheen gain on shallow water over the zoom-dependent base alpha (deep water gets DEEP_K of it) */
+const SHALLOW_GAIN = 1.35;
 
 /** Turns RGB normals (XYZ, +Y up the screen) into a soft sheen: white-teal with alpha from the light facing. */
 function sheen(px: Uint8ClampedArray): void {
@@ -92,7 +100,9 @@ export class WaterFx {
     const img = mg.createImageData(W, H);
     for (let i = 0; i < W * H; i++) {
       const d = dist[i]!;
-      const a = d === 0 ? 0 : d === 255 ? 1 : Math.max(0, Math.min(1, (d - 0.6) / 1.6));
+      // land 0, the shore cell faded (keeps the foam clean), shallow water full, deep water (3+ cells out, = the
+      // terrain's deep layer) at DEEP_K
+      const a = d === 0 ? 0 : d === 1 ? 0.25 : d === 2 ? 1 : DEEP_K;
       img.data[i * 4] = 255;
       img.data[i * 4 + 1] = 255;
       img.data[i * 4 + 2] = 255;
@@ -216,6 +226,7 @@ export class WaterFx {
     const wx = (ox - bx0) * q;
     const wy = (oy - by0) * q;
     const v = sq / P;
+    const still = reduceMotion();
     if (this.anim) {
       const fr = this.anim.frames;
       const n = fr.length;
@@ -227,22 +238,22 @@ export class WaterFx {
           this.animPats.push(pt);
         }
       }
-      const ft = Math.max(0, now) * this.anim.fps;
-      const f0 = Math.floor(ft) % n;
-      const f1 = (f0 + 1) % n;
-      const t = ft - Math.floor(ft);
+      const { f0, f1, mix } = waterFrames(now, this.anim.fps, n, still);
       const h = Math.floor(n / 2);
-      const kA = sq / ANIM_TEX_PER_CELL;
-      const kB = kA * 1.37;
-      // A: the loop in place (a slow drift); B: rotated, larger, half a loop ahead, drifting the other way
+      const kB = (sq / ANIM_TEX_PER_CELL) * 1.37;
+      // A: the pipeline's loop sampled by world position, cell (cx, cy) -> texel (cx * 64, cy * 64) mod 256;
+      // B: fainter, rotated a quarter turn, 1.37x larger and half a loop ahead (breaks up the 4-cell repeat)
+      const mA = new DOMMatrix(waterMatrix(wx, wy, sq, ANIM_TEX_PER_CELL));
+      const mB = new DOMMatrix([0, kB, -kB, 0, wx, wy]);
       const layers: [number, number, DOMMatrix][] = [
-        [f0, 0.6 * (1 - t), new DOMMatrix([kA, 0, 0, kA, wx + now * 2 * v, wy + now * 1 * v])],
-        [f1, 0.6 * t, new DOMMatrix([kA, 0, 0, kA, wx + now * 2 * v, wy + now * 1 * v])],
-        [(f0 + h) % n, 0.5 * (1 - t), new DOMMatrix([0, kB, -kB, 0, wx - now * 2 * v, wy + now * 3 * v])],
-        [(f1 + h) % n, 0.5 * t, new DOMMatrix([0, kB, -kB, 0, wx - now * 2 * v, wy + now * 3 * v])],
+        [f0, 0.62 * (1 - mix), mA],
+        [f1, 0.62 * mix, mA],
+        [(f0 + h) % n, 0.4 * (1 - mix), mB],
+        [(f1 + h) % n, 0.4 * mix, mB],
       ];
       sg.globalCompositeOperation = 'copy';
       for (const [f, a, m] of layers) {
+        if (a <= 0 && sg.globalCompositeOperation === 'lighter') continue;
         const pt = this.animPats[f]!;
         pt.setTransform(m);
         sg.globalAlpha = a;
@@ -257,10 +268,11 @@ export class WaterFx {
       }
       if (!this.patA || !this.patB) return;
       const k = sq / TEX_PER_CELL;
-      // the layers drift slowly (texture px per second at 64 px per cell)
+      // the layers drift slowly (texture px per second at 64 px per cell); still under reduce motion
+      const tt = still ? 0 : now;
       const kB = k * 1.37;
-      this.patA.setTransform(new DOMMatrix([k, 0, 0, k, wx + now * 7 * v, wy + now * 3 * v]));
-      this.patB.setTransform(new DOMMatrix([0, kB, -kB, 0, wx - now * 5 * v, wy + now * 6 * v]));
+      this.patA.setTransform(new DOMMatrix([k, 0, 0, k, wx + tt * 7 * v, wy + tt * 3 * v]));
+      this.patB.setTransform(new DOMMatrix([0, kB, -kB, 0, wx - tt * 5 * v, wy + tt * 6 * v]));
       sg.globalCompositeOperation = 'copy';
       sg.globalAlpha = 0.6;
       sg.fillStyle = this.patA;
@@ -278,7 +290,7 @@ export class WaterFx {
     sg.globalCompositeOperation = 'source-over';
     // fainter when zoomed out (the ripples get busy at small scale)
     const zf = Math.max(0, Math.min(1, (zoomCss - 16) / 40));
-    g.globalAlpha = this.strength * (0.16 + 0.18 * zf);
+    g.globalAlpha = Math.min(1, this.strength * (0.16 + 0.18 * zf) * SHALLOW_GAIN);
     const smooth = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = true;
     g.drawImage(sc, 0, 0, sw, sh, bx0, by0, sw / q, sh / q);

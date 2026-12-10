@@ -216,6 +216,10 @@ export interface LogisticsState {
   portTargets: Record<string, { construction?: number; logistic?: number }>;
   /** building uid -> the hub (uid, or "net:<root>" for a Roboport network) that serves it (Logistics servedBy) */
   served: Record<string, string>;
+  /** hub key -> the buildings it serves, in scan order (Logistics hubServed) */
+  hubServed: Record<string, string[]>;
+  /** nextUid at the last ghost sweep (Logistics sweptUid; -1 = not yet) */
+  swept: number;
   /** sim seconds of the last network scan */
   lastScan: number;
   /** item moves in the current minute, and the last full minute's count */
@@ -426,11 +430,13 @@ export type SimEvent =
    * a logistics drone (or a Roboport network's logistic robot, style "logistic") carried `item` from -> to (cell
    * coordinates, footprint centres): the game draws a drone flying the hop (Logistics droneFx, <= 12 a second a world)
    */
-  | { type: 'drone'; from: [number, number]; to: [number, number]; item: string; style?: 'logistic' }
+  | { type: 'drone'; world: string; from: [number, number]; to: [number, number]; item: string; style?: 'logistic' }
   /** ghosts were added or removed (render / UI refresh) */
   | { type: 'ghosts' }
   /** a construction robot built a ghost / took down a building or a node */
   | { type: 'botbuild'; id: string; uid: string }
   | { type: 'deconstruct'; id: string }
   /** an item was sold at a Market */
-  | { type: 'sell'; item: string; n: number; sols: number };
+  | { type: 'sell'; item: string; n: number; sols: number }
+  /** a Clinic healed the player standing near it (health itself is not simulated in this edition) */
+  | { type: 'heal'; uid: string; n: number };

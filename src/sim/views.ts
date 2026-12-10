@@ -1,6 +1,9 @@
 // Read-only views for UIs and renderers. They return fresh plain objects (safe to keep, never mutate the world).
 // Renderers interpolate between two consecutive ticks: belt items and held items carry a stable `tok`, so the same
 // item can be matched in both snapshots; `x/z` are continuous cell coordinates (cell (cx, cz) spans [cx, cx+1)).
+import { hubDrones, hubRange, isDroneHub, servedBy } from './drones';
+import { crateInfo } from './ghosts';
+import { isPort, portInfo } from './robots';
 import type { Counts } from '../data/types';
 import { canPlace, centerOf, getBuilding, upgradeCost } from './buildings';
 import { nodeAtCell } from './crafting';
@@ -63,7 +66,8 @@ export function machineInfo(w: World, uid: string) {
   const b = getBuilding(w, uid);
   if (!b) return undefined;
   const d = def(w, b);
-  const need = (d.power ?? 0) > 0 ? d.power ?? 0 : 0;
+  // power: the building's own draw plus a Roboport's busy charging pads (Factory powerOf)
+  const need = (d.power ?? 0) > 0 ? (d.power ?? 0) + (b.extra ?? 0) : 0;
   let arm: { from?: string; to?: string; holding?: string } | undefined;
   if (d.kind === 'inserter') {
     const [dx, dz] = dir(b.rot);
@@ -85,6 +89,12 @@ export function machineInfo(w: World, uid: string) {
     limit: b.limit ? { n: b.limit.n, item: governedItem(w, b) } : undefined,
     deposit: b.deposit,
     arm,
+    // logistics (Factory.info): the crate's network, the hub serving it, the Roboport's docks, the Drone Hub's reach
+    crate: d.bot ? crateInfo(w, uid) : undefined,
+    served: servedBy(w, uid),
+    port: isPort(w, b) ? portInfo(w, uid) : undefined,
+    hub: isDroneHub(d) ? { drones: hubDrones(w, b), range: hubRange(w, b), serving: w.state.logistics?.hubServed[uid]?.length ?? 0 } : undefined,
+    decon: w.state.logistics?.decon[uid] === true,
   };
 }
 

@@ -34,6 +34,22 @@ export {
   machineInfo, modsView, nodesView, powerView, previewPlace, renderSnapshot, statsView, storeView, storyView, techMissing,
   techView, type ArmView, type BeltItemView, type BuildingView, type CellView, type TechView,
 } from './views';
+export {
+  bpList, bpOn, crateInfo, getBp, ghostAt, ghostIdAt, ghostPos, MAX_GHOSTS, NEAR_RANGE, type BpListEntry, type CopyResult,
+  type ImportResult, type Lib, type NearResult, type PlaceResult,
+} from './ghosts';
+export { hubDrones, hubRange, isDroneHub, servedBy } from './drones';
+export {
+  isPort, netsView, portInfo, robotsView, targetOf, MAX_CHARGE, MIN_CHARGE, type BotKind, type NetSummary, type PortInfo,
+  type RobotView,
+} from './robots';
+export {
+  deconView, ghostsView, isNight, lightsView, logisticsView, nightLevel, portsView, rangeOf, rangesView,
+  type GhostView, type LogisticsView, type RangeView,
+} from './logiview';
+export { nearKind, sell, sellPrice } from './specials';
+export { beginUndoGroup, endUndoGroup, undo, undoCount } from './undo';
+export * as Blueprint from './blueprint';
 export { generateMap, mapFromAscii, DEFAULT_LEGEND, type MapSpec, type LegendEntry, type GenerateOptions } from './map';
 export { charLevel, footprint, techTier, type GameDb } from './db';
 export { DEFAULT_SETTINGS, DIRS, isWater, type CreateWorldOptions, type World, type StatsView } from './world';

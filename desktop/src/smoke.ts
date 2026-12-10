@@ -68,6 +68,11 @@ export function runSmoke(ctx: SmokeContext): void {
   });
 
   const wc = win.webContents;
+  wc.setFrameRate(30); // offscreen rendering (see main.ts): enough to see the game loop run, light on the CPU
+  let paints = 0;
+  wc.on('paint', () => {
+    paints++;
+  });
   wc.on('console-message', (...args: unknown[]) => {
     // Electron 35+: (event{level,message,sourceId}); older: (event, level, message, line, sourceId)
     const e = args[0] as { level?: string | number; message?: string; sourceId?: string };
@@ -93,6 +98,7 @@ export function runSmoke(ctx: SmokeContext): void {
       userData: cfg.userData,
       zenith: ctx.zenith,
       windowShown: shown,
+      rendering: 'offscreen (window never shown)',
       durationMs: Date.now() - started,
       steps,
       cspViolations: csp,
@@ -167,7 +173,9 @@ export function runSmoke(ctx: SmokeContext): void {
     });
     await step('ready', async () => {
       await waitFor('window.rcReady === true && !!window.rc && !!window.rcUi', 90_000);
-      return js('({ fps: window.rc.stats()?.fps ?? null, tick: window.rc.world.state.tick })');
+      const raf = await js<number>('new Promise((res) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => res(n), 1000); })');
+      const page = await js<object>('({ visibility: document.visibilityState, hidden: document.hidden, fps: window.rc.stats()?.fps ?? null, tick: window.rc.world.state.tick })');
+      return { ...page, rafPerSecond: raf, painting: wc.isPainting(), frameRate: wc.getFrameRate(), paints };
     });
     await step('title-screen', async () => {
       const r = await js<{ visible: boolean; dom: boolean; text: string }>(`(() => {
@@ -206,6 +214,22 @@ export function runSmoke(ctx: SmokeContext): void {
       window.rc.paused = false;
       return { tick: window.rc.world.state.tick, titleVisible: window.rcUi.title.visible, paused: window.rc.paused };
     })()`));
+    // a new game opens with its story intro, which pauses the world: skip it the way Esc does (StoryDirector.skip)
+    await step('skip-intro', () => js(`new Promise((resolve) => {
+      const story = window.rcUi.story;
+      let skipped = 0, calm = 0;
+      const end = performance.now() + 20000;
+      const poll = () => {
+        if (story.active()) { story.skip(); skipped++; calm = 0; } else calm++;
+        if ((calm >= 6 && !window.rc.paused) || performance.now() > end) return resolve({ skipped, paused: window.rc.paused, storyActive: story.active() });
+        setTimeout(poll, 200);
+      };
+      poll();
+    })`).then((r) => {
+      const v = r as { paused: boolean; storyActive: boolean };
+      expect(!v.paused && !v.storyActive, 'world still paused after skipping the intro');
+      return r;
+    }));
     await step('sim-stepping', async () => {
       const a = await js<{ tick: number; frames: number; ticks: number }>('({ tick: window.rc.world.state.tick, ...window.__rcSmoke })');
       await sleep(4000);

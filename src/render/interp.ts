@@ -1,8 +1,10 @@
 // Render interpolation between two sim snapshots (the sim ticks at 5 Hz, the screen at display rate). Items carry a
 // stable token, so the same item is matched between ticks whether it rides a belt or an inserter hand:
-//   belt -> belt: straight lerp; belt -> hand: it waits on the belt until the arm arrives; hand -> belt: lerp from the
-//   hand to the drop point; hand -> machine: fades at the hand; belt -> machine (end of line): slides on and fades;
-//   new items (machine outputs, unloaders): fade in.
+//   belt -> belt: straight lerp; belt -> hand: it waits on the belt while the open hand comes down to it, then rises
+//   from that spot into the swing; hand -> belt: lerp from the hand to the drop point; hand -> machine: fades at the
+//   hand; belt -> machine (end of line): slides on and fades; new items (machine outputs, unloaders): fade in.
+// The held item's position (heldItemPos) is the one model both this file and the arm rig (armrig.ts) use, so the
+// item never jumps between the belt, the hand and the drop.
 import type { ArmView, BeltItemView, BuildingView } from '../sim/index';
 import { BELT_ITEM_H, DIR, HAND_H } from './projection';
 
@@ -32,6 +34,16 @@ export interface ArmDraw {
   /** item in the hand at this frame (with its opacity) */
   item?: string;
   itemA: number;
+  /** the spot the held item was picked from (a belt), pulling the hand there near the pick-up end; see heldItemPos */
+  pick?: PickPoint;
+}
+
+/** Where a held item was picked up (cells; h = height) and how strongly the hand is pulled there (0..1). */
+export interface PickPoint {
+  x: number;
+  z: number;
+  h: number;
+  w: number;
 }
 
 interface Pos {
@@ -61,6 +73,35 @@ export function handPos(cx: number, cz: number, rot: number, reach: number, angl
   return [cx + 0.5 + vx * L, cz + 0.5 + vz * L];
 }
 
+/** cells of height the held item rises mid-swing above HAND_H */
+export const HAND_ARC = 0.1;
+/** radians of swing over which a picked item eases from its pick-up spot onto the swing path */
+const PICK_EASE = 1.0;
+
+const smooth01 = (u: number) => {
+  const v = Math.max(0, Math.min(1, u));
+  return v * v * (3 - 2 * v);
+};
+
+/** Height (cells) of a held item along the swing: HAND_H at both ends, a little higher mid-swing. */
+export function handHeight(angle: number): number {
+  return HAND_H + HAND_ARC * Math.sin(Math.max(0, Math.min(Math.PI, angle)));
+}
+
+/**
+ * The held item's position for an arm at `angle` (cells: ground x, z and height h): the swing path, pulled towards
+ * the spot the item was picked from near the pick-up end (`pick`, weight `pick.w`), so an item lifted off a belt
+ * starts exactly where the belt left it. The arm rig puts the hand here; Interp uses it for items leaving the hand.
+ */
+export function heldItemPos(cx: number, cz: number, rot: number, reach: number, angle: number, pick?: PickPoint): [number, number, number] {
+  const [hx, hz] = handPos(cx, cz, rot, reach, angle);
+  const h = handHeight(angle);
+  if (!pick || !(pick.w > 0)) return [hx, hz, h];
+  const f = Math.min(1, pick.w) * (1 - smooth01(angle / PICK_EASE));
+  if (f <= 0) return [hx, hz, h];
+  return [hx + (pick.x - hx) * f, hz + (pick.z - hz) * f, h + (pick.h - h) * f];
+}
+
 export class Interp {
   prev: Snap | undefined;
   cur: Snap | undefined;
@@ -68,6 +109,8 @@ export class Interp {
   private curTok = new Set<number>();
   private prevArms = new Map<string, ArmView>();
   private beltDir = new Map<string, [number, number]>();
+  /** per arm: the spot its held item was picked from (a belt) and the item's token, while it holds that item */
+  private picks = new Map<string, { tok: number; x: number; z: number; h: number }>();
   /** building views of the current snapshot by uid */
   byUid = new Map<string, BuildingView>();
 
@@ -82,7 +125,10 @@ export class Interp {
     for (const b of s.belts) this.curTok.add(b.tok);
     for (const a of s.arms) if (a.tok !== undefined) this.curTok.add(a.tok);
     const p = this.prev;
-    if (!p) return;
+    if (!p) {
+      this.picks.clear();
+      return;
+    }
     for (const b of p.belts) {
       const d = this.beltDir.get(b.uid) ?? [0, 0];
       this.prevPos.set(b.tok, { x: b.x, z: b.z, h: BELT_ITEM_H, hand: false, dx: d[0], dz: d[1] });
@@ -90,10 +136,26 @@ export class Interp {
     for (const a of p.arms) {
       this.prevArms.set(a.uid, a);
       if (a.tok !== undefined && a.holding !== undefined) {
-        const [hx, hz] = handPos(a.cx, a.cz, a.rot, a.reach, armAngle(a));
-        this.prevPos.set(a.tok, { x: hx, z: hz, h: HAND_H, hand: true, dx: 0, dz: 0 });
+        // where the hand held it (the same path the rig draws), so a drop starts from the hand
+        const pk = this.picks.get(a.uid);
+        const pick = pk && pk.tok === a.tok ? { x: pk.x, z: pk.z, h: pk.h, w: 1 } : undefined;
+        const [hx, hz, hh] = heldItemPos(a.cx, a.cz, a.rot, a.reach, armAngle(a), pick);
+        this.prevPos.set(a.tok, { x: hx, z: hz, h: hh, hand: true, dx: 0, dz: 0 });
       }
     }
+    // pick-up spots: an arm that now holds an item that sat on a belt last tick keeps that spot while it holds it
+    const picks = new Map<string, { tok: number; x: number; z: number; h: number }>();
+    for (const a of s.arms) {
+      if (a.holding === undefined || a.tok === undefined) continue;
+      const old = this.picks.get(a.uid);
+      if (old && old.tok === a.tok) {
+        picks.set(a.uid, old);
+        continue;
+      }
+      const from = this.prevPos.get(a.tok);
+      if (from && !from.hand) picks.set(a.uid, { tok: a.tok, x: from.x, z: from.z, h: from.h });
+    }
+    this.picks = picks;
   }
 
   /** Replace the building list (after a command changed buildings between ticks). */
@@ -152,16 +214,21 @@ export class Interp {
       const a0 = pa && pa.rot === a.rot ? armAngle(pa) : a1;
       const angle = a0 + (a1 - a0) * t;
       const d: ArmDraw = { uid: a.uid, cx: a.cx, cz: a.cz, rot: a.rot, reach: a.reach, angle, status: a.status, itemA: 0 };
+      const pk = this.picks.get(a.uid);
       if (a.holding !== undefined) {
         const heldBefore = pa?.tok !== undefined && pa.tok === a.tok && pa.holding !== undefined;
         if (heldBefore) {
           d.item = a.holding;
           d.itemA = 1;
+          if (pk && pk.tok === a.tok) d.pick = { x: pk.x, z: pk.z, h: pk.h, w: 1 };
         } else {
-          // just picked up: the item waits where it was until the arm gets there
+          // just picked up: the item waits where it was while the open hand comes down to it (reaching it at the end
+          // of the tick, where the next tick starts it in the hand)
           const p = a.tok !== undefined ? this.prevPos.get(a.tok) : undefined;
-          if (p && !p.hand) pickups.push({ item: a.holding, x: p.x, z: p.z, h: p.h, a: 1 });
-          else if (t > 0.85) {
+          if (p && !p.hand) {
+            pickups.push({ item: a.holding, x: p.x, z: p.z, h: p.h, a: 1 });
+            if (pk && pk.tok === a.tok) d.pick = { x: pk.x, z: pk.z, h: pk.h, w: smooth01(t / 0.8) };
+          } else if (t > 0.85) {
             d.item = a.holding;
             d.itemA = (t - 0.85) / 0.15;
           }

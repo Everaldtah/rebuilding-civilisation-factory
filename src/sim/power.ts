@@ -133,7 +133,8 @@ export function stepPower(w: World): void {
       gen += out * pmod * levelMult(g) * (1 + workerBonus(w, g));
     }
     let use = 0;
-    for (const u of net.users) if (u.wants) use += def(w, u).power ?? 0;
+    // extra: a Roboport's busy charging pads (robots.ts stepCharge)
+    for (const u of net.users) if (u.wants) use += (def(w, u).power ?? 0) + (u.extra ?? 0);
     net.gen = gen;
     net.use = use;
     net.sat = use > 0 ? Math.min(1, gen / use) : gen > 0 ? 1 : 0;

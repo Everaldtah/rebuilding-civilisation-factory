@@ -38,6 +38,11 @@ source's Factory order, then the other services):
 5. belts, splitters and undergrounds from the end of each line backwards (`rt.beltOrder`)
 6. production stats (12 buckets x 5 s), the hand-craft queue, node regrowth, character XP (every 10 s)
 7. the story check (once a second; it also runs on every relevant event)
+8. logistics (`robots.ts stepRobots`, every tick like the source's 0.2 s robot loop): charging pads, then robot
+   jobs (flights land, leg actions run, robots dock). Once a second (`tick % SIM_HZ == 0`, `drones.ts
+   logisticsSecond`): the fx budget resets, Drone Hub coverage is rescanned when 5 s have passed or something changed,
+   the hubs move items, the Roboports reconcile their robots with the storehouse, construction and request jobs are
+   dispatched, ghosts covered by buildings are swept, and the moves / launches per minute windows roll
 
 ## Modules
 
@@ -64,6 +69,14 @@ source's Factory order, then the other services):
 | `db.ts` | `buildDb(data)`: indexed data (Maps by id, tech tiers / depths); `footprint(def, rot)` |
 | `types.ts` | `WorldState` and everything in it (the save format), `SimEvent`, `Result` |
 | `rng.ts` | seeded mulberry32 whose state lives in `WorldState.rng` |
+| `blueprint.ts` | Shared/Blueprint: the `DSBP1:` share-code codec (encode / decode / sanitize), rotate + mirror transform, size, bill of materials (`Blueprint.*` in the index) |
+| `ghosts.ts` | Logistics' blueprint side: libraries (Dawnhold, my logbook, clipboard), copy / cut / save / stamp, ghosts (by hand, by robots), the deconstruction planner, Bot Crates, construction and request dispatch |
+| `drones.ts` | Drone Hubs (Logistics hubs, `hub.rnet`), coverage rescan, the per-second step, the `drone` fx events |
+| `robots.ts` | Services/Roboports: networks, docks, pads and charging, robot jobs kept as data (`state.logistics.jobs`), targets |
+| `logstate.ts` | `state.logistics` defaults and stud / cell helpers |
+| `logiview.ts` | logistics views: `logisticsView`, `ghostsView`, `deconView`, `rangesView`, `portsView`, `lightsView`, `nightLevel` |
+| `specials.ts` | Market `sell` / `sellPrice`, the Radio Tower's remote store, the Clinic's heal hook, `nearKind` |
+| `undo.ts` | undo of the last build actions (a port addition, below) |
 
 ## API
 
@@ -306,16 +319,66 @@ Characters exist as data and state (`state.chars`: xp, assignment, recruited); t
     the UI emits typed audio hooks (`GameApi` `audio` event) where sound would go.
 15. **Actives**: only the ones that act on the factory are implemented (above); the rest refuse.
 
+## Logistics: Drone Hubs, Roboports, blueprints, ghosts (the source's Services/Logistics and Services/Roboports)
+
+- **Drone Hub** (flag `logistics`, arc 8): `drones = (def.drones or 8) + 4 x (lvl - 1) + mods.drones`, reach
+  `(def.range or 24) + 4 x (lvl - 1) + mods.droneRange` cells (Chebyshev, footprint centre to centre). A building is
+  served by the hub that reaches it first in sorted order, or by a Roboport network (`hub.rnet`, key `net:<root>`)
+  when that network's nearest port is nearer. Each second a hub has `floor(drones x 1.5 x (1 + droneSpeed) x sat +
+  carry)` moves, shared round its list (1-based round robin): outputs to the store (heavy items stay), machine inputs
+  up to `min(accepts, 2 x need - have)`, lab kits of the current research up to 4, the best-stocked fuel into fuelled
+  generators. At most 12 `drone` fx events a second a world.
+- **Roboports** (flag `construction`, arc 10): networks are Roboports on one world whose logistic squares touch
+  (union-find, root = lowest uid); robots dock in their roboport (`construction_bot` / `logistic_bot` items put in,
+  or pulled from the store up to the target at 5 a second), fly jobs whose legs are data (`ghost_crate`,
+  `ghost_store`, `decon`, `decon_node`, `fill`), charge on pads (4 + level - 1, 30 kW each while charging, added to
+  the port's power draw) and land back. Speeds 16 / 14 studs/s, battery range 1200 studs, minimum charge 0.2.
+  Construction robots build ghosts from the store or a covered Bot Crate and take marked buildings / nodes down into a
+  Bot Crate or the store; logistic robots keep Request Crates stocked and fill machines a network serves.
+- **Blueprints** (flag from the Blueprint Logbook, arc 2, or Construction Bots): copy / cut an area to the clipboard,
+  save it to the Dawnhold library (40 pages) or my logbook (60 pages, 300,000 characters), stamp with 4 turns and a
+  mirror, rename, books, duplicate, export / import `DSBP1:` share codes (the source's checksum and error texts),
+  at most 400 buildings a blueprint and 4000 ghosts. Ghosts keep recipes (if researched and the machine runs them),
+  filters and limits. A ghost is built by hand from the backpack (click it, or Shift+E for every ghost within 40
+  studs) or by construction robots; a building placed over a ghost fulfils it.
+- **Specials**: Market `sell(item, n)` pays `floor(value x n x (1 + mods.market))` Sols (Felix, Marlow, Tamar,
+  Capitalism and Cola add to `market`); the Expedition Camp (production.ts); the Radio Tower makes the store near
+  anywhere on its world once Telephone (`remote_store`) is researched; the Clinic heals every 2 s within 40 studs
+  (`heal` event); lamps draw power, and `lightsView` / `nightLevel` give the game what it needs to light them; the
+  Lightning Rod's recipes run during storms (production.ts). The Shipping Dock is the source's travel board (Sea /
+  Travel): sailing is out of scope, so it only reports a power status.
+
+Logistics deviations:
+
+1. **Undo** (`apply(w, { type: 'undo' })`, Ctrl+Z in the game) is a port addition: the last 50 build actions (place,
+   pick up, rotate, ghosts, stamps, cut, decon marks, hand-built ghosts) are reverted in reverse order; it refuses
+   ("Couldn't undo X: something changed there") when the world moved on.
+2. **Drones are presentation**: as in the source, the sim only emits `drone` events; the game flies them on sim time
+   (`src/game/logistics.ts`), and draws robots from their flights in the state (`robotsView`), so both are
+   deterministic. Robots and their jobs live in the save, so a load continues tick-identically mid-flight.
+3. **Construction is unreachable on Earth** in normal play: `construction_drones` is arc 10 and needs space techs;
+   the tests reach it with `debug.research`.
+4. **Desc-only bonuses** ("+20% trader" on the Market, "+10% belts" and similar) are not modifiers in the source
+   either; only `mods.market` counts. Terraforming, projects and the orrery are space content and stay out.
+5. **Text filtering, SharePolicy, permissions and rate limits** (blueprint names, share codes) are skipped: one
+   local player.
+6. **Market reach** is checked only with `enforceReach: true` (like every reach in this port); otherwise a Market
+   anywhere on the player's world will do.
+7. **Networks are rebuilt when something changes** (placement, removal, upgrade, range research) instead of on the
+   source's 1 s lag; the hub coverage rescan runs every 5 s (`>=`) or at once after a change.
+8. **No logistic-bot grant migration** (old Roblox saves only).
+9. **Night lighting is a hook**: the game's night grade and lamp light are off by default (ART_DIRECTION 11 only
+   grades night if a day-night cycle ships); `?night=1` or `api.logistics.nightLighting = true` turns them on.
+
 ## Not simulated in wave 1 (data kept, extension points marked in code)
 
-- **Drones, Drone Hubs, Roboports, construction / terraform bots** (`hub`, `tbay`): they draw power and show
-  `working` / `no_power`; no drones fly (`step.ts`, `Services/Logistics` in the source).
+- **Terraform bots** (`tbay`): they draw power and show `working` / `no_power`; terraforming is space content.
 - **Space**: other worlds, platforms, projects (`platform`, `project` kinds refuse placement with "Not available in
   this version"), rockets, voyages, the Dyson swarm (power receivers produce their nominal output), solar off Earth.
   `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
-- **Combat, survival and sailing**: hunger, HP, food, raids, bosses, turrets, mechs, the clinic and watchtower
-  (they only report a status).
-- **Economy**: Sols are earned from chapters and buy Shop characters; no market, Robux products or paid boosts.
+- **Combat, survival and sailing**: hunger, HP, food, raids, bosses, turrets, mechs and the watchtower (it only
+  reports a status). The Clinic emits a `heal` event (there is no HP to heal).
+- **Economy**: Sols are earned from chapters and the Market and buy Shop characters; no Robux products or paid boosts.
 - **Landmarks, regions, statues**: chapter objectives on them are external (deviation 4).
 - **Multiplayer permissions** (`Config.PERMS`): one player.
 
@@ -331,5 +394,10 @@ difficulty recheck), save / load (`save.test.ts`: round trip and identical conti
 (`scenario.test.ts`: empty generated map -> gather -> rope -> Research Bench -> Primitive Notes -> Stone Tools, story
 chapters 1.1 and 1.2, determinism), placement / terrain / crafting / manual objectives (`placement.test.ts`), the
 headless guard (`headless.test.ts`), people (`people.test.ts`: bonuses by facility and level, villagers, refusals,
-synergies, the Shop, away chapters, XP and levels, actives, cutscene events), the Guide (`guide.test.ts`, above) and
-the crowd's pathing (`crowd.test.ts`).
+synergies, the Shop, away chapters, XP and levels, actives, cutscene events), the Guide (`guide.test.ts`, above),
+the crowd's pathing (`crowd.test.ts`) and logistics (`logistics.test.ts`: the share-code codec and transform, the
+Blueprint Logbook flow (copy, paste, rotate, hand-build, sweep, cut + undo, libraries), Drone Hub moves, reach,
+power and labs, Roboports docking, building ghosts from the store, deconstruction into a Bot Crate, Request Crates,
+charging power, a save mid-flight continuing tick-identically, the Market, the Radio Tower, the Clinic, undo, and
+cancelling a merged craft entry). `GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
+past 2.1 and prints where it stops.

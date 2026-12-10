@@ -2,10 +2,12 @@
 // placement order, then belts from the end of each line backwards, stats; then the player's crafting queue, node
 // regrowth, worker XP and the story.
 import { stepCrafting, stepNodes } from './crafting';
+import { logisticsSecond } from './drones';
 import { rebuildTopo, stepBelt, stepInserter, stepUnloader } from './logistics';
 import { stepPower } from './power';
 import { stepExtractor, stepLab, stepMachine, stepSpecial } from './production';
 import { stepPeople } from './people';
+import { stepRobots } from './robots';
 import { randInt } from './rng';
 import { stepStats } from './stats';
 import { storyCheck } from './story';
@@ -49,13 +51,17 @@ function tick(w: World): void {
     else if (k === 'inserter') stepInserter(w, b);
     else if (k === 'special' || k === 'lamp') stepSpecial(w, b);
     else if (k === 'hub' || k === 'tbay') {
-      // Drone Hubs / Roboports / Terraform Bays draw power; their drones and bots are a later wave (Services/Logistics)
+      // Drone Hubs and Roboports draw power (their drones and robots: drones.ts / robots.ts); Terraform Bays too
+      // (terraform robots are a later wave)
       b.wants = true;
       setStatus(b, b.sat > 0 ? 'working' : 'no_power');
     }
   }
   for (const b of w.rt.beltOrder) stepBelt(w, b);
   stepStats(w);
+  // the source's robot loop (0.2 s = one tick): batteries and flights; then its once-a-second logistics loop
+  stepRobots(w);
+  if (w.state.tick % w.db.hz === 0) logisticsSecond(w);
   stepCrafting(w);
   stepNodes(w);
   stepPeople(w);

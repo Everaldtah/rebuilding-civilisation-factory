@@ -2,6 +2,7 @@
 import type { Counts } from '../data/types';
 import { distToStorehouse } from './buildings';
 import { mods } from './mods';
+import { radioReach } from './specials';
 import type { World } from './world';
 
 export function store(w: World, world: string): Counts {
@@ -31,9 +32,13 @@ export function storeTake(w: World, world: string, item: string, n: number): boo
   return true;
 }
 
-/** Kingdom.nearStore: in wave 1 the whole map is one region, so the store is in reach (settings.storeAlwaysNear). */
+/**
+ * Kingdom.nearStore: in wave 1 the whole map is one region, so the store is in reach (settings.storeAlwaysNear). A
+ * Radio Tower with Telephone's remote_store reaches it from anywhere on its world.
+ */
 export function nearStore(w: World): boolean {
   if (w.state.settings.storeAlwaysNear) return true;
+  if (radioReach(w)) return true;
   const range = w.db.data.config.STORE_RANGE / w.db.data.config.CELL;
   return distToStorehouse(w, w.state.player.world, w.state.player.x, w.state.player.z) <= range;
 }

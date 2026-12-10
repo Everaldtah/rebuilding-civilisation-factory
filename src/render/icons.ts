@@ -1,6 +1,9 @@
-// Item icons. iconFor(id, size) prefers public/sprites/items/<id>.png when sprites.json lists it, and otherwise returns
-// a deterministic placeholder: a slate tile with the item's colour (items.json) in a shape that follows its category,
-// plus its initials. World items (on belts, in inserter hands) sit on a dark disc (ART_DIRECTION 8.3).
+// Item icons. iconFor(id, size) prefers the pre-rendered icon when sprites.json lists it (a cell of the item atlas
+// `_itemAtlas`, else public/sprites/items/<id>.png), and otherwise returns a deterministic placeholder: a slate tile
+// with the item's colour (items.json) in a shape that follows its category, plus its initials. At 32 px and below the
+// pipeline's hand-tuned mips (`mips` "32" / "16": firmer contour, boosted colour) are used instead of scaling the 64 px
+// icon down; they load on first use and replace the scaled stand-in when they arrive. World items (on belts, in
+// inserter hands) sit on a dark disc (ART_DIRECTION 8.3).
 import type { ItemDef } from '../data/types';
 import { FONT, shade, SLATE, WORLD } from '../ui/tokens';
 import { hashStr, rng } from './noise';
@@ -222,9 +225,26 @@ export class Icons {
       // a real icon may have arrived: drop placeholders so the next request picks it up
       for (const [k, v] of this.base) {
         const id = k.split('|')[0]!;
-        if (!v.real && store.itemIcon(id)) this.forget(id);
+        if (!v.real && store.itemIconImage(id)) this.forget(id);
       }
     });
+  }
+
+  /** The hand-tuned mip for an icon drawn at `size` px (32 or 16), when shipped and loaded; else starts loading it. */
+  private mipFor(id: string, size: number): HTMLImageElement | undefined {
+    if (size > 32) return undefined;
+    const m = size <= 16 ? 16 : 32;
+    // when it arrives, the stand-ins scaled from the 64 px icon make way
+    return this.store.itemMip(id, m, () => this.forgetSmall(id));
+  }
+
+  /** Drops the cached small sizes of one icon (a mip arrived). */
+  private forgetSmall(id: string): void {
+    for (const [k, c] of [...this.sized]) {
+      if (k.startsWith(`${id}|`) && c.width <= 32) this.sized.delete(k);
+    }
+    for (const k of [...this.urls.keys()]) if (k.startsWith(`${id}|`) && Number(k.split('|')[1]) <= 32) this.urls.delete(k);
+    for (const k of [...this.world.keys()]) if (k.startsWith(`${id}|`)) this.world.delete(k);
   }
 
   private forget(id: string): void {
@@ -239,10 +259,10 @@ export class Icons {
     const bk = bare ? `${id}|bare` : id;
     let b = this.base.get(bk);
     if (!b) {
-      const real = this.store.itemIcon(id);
+      const real = this.store.itemIconImage(id);
       if (real) {
-        const c = makeCanvas(real.e.frameW, real.e.frameH);
-        ctx2d(c).drawImage(real.sheet.src, 0, 0, real.e.frameW, real.e.frameH, 0, 0, real.e.frameW, real.e.frameH);
+        const c = makeCanvas(real.w, real.h);
+        ctx2d(c).drawImage(real.img, real.x, real.y, real.w, real.h, 0, 0, real.w, real.h);
         b = { c, real: true };
       } else {
         b = { c: placeholder(this.items.get(id), id, bare), real: false };
@@ -258,7 +278,16 @@ export class Icons {
     let c = this.sized.get(key);
     if (!c) {
       const src = this.source(id);
-      c = size === src.width ? src : downscale(src, src.width, src.height, size);
+      const real = this.base.get(id)?.real === true;
+      const mip = real ? this.mipFor(id, size) : undefined;
+      if (mip) {
+        // the pipeline's small icon: as is at its own size, scaled down from it below that
+        const mw = mip.naturalWidth;
+        if (size === mw) {
+          c = makeCanvas(mw, mip.naturalHeight);
+          ctx2d(c).drawImage(mip, 0, 0);
+        } else c = downscale(mip, mw, mip.naturalHeight, size);
+      } else c = size === src.width ? src : downscale(src, src.width, src.height, size);
       this.sized.set(key, c);
     }
     return c;
@@ -293,7 +322,9 @@ export class Icons {
       g.stroke();
       const isz = Math.max(3, Math.round(p * 0.86));
       const src = this.source(id, true);
-      const icon = isz >= src.width ? src : downscale(src, src.width, src.height, isz);
+      // real icons go through iconFor (the hand-tuned mips at small sizes); placeholders use their bare shape
+      const icon = this.base.get(`${id}|bare`)?.real === true ? this.iconFor(id, Math.min(isz, src.width))
+        : isz >= src.width ? src : downscale(src, src.width, src.height, isz);
       g.drawImage(icon, 1 + (p - isz) / 2, 1 + (p - isz) / 2, isz, isz);
       this.world.set(key, c);
     }

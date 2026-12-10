@@ -3,6 +3,7 @@
 // into "shadow multiplier" images (see toShadowMultiplier) and serves procedural fallbacks for ids without a sprite.
 // sprites.json is re-read periodically, so sprites the art pipeline adds while the game runs appear by themselves.
 import { hexRgb, WORLD } from '../ui/tokens';
+import { overlayCell, overlayFrame } from './anim';
 import { P } from './projection';
 
 /** One sprites.json entry. Only the contract fields are required; the rest are pipeline extensions. */
@@ -37,16 +38,27 @@ export interface SpriteEntry {
   angle0?: string;
   clockwise?: boolean;
   reach?: number;
-  /** named points in frame px: power poles `wire`, `wireL`, `wireR`, inserter base `pivot` (the arm shoulder) */
+  /**
+   * named points in frame px: power poles `wire`, `wireL`, `wireR`, inserter base `pivot` (the arm shoulder), lamps
+   * `light`, habitats `respawn`, the warp cradle's `bow` / `stern` (read them with pointAt / pointCells)
+   */
   points?: Record<string, [number, number]>;
   /** sheet px per cell when not 64 (inserter arm parts: 128) */
   ppc?: number;
-  /** the 32 px per cell copy (art/pipeline lo_set.py): same grid, half size */
-  lo?: { file: string; shadow?: string; frameW: number; frameH: number; anchorX: number; anchorY: number; ppc: number };
+  /** the 32 px per cell copy (art/pipeline lo_set.py): same grid, half size; `overlay` keeps the full set's frames */
+  lo?: {
+    file: string; shadow?: string; frameW: number; frameH: number; anchorX: number; anchorY: number; ppc: number;
+    overlay?: { file: string; x: number; y: number; frameW: number; frameH: number };
+  };
   /** inserter arm parts (rows upper, fore, hand_open, hand_closed): each points north from `pivot` to `end` */
   parts?: Record<string, { row: number; pivot: [number, number]; end: [number, number] }>;
   /** large buildings: a static body plus this animated part, drawn at (x, y) inside the body frame */
   overlay?: OverlayEntry;
+  /** item icons: the item id and hand-tuned smaller copies by size ("32", "16") */
+  item?: string;
+  mips?: Record<string, string>;
+  /** a sheen mask (e.g. `deposit_crude_oil_sheen`): the sheet id it lies over, same rows and footprint anchor */
+  sheenFor?: string;
   [k: string]: unknown;
 }
 
@@ -64,14 +76,43 @@ export interface OverlayEntry {
   work?: [number, number];
 }
 
+/** sprites.json `_itemAtlas`: every item icon (64 px) in one sheet, `cols` cells per row, item id -> cell index. */
+export interface ItemAtlas {
+  file: string;
+  size: number;
+  cols: number;
+  index: Record<string, number>;
+}
+
 /** sprites.json `_terrain` block (art/pipeline terrain_tiles.py): 512 px materials sampled by world position. */
 export interface TerrainBlock {
   cell: number;
   tiles: Record<string, { file: string; size: number; base?: string; map?: string; water?: boolean; priority?: number }>;
-  transitions?: { file: string; lip?: string; size: number; pieces: number; variations: number; lipFor?: string[] };
+  /**
+   * dual-grid transition atlas (16 pieces x `variations` rows, index TL*1 + TR*2 + BR*4 + BL*8): `lip` = dark edge for
+   * `lipFor` materials, `foam` = a broken foam band on the water side of each water / land piece (same index)
+   */
+  transitions?: {
+    file: string; lip?: string; foam?: string; size: number; pieces: number; variations: number; lipFor?: string[];
+    foamFor?: string[]; priority?: string[];
+  };
   waterNormal?: string;
-  /** animated ripple normals: `frames` tiles of `size` px in a `cols`-wide grid, looping at `fps` (64 tex px per cell) */
-  waterAnim?: { file: string; height?: string; size: number; frames: number; cols: number; fps: number };
+  /**
+   * animated ripple normals: `frames` tiles of `size` px in a `cols`-wide grid, looping at `fps`, tiling in space;
+   * sampled by world position at 64 texture px per cell; `height` = 0-1 crest heights in the same layout
+   */
+  waterAnim?: { file: string; height?: string; size: number; frames: number; cols: number; fps: number; tiles?: boolean; loops?: boolean };
+}
+
+/** The loaded `_terrain.transitions` images: masks, plus the optional lip and shoreline foam pieces (same layout). */
+export interface TransitionImages {
+  img: HTMLImageElement;
+  lip?: HTMLImageElement;
+  foam?: HTMLImageElement;
+  size: number;
+  rows: number;
+  lipFor: string[];
+  foamFor: string[];
 }
 
 interface Mip {
@@ -80,6 +121,11 @@ interface Mip {
   k: number;
   stepX: number;
   stepY: number;
+  /** px of a frame cell to draw (default: the frame size at this scale) */
+  cw?: number;
+  ch?: number;
+  /** sheets placed inside a parent frame (overlays): where the cell origin sits in the parent frame, in this mip's px */
+  pos?: [number, number];
 }
 
 /** Zoom levels (px per cell) with cached copies; above the last one the original sheet is used. */
@@ -95,6 +141,8 @@ let mipBudget = 8;
 export function resetMipBudget(n = 8): void {
   mipBudget = n;
 }
+
+const frac = (v: number) => v - Math.floor(v);
 
 function canvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -114,10 +162,17 @@ export { canvas as makeCanvas };
 /** A frame grid (cols x rows) over one image, with lazily built scaled copies. */
 export class Sheet {
   private mips = new Map<number, Mip>();
+  /** levels registered from shipped files (`lo`), kept apart from built ones (tinted copies redo them) */
+  private authored = new Map<number, Mip>();
   readonly orig: Mip;
   /** sheet px per cell (64 unless sprites.json says otherwise) */
   ppc = P;
 
+  /**
+   * `at`: for a sheet drawn inside another sheet's frame (a building overlay), its offset there in sheet px. Built
+   * levels then keep the parent's pixel grid (each frame placed at the sub-pixel phase of `at`), so the part lines up
+   * with the body at every zoom; draw it with drawInside.
+   */
   constructor(
     readonly src: CanvasImageSource,
     readonly w: number,
@@ -126,14 +181,54 @@ export class Sheet {
     readonly fh: number,
     readonly cols: number,
     readonly rows: number,
+    readonly at?: [number, number],
   ) {
-    this.orig = { img: src, k: 1, stepX: fw, stepY: fh };
+    this.orig = { img: src, k: 1, stepX: fw, stepY: fh, pos: at ? [at[0], at[1]] : undefined };
   }
 
-  /** Registers a pre-scaled copy (the pipeline's `lo` set) as the level for k x the original size. */
-  setLevel(img: CanvasImageSource, k: number, stepX: number, stepY: number): void {
+  /**
+   * Registers a pre-scaled copy (the pipeline's `lo` set) as the level for k x the original size. `pos` = where its
+   * frames sit inside the parent frame at that size (overlays: the `lo.overlay` x, y).
+   */
+  setLevel(img: CanvasImageSource, k: number, stepX: number, stepY: number, pos?: [number, number]): void {
     const L = Math.round(k * P);
-    if ((MIP_LEVELS as readonly number[]).includes(L)) this.mips.set(L, { img, k, stepX, stepY });
+    if (!(MIP_LEVELS as readonly number[]).includes(L)) return;
+    const m: Mip = { img, k, stepX, stepY };
+    if (this.at) {
+      // a shipped part keeps its own whole-pixel frame and position at that size
+      m.cw = stepX;
+      m.ch = stepY;
+      m.pos = pos ?? [this.at[0] * k, this.at[1] * k];
+    }
+    this.mips.set(L, m);
+    this.authored.set(L, m);
+  }
+
+  /**
+   * A copy of this sheet with every pixel's colour replaced by `color` (alpha kept), shipped levels included: for
+   * masks (sheens) drawn as a tint.
+   */
+  tinted(color: string): Sheet {
+    const tint = (img: CanvasImageSource, w: number, h: number): HTMLCanvasElement => {
+      const c = canvas(w, h);
+      const g = ctx2d(c);
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = color;
+      g.fillRect(0, 0, c.width, c.height);
+      return c;
+    };
+    const t = new Sheet(tint(this.src, this.w, this.h), this.w, this.h, this.fw, this.fh, this.cols, this.rows, this.at);
+    t.ppc = this.ppc;
+    for (const [L, m] of this.authored) {
+      const iw = (m.img as HTMLImageElement).naturalWidth || (m.img as HTMLCanvasElement).width;
+      const ih = (m.img as HTMLImageElement).naturalHeight || (m.img as HTMLCanvasElement).height;
+      const c = tint(m.img, iw, ih);
+      const copy: Mip = { ...m, img: c };
+      t.mips.set(L, copy);
+      t.authored.set(L, copy);
+    }
+    return t;
   }
 
   /** The image to draw at zoom s (px per cell, in 64 px sheet terms); builds the cached level if the budget allows. */
@@ -172,18 +267,43 @@ export class Sheet {
     }
     const sx = cw / this.w;
     const sy = ch / this.h;
-    const stepX = Math.ceil(this.fw * k) + 1;
-    const stepY = Math.ceil(this.fh * k) + 1;
+    // a sheet inside a parent frame starts at the sub-pixel phase of its offset (the parent's grid), see `at`
+    const phX = this.at ? frac(this.at[0] * k) : 0;
+    const phY = this.at ? frac(this.at[1] * k) : 0;
+    const cwk = Math.ceil(this.fw * k + phX);
+    const chk = Math.ceil(this.fh * k + phY);
+    const stepX = cwk + 1;
+    const stepY = chk + 1;
     const out = canvas(stepX * this.cols, stepY * this.rows);
     const g = ctx2d(out);
     g.imageSmoothingQuality = 'high';
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
-        g.drawImage(cur, c * this.fw * sx, r * this.fh * sy, this.fw * sx, this.fh * sy, c * stepX, r * stepY,
+        g.drawImage(cur, c * this.fw * sx, r * this.fh * sy, this.fw * sx, this.fh * sy, c * stepX + phX, r * stepY + phY,
           this.fw * k, this.fh * k);
       }
     }
-    return { img: out, k, stepX, stepY };
+    const m: Mip = { img: out, k, stepX, stepY };
+    if (this.at) {
+      m.cw = cwk;
+      m.ch = chk;
+      m.pos = [Math.floor(this.at[0] * k), Math.floor(this.at[1] * k)];
+    }
+    return m;
+  }
+
+  /**
+   * Draws frame (col, row) of a sheet that lives inside a parent frame (built with `at`): (bx, by) = the device px
+   * where the parent frame's top-left was drawn (the rounded origin Sheet.draw used), s = zoom in px per cell. At a
+   * cached level the part lands on whole device pixels, on the parent's pixel grid.
+   */
+  drawInside(g: CanvasRenderingContext2D, col: number, row: number, bx: number, by: number, s: number): void {
+    const m = this.pick((s * P) / this.ppc);
+    const r = s / this.ppc / m.k;
+    const pos = m.pos ?? [0, 0];
+    const cw = m.cw ?? this.fw * m.k;
+    const ch = m.ch ?? this.fh * m.k;
+    g.drawImage(m.img, col * m.stepX, row * m.stepY, cw, ch, bx + pos[0] * r, by + pos[1] * r, cw * r, ch * r);
   }
 
   /**
@@ -197,14 +317,18 @@ export class Sheet {
       Math.round(ax - anchorX * scale), Math.round(ay - anchorY * scale), this.fw * scale, this.fh * scale);
   }
 
-  /** Draws frame (col, row) rotated by `theta` (clockwise) about its frame point (pivX, pivY) placed at (px, py). */
+  /**
+   * Draws frame (col, row) rotated by `theta` (clockwise) about its frame point (pivX, pivY) placed at (px, py);
+   * `stretch` scales it along its own vertical axis about the pivot (arm parts reaching further on screen).
+   */
   drawRot(g: CanvasRenderingContext2D, col: number, row: number, px: number, py: number, pivX: number, pivY: number, s: number,
-    theta: number): void {
+    theta: number, stretch = 1): void {
     const m = this.pick((s * P) / this.ppc);
     const scale = s / this.ppc;
     g.save();
     g.translate(px, py);
     if (theta) g.rotate(theta);
+    if (stretch !== 1) g.scale(1, stretch);
     g.drawImage(m.img, col * m.stepX, row * m.stepY, this.fw * m.k, this.fh * m.k, -pivX * scale, -pivY * scale,
       this.fw * scale, this.fh * scale);
     g.restore();
@@ -266,11 +390,53 @@ export function frameCell(sp: Sprite, f: number, r: number): [number, number] {
   return [f % cols, r * perRow + Math.floor(f / cols)];
 }
 
+/**
+ * Draws the animated part of a large building (sprites.json `overlay`) over its static body, which must already be
+ * drawn with Sheet.draw at anchor (ax, ay) and zoom s. The part plays its own frames / fps / cols and idle / work
+ * ranges (anim.ts overlayFrame); frame 0 is the body's own frame, so an idle building costs nothing. At the 32 px
+ * zoom the pipeline's `lo.overlay` copy is used. Returns the overlay frame drawn (0 = none).
+ */
+export function drawOverlay(g: CanvasRenderingContext2D, sp: Sprite, working: boolean, t: number, row: number, ax: number,
+  ay: number, s: number): number {
+  const ov = sp.e.overlay;
+  if (!sp.overlay || !ov) return 0;
+  const f = overlayFrame(ov, working, t);
+  if (f === 0) return 0;
+  const [c, r] = overlayCell(ov, f, row);
+  // the body's rounded frame origin (as Sheet.draw places it)
+  const scale = s / sp.sheet.ppc;
+  sp.overlay.drawInside(g, c, r, Math.round(ax - sp.e.anchorX * scale), Math.round(ay - sp.e.anchorY * scale), s);
+  return f;
+}
+
+/**
+ * A named point of a sprite (sprites.json `points`, frame px of the full-size sheet: `pivot`, `wire`, `light`,
+ * `respawn`, `bow`, `stern`...) on screen, for the sprite drawn with its anchor at (ax, ay) at zoom s.
+ */
+export function pointAt(e: SpriteEntry, name: string, ax: number, ay: number, s: number): [number, number] | undefined {
+  const p = e.points?.[name];
+  if (!p) return undefined;
+  const k = s / (e.ppc ?? P);
+  return [ax + (p[0] - e.anchorX) * k, ay + (p[1] - e.anchorY) * k];
+}
+
+/**
+ * The same point as an offset from the footprint centre in cells of screen distance (x east, y down the screen at
+ * the ground scale; a point above the ground reads further north). For game logic: spawn spots, ship ends, lights.
+ */
+export function pointCells(e: SpriteEntry, name: string): [number, number] | undefined {
+  const p = e.points?.[name];
+  if (!p) return undefined;
+  const ppc = e.ppc ?? P;
+  return [(p[0] - e.anchorX) / ppc, (p[1] - e.anchorY) / ppc];
+}
+
 function makeSprite(id: string, e: SpriteEntry, body: CanvasImageSource, bw: number, bh: number,
   shadow: HTMLCanvasElement | undefined, procedural: boolean): Sprite {
   const rows = e.rows?.length ?? 1;
   const cols = e.cols && e.cols < e.frames ? e.cols : e.frames;
-  const sheetRows = rows * Math.ceil(e.frames / cols);
+  // rows from the entry; a sheet taller than that (rows not listed) keeps every row it has
+  const sheetRows = Math.max(rows * Math.ceil(e.frames / cols), e.frameH > 0 ? Math.floor((bh + 0.5) / e.frameH) : 1);
   const sheet = new Sheet(body, bw, bh, e.frameW, e.frameH, cols, sheetRows);
   if (e.ppc) sheet.ppc = e.ppc;
   const sp: Sprite = { id, e, sheet, rowOf: new Map((e.rows ?? []).map((n, i) => [n, i])), procedural };
@@ -358,12 +524,17 @@ export class SpriteStore {
       return; // the pipeline may be mid-write: next poll
     }
     this.entries = json;
+    const atlas = json['_itemAtlas'] as unknown as ItemAtlas | undefined;
+    const useAtlas = !!atlas?.file && !!atlas.index && !this.atlasFailed;
+    if (useAtlas) void this.loadItemAtlas(atlas!);
     for (const [id, e] of Object.entries(json)) {
       if (id.startsWith('_')) {
         if (id === '_terrain') void this.loadTerrain(e as unknown as TerrainBlock);
         continue;
       }
       if (!e || typeof e.file !== 'string') continue;
+      // item icons come out of the atlas (one image instead of hundreds); each loads by itself only without it
+      if (useAtlas && id.startsWith('item_') && atlas!.index[e.item ?? id.slice(5)] !== undefined) continue;
       const sig = JSON.stringify(e);
       if (this.loadedSig.get(id) === sig || this.pending.has(id)) continue;
       this.failed.delete(id);
@@ -400,8 +571,19 @@ export class SpriteStore {
           const oi = await loadImage(`${this.base}sprites/${ov.file}?v=${v}`);
           const ocols = Math.max(1, Math.round(oi.naturalWidth / ov.frameW));
           const orows = Math.max(1, Math.round(oi.naturalHeight / ov.frameH));
-          sp.overlay = new Sheet(oi, oi.naturalWidth, oi.naturalHeight, ov.frameW, ov.frameH, ocols, orows);
-          if (e.ppc) sp.overlay.ppc = e.ppc;
+          const osheet = new Sheet(oi, oi.naturalWidth, oi.naturalHeight, ov.frameW, ov.frameH, ocols, orows, [ov.x, ov.y]);
+          if (e.ppc) osheet.ppc = e.ppc;
+          // the 32 px copy: same frames / cols / ranges as the full overlay, its own size and position
+          const lov = e.lo?.overlay;
+          if (lov?.file && e.lo?.ppc && lov.frameW > 0 && lov.frameH > 0) {
+            try {
+              const li = await loadImage(`${this.base}sprites/${lov.file}?v=${v}`);
+              osheet.setLevel(li, e.lo.ppc / (e.ppc ?? P), lov.frameW, lov.frameH, [lov.x, lov.y]);
+            } catch {
+              // scaled down from the full overlay instead
+            }
+          }
+          sp.overlay = osheet;
         } catch {
           // the static body still draws
         }
@@ -421,7 +603,7 @@ export class SpriteStore {
   terrain: {
     block: TerrainBlock;
     tiles: Map<string, HTMLImageElement>;
-    trans?: { img: HTMLImageElement; lip?: HTMLImageElement; size: number; rows: number; lipFor: string[] };
+    trans?: TransitionImages;
     version: number;
   } | undefined;
   private terrainSig = '';
@@ -439,14 +621,19 @@ export class SpriteStore {
         // a missing material keeps its procedural texture
       }
     }));
-    let trans: { img: HTMLImageElement; lip?: HTMLImageElement; size: number; rows: number; lipFor: string[] } | undefined;
+    let trans: TransitionImages | undefined;
     const tr = block.transitions;
     if (tr?.file) {
       try {
         const img = await loadImage(`${this.base}sprites/${tr.file}?v=${v}`);
         let lip: HTMLImageElement | undefined;
+        let foam: HTMLImageElement | undefined;
         if (tr.lip) lip = await loadImage(`${this.base}sprites/${tr.lip}?v=${v}`).catch(() => undefined);
-        trans = { img, lip, size: tr.size || 64, rows: tr.variations || 1, lipFor: tr.lipFor ?? [] };
+        if (tr.foam) foam = await loadImage(`${this.base}sprites/${tr.foam}?v=${v}`).catch(() => undefined);
+        trans = {
+          img, lip, foam, size: tr.size || 64, rows: tr.variations || 1, lipFor: tr.lipFor ?? [],
+          foamFor: tr.foamFor ?? ['shallow_water', 'deep_water'],
+        };
       } catch {
         trans = undefined;
       }
@@ -497,10 +684,91 @@ export class SpriteStore {
     return undefined;
   }
 
-  /** Loaded item icon image (from public/sprites/items/<id>.png) if sprites.json lists it. */
+  /** Loaded item icon sheet (public/sprites/items/<id>.png, loaded by itself) if sprites.json lists it. */
   itemIcon(item: string): Sprite | undefined {
     const hit = this.itemIconEntry(item);
     return hit ? this.loaded.get(hit.id) : undefined;
+  }
+
+  /** The item atlas (sprites.json `_itemAtlas`) once its image has loaded. */
+  private atlas: { a: ItemAtlas; img: HTMLImageElement } | undefined;
+  private atlasSig = '';
+  private atlasFailed = false;
+
+  private async loadItemAtlas(a: ItemAtlas): Promise<void> {
+    const sig = JSON.stringify(a);
+    if (sig === this.atlasSig) return;
+    this.atlasSig = sig;
+    try {
+      const img = await loadImage(`${this.base}sprites/${a.file}?v=${sig.length.toString(36)}-${hashSig(sig)}`);
+      if (sig !== this.atlasSig) return;
+      this.atlas = { a, img };
+    } catch {
+      // without the atlas every icon loads from its own file
+      this.atlasFailed = true;
+      this.atlasSig = '';
+      this.lastText = '';
+      void this.refresh();
+      return;
+    }
+    for (const fn of this.listeners) fn(['_itemAtlas']);
+  }
+
+  /**
+   * The pixels of an item's 64 px icon: a cell of the item atlas, or the icon's own sheet; undefined until loaded
+   * (or when the item has no pre-rendered icon).
+   */
+  itemIconImage(item: string): { img: CanvasImageSource; x: number; y: number; w: number; h: number } | undefined {
+    const at = this.atlas;
+    if (at) {
+      const i = at.a.index[item];
+      if (i !== undefined) {
+        const sz = at.a.size;
+        return { img: at.img, x: (i % at.a.cols) * sz, y: Math.floor(i / at.a.cols) * sz, w: sz, h: sz };
+      }
+    }
+    const own = this.itemIcon(item);
+    if (own) return { img: own.sheet.src, x: 0, y: 0, w: own.e.frameW, h: own.e.frameH };
+    return undefined;
+  }
+
+  private mipImgs = new Map<string, HTMLImageElement | 'pending' | null>();
+  private mipWait = new Map<string, (() => void)[]>();
+
+  /**
+   * An item's hand-tuned small icon (sprites.json `mips`: "32", "16") if loaded. Otherwise starts loading it (once)
+   * and calls `done` when it arrives; undefined meanwhile, and for items without that mip.
+   */
+  itemMip(item: string, size: number, done?: () => void): HTMLImageElement | undefined {
+    const key = `${item}|${size}`;
+    const hit = this.mipImgs.get(key);
+    if (hit === null) return undefined;
+    if (hit !== undefined && hit !== 'pending') return hit;
+    if (done) {
+      const list = this.mipWait.get(key) ?? [];
+      list.push(done);
+      this.mipWait.set(key, list);
+    }
+    if (hit === 'pending') return undefined;
+    const e = this.itemIconEntry(item)?.e;
+    const file = e?.mips?.[String(size)];
+    if (!file) {
+      this.mipImgs.set(key, null);
+      this.mipWait.delete(key);
+      return undefined;
+    }
+    this.mipImgs.set(key, 'pending');
+    const sig = JSON.stringify(e);
+    loadImage(`${this.base}sprites/${file}?v=${sig.length.toString(36)}-${hashSig(sig)}`).then((img) => {
+      this.mipImgs.set(key, img);
+      const list = this.mipWait.get(key) ?? [];
+      this.mipWait.delete(key);
+      for (const fn of list) fn();
+    }, () => {
+      this.mipImgs.set(key, null);
+      this.mipWait.delete(key);
+    });
+    return undefined;
   }
 
   stats(): { listed: number; loaded: number; pending: number; failed: number; procedural: number } {

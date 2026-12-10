@@ -7,6 +7,7 @@ import {
 } from './inventory';
 import { hasFlag } from './mods';
 import { unassignAt } from './people';
+import { isPort, portAccepts, takeDocked } from './robots';
 import { storyEvent } from './story';
 import type { BuildingState, Limit, Result, Rot } from './types';
 import {
@@ -81,6 +82,8 @@ export function register(w: World, b: BuildingState): void {
   }
   w.rt.topoDirty = true;
   w.rt.powerDirty = true;
+  w.rt.roboDirty = true;
+  w.rt.crates = undefined;
 }
 
 export function unregister(w: World, b: BuildingState): void {
@@ -95,6 +98,8 @@ export function unregister(w: World, b: BuildingState): void {
   if (i >= 0) w.state.buildings.splice(i, 1);
   w.rt.topoDirty = true;
   w.rt.powerDirty = true;
+  w.rt.roboDirty = true;
+  w.rt.crates = undefined;
 }
 
 function newB(w: World, id: string, world: string, cx: number, cz: number, rot: Rot): BuildingState {
@@ -205,8 +210,11 @@ export function place(w: World, id: string, cx: number, cz: number, rot: number)
   return ok(b.uid);
 }
 
-/** F.remove: the building item and its contents go back to the backpack (overflow to the store). */
-export function remove(w: World, uid: string): Result<null> {
+/**
+ * F.remove: the building item and its contents go back to the backpack (overflow to the store). `sink` (construction
+ * robots, ghosts.ts): no player; the building and its contents go there instead (a Bot Crate, else the store).
+ */
+export function remove(w: World, uid: string, sink?: (item: string, n: number) => void): Result<null> {
   const b = getBuilding(w, uid);
   if (!b) return fail('Not found');
   const d = def(w, b);
@@ -215,7 +223,11 @@ export function remove(w: World, uid: string): Result<null> {
   const give: Counts = { [b.id]: 1 };
   for (const inv of [b.inp, b.out, b.fuel]) for (const [item, n] of Object.entries(inv)) give[item] = (give[item] ?? 0) + n;
   if (b.item) give[b.item] = (give[b.item] ?? 0) + 1;
-  for (const [item, n] of Object.entries(give)) bagAdd(w, item, n, true);
+  for (const [item, n] of Object.entries(give)) {
+    if (n <= 0) continue;
+    if (sink) sink(item, n);
+    else bagAdd(w, item, n, true);
+  }
   if (b.worker) unassignAt(w, uid);
   unregister(w, b);
   emit(w, { type: 'remove', id: b.id, uid });
@@ -322,6 +334,7 @@ export function upgrade(w: World, uid: string): Result<number> {
   if (!t.ok) return fail(`Missing ${itemName(w, t.missing)}`);
   b.lvl += 1;
   w.rt.powerDirty = true;
+  w.rt.roboDirty = true;
   return ok(b.lvl);
 }
 
@@ -331,7 +344,7 @@ export function accepts(w: World, b: BuildingState, item: string): number {
   const d = def(w, b);
   const kind = d.kind;
   if (kind === 'storehouse') return 1e9;
-  if (kind === 'hub') return 0; // Roboport docking: later wave (Services/Roboports)
+  if (kind === 'hub') return portAccepts(w, b, item); // a Roboport docks construction and logistic bots
   if (kind === 'chest') {
     let total = 0;
     for (const n of Object.values(b.inp)) total += n;
@@ -401,11 +414,27 @@ export function insert(w: World, uid: string, item?: string | null, n?: number |
     for (const it of bagIds()) if (storable(w, it, false)) put(it, 1e9);
   } else if (d.kind === 'generator') {
     for (const it of bagIds()) if (w.db.items.get(it)?.fuel) put(it, 1e9);
+  } else if (d.kind === 'hub' && d.conRange !== undefined) {
+    // a Roboport: every construction and logistic bot in the backpack, up to its free slots
+    put('construction_bot', 1e9);
+    put('logistic_bot', 1e9);
+  } else if (d.bot) {
+    // a bot crate set to an item takes that item; an unset Bot Crate takes building items, blocks and materials
+    // (what construction bots build with and Request Crates draw on), never tools, clothes, food or medicine
+    if (b.filter) {
+      put(b.filter, 1e9);
+    } else if (d.bot === 'store') {
+      for (const it of bagIds()) {
+        const x = w.db.items.get(it);
+        if (x && !(x.tool || x.wear || x.food || x.heal)) put(it, 1e9);
+      }
+    }
   } else if (d.kind === 'chest') {
     for (const it of bagIds()) if (storable(w, it, true)) put(it, 1e9);
   }
   if (moved === 0) {
     if (d.kind === 'chest' && accepts(w, b, item ?? '') <= 0) return fail('This chest is full');
+    if (d.kind === 'chest' && d.bot === 'request' && !b.filter && item == null) return fail('Pick the item this crate requests first');
     if (d.kind === 'machine' && !b.recipe) return fail('Choose a recipe first');
     if (d.kind === 'machine' && item == null) {
       const r = w.db.recipes.get(b.recipe!)!;
@@ -426,8 +455,17 @@ export function insert(w: World, uid: string, item?: string | null, n?: number |
 export function take(w: World, uid: string, only?: string | null): Result<number> {
   const b = getBuilding(w, uid);
   if (!b) return fail('Not found');
-  const src = def(w, b).kind === 'chest' ? b.inp : b.out;
   let got = 0;
+  if (isPort(w, b)) {
+    // a Roboport: its docked bots (the ones out flying stay with it)
+    for (const [item, n] of Object.entries(takeDocked(w, b))) {
+      bagAdd(w, item, n, true);
+      got += n;
+    }
+    if (got === 0) return fail('No bots docked here');
+    return ok(got);
+  }
+  const src = def(w, b).kind === 'chest' ? b.inp : b.out;
   const ids = only != null ? [only] : Object.keys(src).sort();
   for (const it of ids) {
     const n = src[it] ?? 0;

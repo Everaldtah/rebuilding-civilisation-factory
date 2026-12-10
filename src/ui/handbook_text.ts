@@ -14,8 +14,8 @@ export interface HowTo {
   later: boolean;
 }
 
-/** ACTIONS ids not playable in this edition yet (combat, food, blueprints, drones, space travel, Versus). */
-export const LATER = new Set(['eat', 'fight', 'blueprints', 'bots', 'travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
+/** ACTIONS ids not playable in this edition yet (combat, food, space travel, Versus). */
+export const LATER = new Set(['eat', 'fight', 'travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
   'platforms', 'spacesuit']);
 
 const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
@@ -91,6 +91,15 @@ const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
       'The Guide window: turn the Guide on or off and change the difficulty.',
     ],
     tip: 'Easy and Medium turn the Guide on: a next-step card with Show me and do-it buttons.',
+  },
+  blueprints: {
+    steps: [
+      'Research Blueprint Logbook (Arc 2).',
+      'Ctrl+C and drag over a working layout to copy it (Ctrl+X cuts it); Ctrl+V stamps it as ghosts where you click (R rotates, F mirrors).',
+      'Click a ghost to build it from your backpack, or press Shift+E for every ghost near you. Right-click a ghost to cancel it.',
+      'L opens the Logbook: save an area, stamp, rename, sort into books, export and import share codes. Ctrl+Z undoes the last build action.',
+    ],
+    tip: 'Construction Bots (Moon chapters) build ghosts for you; Z (or the Logbook) marks buildings and trees for them to take down.',
   },
   upgrade: {
     steps: ['Click a machine, lab, extractor or generator.', 'Upgrade shows the cost of the next level: each level is 25% faster.'],

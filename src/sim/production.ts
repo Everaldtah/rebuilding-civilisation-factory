@@ -7,6 +7,7 @@ import { hasFlag, levelMult, mod, workerBonus } from './mods';
 import { addXp } from './people';
 import { addUnits, discover } from './research';
 import { randInt } from './rng';
+import { stepClinic } from './specials';
 import { stat } from './stats';
 import { storyEvent } from './story';
 import type { BuildingState } from './types';
@@ -242,8 +243,13 @@ export function stepSpecial(w: World, b: BuildingState): void {
         if (b.worker && b.worker !== 'villager') addXp(w, b.worker, 10);
       }
     }
-  } else if (b.id === 'clinic' || b.id === 'watchtower') {
-    // healing players and shooting raiders: survival / combat are a later wave (Services/Survival)
+  } else if (b.id === 'clinic') {
+    // heals the player near it every 2 s (player health is a later wave: specials.ts emits the heal for the game)
+    const staffed = b.worker !== undefined || !needWorker;
+    setStatus(b, staffed ? 'working' : 'no_worker');
+    stepClinic(w, b, staffed);
+  } else if (b.id === 'watchtower') {
+    // shooting raiders: combat is a later wave (Services/Survival)
     setStatus(b, b.worker || !needWorker ? 'working' : 'no_worker');
   } else if ((d.power ?? 0) > 0) {
     b.wants = true;

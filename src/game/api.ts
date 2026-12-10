@@ -4,13 +4,14 @@
 // stop walking) and the UI can listen for requests made by keys or clicks in the world.
 import type { BuildingDef, ItemDef, RecipeDef } from '../data/types';
 import type {
-  BuildingView, CellView, Command, GameDb, NodeState, Result, SimEvent, StatsView, TechView, World,
+  BpListEntry, BuildingView, CellView, Command, GameDb, GhostView, LogisticsView, NodeState, Result, SimEvent, StatsView, TechView, World,
   charsView, machineInfo, powerView, storyView, techMissing,
 } from '../sim/index';
+import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
 
 export type PanelId = 'craft' | 'tech' | 'building' | 'inventory' | 'map' | 'menu' | 'build' | 'storehouse' | 'settings'
-  | 'roster' | 'guide' | 'handbook';
+  | 'roster' | 'guide' | 'handbook' | 'logbook';
 
 /**
  * Typed hooks for sound (no audio ships yet): the game and the UI emit these on the 'audio' event; a sound layer
@@ -101,6 +102,10 @@ export interface ToolInfo {
   rot: number;
   /** why the ghost at the cursor can't be placed, if it can't */
   invalid?: string;
+  /** the held building goes down as a ghost for construction robots (Construction Bots: ghost mode, Shift or none in the bag) */
+  ghost?: boolean;
+  /** the blueprint / deconstruction tool in hand (copy, cut, save, decon, stamp) */
+  logi?: LogiTool;
 }
 
 export interface CameraInfo {
@@ -180,6 +185,32 @@ export interface GameApi {
   setTool(building: string | undefined, rot?: number): void;
   /** Building ids the player carries or can craft now (data order, up to 10): seeds the UI's quickbar. */
   hotbar(): string[];
+
+  /** Blueprints, ghosts, deconstruction and robots (src/game/logistics.ts; keys Ctrl+C/X/V, Ctrl+Z, L, Z, Shift+E). */
+  logistics: {
+    view(): LogisticsView;
+    /** every blueprint I can stamp: the Dawnhold library, my logbook pages, the clipboard */
+    list(): BpListEntry[];
+    ghosts(): GhostView[];
+    /** the blueprint / decon tool (undefined = put away) */
+    tool(): LogiTool | undefined;
+    setTool(t: LogiTool | undefined): void;
+    /** Ctrl+C (cut: Ctrl+X): drag over buildings to copy them */
+    copy(cut: boolean): void;
+    /** Ctrl+V: stamp the clipboard */
+    paste(): void;
+    /** Z: deconstruction planner on / off */
+    decon(): void;
+    /** Shift+E: build the ghosts near me from the backpack (or the store, near it) */
+    buildNearby(): void;
+    /** Ctrl+Z: undo the last build action (a port addition) */
+    undo(): void;
+    undoCount(): number;
+    /** place held buildings as ghosts even when the bag has them */
+    ghostMode: boolean;
+    /** night grade + lamp light (default off; ?night=1) */
+    nightLighting: boolean;
+  };
 
   /**
    * The UI's key filter: called first for every keydown outside text fields; return true when the UI handled the key

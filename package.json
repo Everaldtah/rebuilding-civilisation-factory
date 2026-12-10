@@ -16,6 +16,7 @@
     "desktop:deps": "npm --prefix desktop ci",
     "desktop:icon": "python desktop/scripts/make-icon.py",
     "desktop:typecheck": "tsc --noEmit -p desktop/tsconfig.json",
+    "desktop:test": "vitest run --config desktop/vitest.config.ts",
     "desktop:build": "node desktop/scripts/build.mjs",
     "desktop:smoke": "node desktop/scripts/smoke.mjs",
     "desktop:smoke:install": "node desktop/scripts/smoke.mjs --installer"

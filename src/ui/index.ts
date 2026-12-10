@@ -7,7 +7,8 @@
 // Keys (the UI's key filter runs before the game's own keys): E / C inventory and crafting, T knowledge, M map,
 // B build menu, P people, G guide, H handbook, 1-0 and Shift+1-0 quickbar, Space pause, [ ] speed, F2 photo mode,
 // Esc closes the top window or opens the menu. While a story scene plays, Space / Enter / click advance it and Esc
-// skips it. The game keeps WASD, R, Q, F and the mouse.
+// skips it. The game keeps WASD, R, Q, F and the mouse, and the logistics keys: L Blueprint Logbook, Z deconstruction
+// planner, Shift+E build the ghosts near you, Ctrl+C / Ctrl+X / Ctrl+V clipboard, Ctrl+Z undo (src/game/logistics.ts).
 import type { RecipeDef } from '../data/types';
 import type { GameApi, PanelId } from '../game/api';
 import type { Result, SimEvent, TechView } from '../sim/index';
@@ -30,6 +31,7 @@ import { MapWindow } from './windows/map';
 import { MenuWindow, NewGameWindow, SavesWindow, SettingsWindow, TitleScreen } from './windows/menu';
 import { RosterWindow } from './windows/roster';
 import { HandbookWindow } from './windows/handbook';
+import { LogbookWindow } from './windows/logbook';
 import { GuideCtl } from './guide';
 import { StoryDirector } from './story';
 
@@ -132,6 +134,7 @@ export class Ui {
   readonly title: TitleScreen;
   readonly roster: RosterWindow;
   readonly handbook: HandbookWindow;
+  readonly logbook: LogbookWindow;
   readonly guide: GuideCtl;
   readonly story: StoryDirector;
   private dirtyFlag = true;
@@ -177,6 +180,7 @@ export class Ui {
     this.title = new TitleScreen(this, this.wins.host);
     this.roster = new RosterWindow(this);
     this.handbook = new HandbookWindow(this);
+    this.logbook = new LogbookWindow(this);
     this.guide = new GuideCtl(this);
     this.hud.root.appendChild(this.guide.card.el);
     this.story = new StoryDirector(this);
@@ -312,19 +316,20 @@ export class Ui {
       case 'roster': return this.roster.win;
       case 'guide': return this.guide.win.win;
       case 'handbook': return this.handbook.win;
+      case 'logbook': return this.logbook.win;
       default: return undefined;
     }
   }
 
   /** True while a centre or full-screen window is open (it covers the HUD a tip may ring). */
   get windowOpen(): boolean {
-    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.guide.win.win, this.tech.win, this.map.win]
+    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.guide.win.win, this.tech.win, this.map.win]
       .some((w) => w.isOpen);
   }
 
   /** centre windows share the middle of the screen: one at a time */
   private closeCentre(except: Win): void {
-    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.guide.win.win]) {
+    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.guide.win.win]) {
       if (w !== except && w.isOpen) w.close(true);
     }
   }
@@ -403,6 +408,11 @@ export class Ui {
         this.closeFull();
         this.closeCentre(this.handbook.win);
         this.handbook.show(arg);
+        break;
+      case 'logbook':
+        this.closeFull();
+        this.closeCentre(this.logbook.win);
+        this.logbook.show();
         break;
       default:
         break;
@@ -646,7 +656,7 @@ export class Ui {
       return true;
     }
     if (code === 'Escape') {
-      if (this.api.tool().building) return false;
+      if (this.api.tool().building || this.api.tool().logi) return false;
       if (this.wins.closeTop()) return true;
       this.openPanel('menu');
       return true;
@@ -660,6 +670,10 @@ export class Ui {
     }
     switch (code) {
       case 'KeyE':
+        // Shift+E builds the ghosts near you (the game handles it)
+        if (e.shiftKey) return false;
+        this.togglePanel('inventory');
+        return true;
       case 'KeyC':
         this.togglePanel('inventory');
         return true;
@@ -723,7 +737,7 @@ export class Ui {
     if (was) this.tvCache = undefined;
     this.hud.update(force || was);
     this.guide.update(force || was);
-    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook]) {
+    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook]) {
       if (p.win.isOpen) p.update(force || was);
     }
     if (this.title.visible) this.title.update();

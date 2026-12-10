@@ -1,10 +1,12 @@
 // The machine window (ART_DIRECTION 5.10): the Pack on the left (click puts an item into the building), the building
 // on the right: title with level pips and status pill, a live view of the building in the world, then rows by kind
 // (recipe + flow for machines, resource and rate for extractors, kits for labs, fuel for generators, contents for
-// chests, filters for inserters / splitters / unloaders), power, worker, stock governor and the upgrade (the one
+// chests, filters for inserters / splitters / unloaders), logistics (Drone Hub / Roboport / Bot Crate / the hub
+// serving it / deconstruction mark), the Market's sell list, power, worker, stock governor and the upgrade (the one
 // primary action). Every change is a sim command through GameApi.dispatch.
 import type { BuildingDef, RecipeDef } from '../../data/types';
 import type { MachineInfo } from '../../game/api';
+import { sellPrice } from '../../sim/index';
 import { clamp, clear, fmtCount, fmtDec, fmtPower, h, Memo, nu, type Child } from '../dom';
 import { slot } from '../slots';
 import { icon } from '../svg';
@@ -394,6 +396,66 @@ export class MachineWindow extends Panel {
     return [this.row(label, s, h('span.t-small.t-muted.grow', null, m.filter ? ui.L.name(m.filter) : note))];
   }
 
+  /** Factory.info's logistics: the Drone Hub, a Roboport's robots, a Bot Crate, who serves this building, a decon mark. */
+  private logisticsRows(m: MachineInfo, d: BuildingDef): Child[] {
+    const ui = this.ui;
+    const out: Child[] = [];
+    if (m.hub) {
+      out.push(this.row('Drones', h('span.t-strong', null, `${m.hub.drones}`),
+        h('span.t-small.t-muted.grow', null, `Reach ${m.hub.range} cells. Serving ${m.hub.serving} building${m.hub.serving === 1 ? '' : 's'}: fills inputs, empties outputs.`)));
+    }
+    if (m.port) {
+      const p = m.port;
+      for (const kind of ['construction', 'logistic'] as const) {
+        const b = p.bots[kind];
+        const set = (n: number | null) => ui.dispatch({ type: 'portTarget', uid: m.uid, kind, n });
+        out.push(this.row(kind === 'construction' ? 'Builders' : 'Carriers',
+          slot(ui, { id: `${kind}_bot`, count: b.owned, size: 'c' }),
+          h('span.t-small.grow', null, `${b.docked} docked, ${b.flying} out. Keeps ${b.target}${b.custom ? '' : ' (default)'} of ${b.slots}. Charge ${Math.round(b.charge * 100)}%`),
+          h('button.btn.ib.s24', { onclick: () => set(Math.max(0, b.target - 1)), 'data-tip': 't', 'data-tt': 'Keep one fewer' }, '-'),
+          h('button.btn.ib.s24', { onclick: () => set(Math.min(b.slots, b.target + 1)), 'data-tip': 't', 'data-tt': 'Keep one more' }, '+'),
+          b.custom ? h('button.btn.s24', { onclick: () => set(null), 'data-tip': 't', 'data-tt': 'Back to the default' }, 'Reset') : null));
+      }
+      out.push(h('div.t-small.t-muted', null, `Pads ${p.charging}/${p.pads} charging${p.queue > 0 ? `, ${p.queue} waiting` : ''}. Logistics reach ${p.logRange}, construction reach ${p.conRange} cells.`
+        + (p.network ? ` Network: ${p.network.ports} roboport${p.network.ports === 1 ? '' : 's'}.` : '')));
+    }
+    if (m.crate) {
+      const c = m.crate;
+      if (d.bot === 'request') out.push(...this.filterRow(m, 'Requests', 'Pick the item robots bring here.'));
+      else out.push(...this.filterRow(m, 'Stores', 'Takes anything robots drop off (no filter).'));
+      out.push(h('div.t-small.t-muted', null, !c.on ? 'Research Construction Bots to put robots to work here.'
+        : c.covered ? `In a Roboport network: ${c.lbots} logistic robot${c.lbots === 1 ? '' : 's'} ready${c.inbound > 0 ? `, ${c.inbound} on the way` : ''}.`
+          : 'Outside every Roboport network: build one within reach.'));
+    }
+    if (m.served) {
+      const hub = ui.api.world.state.buildings.find((b) => b.uid === m.served);
+      out.push(h('div.t-small', { style: 'color:var(--violet-300)' },
+        hub ? `Served by a ${ui.api.db.buildings.get(hub.id)?.name ?? 'Drone Hub'}: drones fill and empty it.` : 'Served by a Roboport network: robots fill and empty it.'));
+    }
+    if (m.decon) {
+      const b = ui.api.world.state.buildings.find((x) => x.uid === m.uid);
+      out.push(this.row('Marked', h('span.t-small.t-bad.grow', null, 'Construction robots will take it down.'),
+        b ? h('button.btn', { onclick: () => ui.dispatch({ type: 'deconCancel', x1: b.cx, z1: b.cz, x2: b.cx, z2: b.cz }) }, 'Unmark') : null));
+    }
+    return out;
+  }
+
+  /** Market (Requests.sell): what the backpack holds that sells, with the price now (trader bonus included). */
+  private marketRows(): Child[] {
+    const ui = this.ui;
+    const w = ui.api.world;
+    const ents = Object.entries(w.state.player.bag).filter(([id, n]) => n > 0 && sellPrice(w, id, 1) > 0);
+    const out: Child[] = [this.row('Sols', h('span.t-strong', null, fmtCount(w.state.player.sols)))];
+    if (ents.length === 0) out.push(h('div.empty', null, 'Nothing in your pack sells here. Traders buy goods with a value.'));
+    for (const [id, n] of ents.slice(0, 12)) {
+      out.push(this.row(ui.L.name(id), slot(ui, { id, count: n, size: 'c' }),
+        h('span.t-small.t-muted.grow', null, `${sellPrice(w, id, 1)} each`),
+        h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'sell', item: id, n: 1 }) }, 'Sell 1'),
+        h('button.btn.s24', { onclick: () => ui.dispatch({ type: 'sell', item: id, n }) }, `Sell all (${sellPrice(w, id, n)})`)));
+    }
+    return out;
+  }
+
   private workerRow(m: MachineInfo, d: BuildingDef): Child[] {
     const ui = this.ui;
     const chars = ui.api.view.chars().filter((c) => c.recruited && !c.away);
@@ -524,6 +586,8 @@ export class MachineWindow extends Panel {
         rows.push(h('div.t-body', null, it?.desc ?? d.desc ?? ''));
       }
     }
+    rows.push(...this.logisticsRows(m, d));
+    if (m.id === 'market') rows.push(...this.marketRows());
     if (m.power.need > 0) {
       const sat = m.power.sat;
       const [nv, nunit] = fmtPower(m.power.need);
