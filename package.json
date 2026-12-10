@@ -1,0 +1,29 @@
+{
+  "name": "rc-factory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rebuilding Civilisation: Factory Edition - 2D top-down factory game (data layer + headless simulation)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "export-data": "node tools/export-data.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "vite build",
+    "desktop:deps": "npm --prefix desktop ci",
+    "desktop:icon": "python desktop/scripts/make-icon.py",
+    "desktop:typecheck": "tsc --noEmit -p desktop/tsconfig.json",
+    "desktop:build": "node desktop/scripts/build.mjs",
+    "desktop:smoke": "node desktop/scripts/smoke.mjs",
+    "desktop:smoke:install": "node desktop/scripts/smoke.mjs --installer"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "rebuilding-civilisation-desktop",
+  "productName": "Rebuilding Civilisation",
+  "version": "0.0.0-dev",
+  "description": "Rebuilding Civilisation: Factory Edition - Windows desktop shell (Electron). The real version comes from ../package.json at build time.",
+  "main": "dist/main.cjs",
+  "private": true,
+  "author": "EveraldTah",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@electron/fuses": "1.8.0",
+    "@electron/packager": "^20.3.0",
+    "electron": "38.8.6",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2"
+  }
+}

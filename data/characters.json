@@ -1,0 +1,1695 @@
+{
+  "FACILITIES": {
+    "chemistry": "Chemical plants",
+    "exploration": "Exploration teams",
+    "factory": "Factories & workshops",
+    "farm": "Farms & kitchens",
+    "lab": "Laboratories & research",
+    "math": "Mathematics institutes",
+    "medical": "Medical facilities",
+    "military": "Military outposts",
+    "mine": "Mines & extractors",
+    "power": "Power generation",
+    "smelter": "Furnaces & kilns",
+    "transport": "Transport, trade & logistics"
+  },
+  "LEVEL_XP": [0, 300, 900, 2000, 4000],
+  "RARITY": {
+    "common": { "color": "9e9e9e", "name": "Common", "robux": 49, "sols": 400 },
+    "epic": { "color": "ab47bc", "name": "Epic", "robux": 199, "sols": 3000 },
+    "legendary": { "color": "ffb300", "name": "Legendary", "robux": 399, "sols": 7500 },
+    "rare": { "color": "42a5f5", "name": "Rare", "robux": 99, "sols": 1200 }
+  },
+  "ROBUX_PRODUCTS": {},
+  "SYNERGIES": [
+    {
+      "id": "science_duo",
+      "members": ["teo", "pell"],
+      "mods": { "research": 0.1 },
+      "name": "Science Duo"
+    },
+    {
+      "id": "craft_partners",
+      "members": ["pell", "haskel"],
+      "mods": { "machine": 0.1 },
+      "name": "Craft Partners"
+    },
+    {
+      "id": "old_crew",
+      "members": ["bram", "nadia"],
+      "mods": { "craft": 0.1, "gather": 0.1 },
+      "name": "Old Crew"
+    },
+    {
+      "id": "village_guard",
+      "members": ["saffi", "tull", "fenn"],
+      "mods": { "combat": 0.1, "health": 10 },
+      "name": "Village Guard"
+    },
+    {
+      "id": "captain_quartermaster",
+      "members": ["marlow", "amara"],
+      "mods": { "hunger": 0.1, "market": 0.1 },
+      "name": "Captain & Quartermaster"
+    },
+    {
+      "id": "silver_tongues",
+      "members": ["felix", "marlow"],
+      "mods": { "market": 0.15 },
+      "name": "Silver Tongues"
+    },
+    {
+      "id": "rival_minds",
+      "members": ["teo", "ambrose"],
+      "mods": { "research": 0.15 },
+      "name": "Rival Minds"
+    },
+    {
+      "id": "old_wounds",
+      "members": ["dario", "soren"],
+      "mods": { "combat": 0.15 },
+      "name": "Old Wounds"
+    },
+    {
+      "id": "code_chemistry",
+      "members": ["teo", "ivo"],
+      "mods": { "research": 0.1 },
+      "name": "Code & Chemistry"
+    },
+    { "id": "explorers", "members": ["pell", "nim"], "mods": { "extract": 0.1 }, "name": "Explorers" },
+    {
+      "id": "archer_blade",
+      "members": ["ezra", "saffi"],
+      "mods": { "combat": 0.1 },
+      "name": "Archer & Blade"
+    },
+    {
+      "id": "healers_ward",
+      "members": ["saffi", "liorah"],
+      "mods": { "health": 15 },
+      "name": "Healer's Ward"
+    },
+    {
+      "id": "unlikely_guardian",
+      "members": ["aldric", "fenn"],
+      "mods": { "combat": 0.05, "gather": 0.05 },
+      "name": "Unlikely Guardian"
+    },
+    {
+      "id": "deserters",
+      "members": ["elodie", "nico", "gunnar"],
+      "mods": { "extract": 0.05, "health": 10 },
+      "name": "The Deserters"
+    },
+    {
+      "id": "precision_masters",
+      "members": ["wendel", "haskel"],
+      "mods": { "machine": 0.12 },
+      "name": "Precision Masters"
+    },
+    {
+      "id": "colony_engineers",
+      "members": ["royce", "ambrose"],
+      "mods": { "machine": 0.08, "power": 0.08 },
+      "name": "Colony Engineers"
+    },
+    {
+      "id": "pathfinders",
+      "members": ["marisol", "nim"],
+      "mods": { "extract": 0.1 },
+      "name": "Pathfinders"
+    },
+    {
+      "id": "wingmates",
+      "members": ["wynn", "halden"],
+      "mods": { "combat": 0.1 },
+      "name": "Wingmates"
+    },
+    {
+      "id": "goldstalk_guard",
+      "members": ["tova", "gunnar"],
+      "mods": { "combat": 0.08, "health": 10 },
+      "name": "Goldstalk Guard"
+    },
+    {
+      "id": "chart_and_code",
+      "members": ["marlow", "ivo"],
+      "mods": { "market": 0.05, "research_COMP": 0.1 },
+      "name": "Chart & Code"
+    },
+    {
+      "id": "return_ticket",
+      "members": ["ivo", "pell", "nim"],
+      "mods": { "research_AERO": 0.15 },
+      "name": "Return Ticket"
+    },
+    {
+      "id": "isru_pair",
+      "members": ["noor", "sweep"],
+      "mods": { "extract": 0.1 },
+      "name": "Live off the Land"
+    },
+    {
+      "id": "navigators",
+      "members": ["sextant", "ivo"],
+      "mods": { "cargo": 0.1, "research": 0.1 },
+      "name": "Navigators"
+    },
+    {
+      "id": "cloud_captains",
+      "members": ["kai", "marlow"],
+      "mods": { "cargo": 0.1, "combat": 0.05 },
+      "name": "Cloud Captains"
+    },
+    {
+      "id": "belt_builders",
+      "members": ["obi", "haskel"],
+      "mods": { "machine": 0.15 },
+      "name": "Belt Builders"
+    },
+    {
+      "id": "ice_divers",
+      "members": ["thaw", "tala"],
+      "mods": { "extract": 0.1, "health": 10 },
+      "name": "Ice Divers"
+    },
+    { "id": "sun_crew", "members": ["dusk", "lumen"], "mods": { "power": 0.15 }, "name": "Sun Crew" },
+    {
+      "id": "cold_lab",
+      "members": ["ingrid", "pell"],
+      "mods": { "research": 0.1 },
+      "name": "Cold Lab"
+    },
+    {
+      "id": "signal_and_scoop",
+      "members": ["echo", "scoop"],
+      "mods": { "extract": 0.1, "research": 0.05 },
+      "name": "Signal & Scoop"
+    },
+    {
+      "id": "elegant_orbits",
+      "members": ["sextant", "ambrose"],
+      "mods": { "research": 0.1 },
+      "name": "Orbit Theory"
+    },
+    {
+      "id": "sky_sailors",
+      "members": ["kite", "kai"],
+      "mods": { "cargo": 0.05, "gather": 0.1 },
+      "name": "Sky Sailors"
+    },
+    {
+      "id": "terraformers",
+      "members": ["ferrant", "noor"],
+      "mods": { "extract": 0.15, "hunger": 0.05 },
+      "name": "Terraformers"
+    },
+    {
+      "id": "storm_desk",
+      "members": ["rell", "kai"],
+      "mods": { "power": 0.1, "research": 0.05 },
+      "name": "Storm Desk"
+    },
+    {
+      "id": "quartermasters",
+      "members": ["mbeki_lund", "obi"],
+      "mods": { "drones": 2, "routeCargo": 0.15 },
+      "name": "Quartermasters"
+    },
+    {
+      "id": "first_contact",
+      "members": ["achterberg", "tala"],
+      "mods": { "hazard": 0.1, "health": 15 },
+      "name": "Planetary Protection"
+    },
+    {
+      "id": "armoury",
+      "members": ["brandt_sato", "haskel"],
+      "mods": { "combat": 0.05, "machine": 0.15 },
+      "name": "The Armoury"
+    },
+    {
+      "id": "vane_twins",
+      "members": ["castor", "lio"],
+      "mods": { "droneSpeed": 0.1, "research": 0.15 },
+      "name": "Two Minds, Two Bodies"
+    },
+    {
+      "id": "fleet_command",
+      "members": ["holloway", "marlow"],
+      "mods": { "cargo": 0.1, "combat": 0.1 },
+      "name": "Fleet Command"
+    },
+    {
+      "id": "council_reunited",
+      "members": ["ferrant", "rell", "mbeki_lund", "achterberg", "brandt_sato", "holloway"],
+      "mods": { "cargo": 0.1, "machine": 0.1, "research": 0.1 },
+      "name": "The Council Reunited"
+    },
+    {
+      "id": "new_directive",
+      "members": ["orrery", "lumen"],
+      "mods": { "dispatchCap": 100, "machine": 0.1, "power": 0.2 },
+      "name": "A New Directive"
+    },
+    {
+      "id": "old_and_new_maps",
+      "members": ["orrery", "sextant"],
+      "mods": { "cargo": 0.15, "research": 0.05 },
+      "name": "Old Maps, New Maps"
+    }
+  ],
+  "list": [
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Every lab researches at triple speed for 60 s.",
+        "dur": 60,
+        "id": "breakthrough",
+        "name": "Proof of Concept",
+        "research": 2
+      },
+      "arc": 1,
+      "bio": "A water-treatment chemist before the Stillfall. Woke a year before you and spent it dissecting shells that never cracked, cutting a tally of them into the ginkgo's bark. Builds no weapons.",
+      "color": "9be38b",
+      "facilities": { "chemistry": 0.3, "lab": 0.6, "math": 0.3 },
+      "id": "teo",
+      "name": "Teo Halvorsen",
+      "passive": { "research": 0.1 },
+      "perks": { "3": { "research": 0.05 }, "5": { "craft": 0.1, "research": 0.1 } },
+      "personality": "Methodical, slow to trust, dry. Honest about what he does not know.",
+      "rarity": "legendary",
+      "relations": ["Bram: first friend", "Pell: argument partner", "Thale: the rival he respects"],
+      "shop": false,
+      "title": "Lead Scientist"
+    },
+    {
+      "active": {
+        "cd": 180,
+        "desc": "You gather and sprint twice as fast for 45 s.",
+        "dur": 45,
+        "gather": 1,
+        "id": "stamina",
+        "name": "Endless Stamina",
+        "walk": 8
+      },
+      "arc": 1,
+      "bio": "A crane operator in his fifties. He was carrying a child, Pip, away from the haze when it caught him; the ginkgo's roots split his shell and he woke still crouched over her.",
+      "color": "8d6e63",
+      "facilities": { "farm": 0.4, "mine": 0.4, "power": 0.5 },
+      "id": "bram",
+      "name": "Bram Osei",
+      "passive": { "gather": 0.1 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "gather": 0.1 } },
+      "personality": "Gruff, superstitious, tells terrible jokes, never stops working.",
+      "rarity": "rare",
+      "relations": ["Pip: the child he carried", "Teo: first friend", "Nadia: stitched his arm"],
+      "shop": {},
+      "title": "The Workhorse"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "crafts": 10,
+        "desc": "Your next 10 hand crafts finish instantly.",
+        "id": "stitch",
+        "name": "Perfect Stitch"
+      },
+      "arc": 1,
+      "bio": "A paramedic who sewed in her off hours, and Dario's partner on the city fire crew: she did the triage while he ran the line. Sews everything from bandages to balloons to space suits.",
+      "color": "ffab91",
+      "facilities": { "factory": 0.3, "medical": 0.2 },
+      "id": "nadia",
+      "name": "Nadia Ferreira",
+      "passive": { "craft": 0.1 },
+      "perks": { "3": { "craft": 0.05 }, "5": { "machine": 0.05 } },
+      "personality": "Pragmatic, blunt, impossible to rush.",
+      "rarity": "rare",
+      "relations": ["Dario: old fire-crew partner", "Bram: her worst patient", "Teo: trusted friend"],
+      "shop": {},
+      "title": "Field Medic & Tailor"
+    },
+    {
+      "active": {
+        "cd": 90,
+        "damage": 120,
+        "desc": "He cuts a firebreak through the fight: stuns and damages every enemy within 30 studs.",
+        "id": "firebreak",
+        "name": "Firebreak",
+        "radius": 30
+      },
+      "arc": 1,
+      "bio": "The old city's fire captain. Believes in triage: wake the useful first, because there is never enough Dawnwater. That belief made him Teo's rival before it made him an ally.",
+      "color": "6d4c41",
+      "combat": true,
+      "facilities": { "exploration": 0.3, "military": 0.8 },
+      "id": "dario",
+      "name": "Dario Valdés",
+      "passive": { "combat": 0.2, "health": 20 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "health": 30 } },
+      "personality": "Calm, certain, used to giving orders.",
+      "rarity": "legendary",
+      "relations": ["Lucía: sister", "Nadia: old partner", "Teo: rival turned ally", "Søren: betrayer"],
+      "title": "The Fire Captain"
+    },
+    {
+      "active": {
+        "cd": 30,
+        "damage": 80,
+        "desc": "Saffi dashes through enemies in front of you for heavy damage.",
+        "id": "cliff_dash",
+        "name": "Cliff Dash",
+        "range": 40
+      },
+      "arc": 2,
+      "bio": "Nineteen, a cliff guide and boat-keeper raised by Halcyon's healer. Keeps a ledger of favours owed in her head and collects on every one.",
+      "color": "ffd54f",
+      "combat": true,
+      "facilities": { "exploration": 0.5, "military": 0.6 },
+      "id": "saffi",
+      "name": "Saffi",
+      "passive": { "combat": 0.15 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "health": 20 } },
+      "personality": "Wry, suspicious, fast.",
+      "rarity": "epic",
+      "relations": ["Liorah: raised her", "Bastor: her chief", "Teo: owes her a favour"],
+      "shop": {},
+      "title": "Cape Guide"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "desc": "Reveals every resource deposit and statue within 300 studs.",
+        "id": "survey",
+        "name": "Scavenger's Eye",
+        "radius": 300
+      },
+      "arc": 2,
+      "bio": "Sixteen. Hoards founder scrap from the wreck and spent two years trying to make a dead crank radio speak. Argues with Teo about everything and is right often enough to be annoying.",
+      "color": "795548",
+      "facilities": { "exploration": 0.4, "lab": 0.2, "mine": 0.5 },
+      "id": "pell",
+      "name": "Pell",
+      "passive": { "extract": 0.1 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "research": 0.05 } },
+      "personality": "Competitive, curious, brave when it counts.",
+      "rarity": "epic",
+      "relations": ["Haskel: grandfather", "Teo: argument partner", "Nim: scouting partner"],
+      "shop": {},
+      "title": "The Scavenger"
+    },
+    {
+      "active": {
+        "cd": 60,
+        "desc": "Her mirror marks the nearest unwoken shell and rare deposit on your screen.",
+        "id": "scout",
+        "name": "Mirror Flash"
+      },
+      "arc": 2,
+      "bio": "Thirteen, deaf since birth, and Halcyon's lookout. Fluent in Halcyon sign and mirror code, she runs every scout team on the cape and has adopted you as her project.",
+      "color": "66bb6a",
+      "facilities": { "exploration": 0.7 },
+      "id": "nim",
+      "name": "Nim",
+      "passive": { "gather": 0.05 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "gather": 0.05 } },
+      "personality": "Sharp-eyed, decisive, always three moves ahead.",
+      "rarity": "rare",
+      "relations": ["Pell: scouting partner", "Saffi: cliff partner", "Marisol: fellow scout"],
+      "shop": {},
+      "title": "Mirror Scout"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "desc": "Hostile humans and animals nearby stop fighting for 20 s.",
+        "dur": 20,
+        "id": "silver_tongue",
+        "name": "Silver Tongue",
+        "radius": 60
+      },
+      "arc": 2,
+      "bio": "A woken outsider who walked away from Dario's camp to run salt pans on the coast between both sides. Trades with everyone, lies to nobody, and carries only what nobody else can make.",
+      "color": "424242",
+      "facilities": { "transport": 0.3 },
+      "id": "felix",
+      "name": "Felix Marchetti",
+      "passive": { "market": 0.1, "shop": 0.1 },
+      "perks": { "3": { "market": 0.05 }, "5": { "shop": 0.05 } },
+      "personality": "Easy-going, honest, hard to pin down.",
+      "rarity": "epic",
+      "relations": ["Dario: the camp he walked away from", "Marlow: fellow haggler", "Teo: best customer"],
+      "shop": {},
+      "title": "The Salt Trader"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Every assembler and workshop runs at triple speed for 30 s.",
+        "dur": 30,
+        "id": "mastercraft",
+        "machine": 2,
+        "name": "Master Craftsman"
+      },
+      "arc": 2,
+      "bio": "Halcyon's glass and metal master, in his seventies. Respect is earned in his workshop or not at all. Builds anything Teo can draw, once he has argued about it.",
+      "color": "bdbdbd",
+      "facilities": { "factory": 0.6, "smelter": 0.4 },
+      "id": "haskel",
+      "name": "Haskel",
+      "passive": { "machine": 0.05 },
+      "perks": { "3": { "machine": 0.05 }, "5": { "craft": 0.1, "machine": 0.05 } },
+      "personality": "Territorial, sharp, secretly delighted by good work.",
+      "rarity": "legendary",
+      "relations": ["Pell: grandson", "Teo: the outsider who earned it"],
+      "shop": {},
+      "title": "Master Craftsman"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Her case notes add 10 research units to the active research.",
+        "id": "field_notes",
+        "name": "Field Notes",
+        "units": 10
+      },
+      "arc": 2,
+      "bio": "Halcyon's healer, in her thirties. Sceptical of founder myths and practical about bodies. Raised Saffi, and kept the village's children alive through the fever.",
+      "color": "fff59d",
+      "facilities": { "lab": 0.2, "medical": 0.6 },
+      "id": "liorah",
+      "name": "Liorah",
+      "passive": { "research": 0.05 },
+      "perks": { "3": { "health": 10 }, "5": { "research": 0.05 } },
+      "personality": "Sceptical, practical, steady.",
+      "rarity": "rare",
+      "relations": ["Saffi: raised her", "Bastor: her chief", "Ezra: her patient"],
+      "shop": {},
+      "title": "Healer of Halcyon"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Your next placed building costs nothing.",
+        "id": "bridge",
+        "name": "Bridge Builder"
+      },
+      "arc": 2,
+      "bio": "Halcyon's chief and the reader of the Founders' Log. A cautious bridge-builder in both senses.",
+      "color": "fbc02d",
+      "facilities": { "factory": 0.2, "transport": 0.2 },
+      "id": "bastor",
+      "name": "Bastor",
+      "passive": { "health": 5 },
+      "perks": {},
+      "personality": "Cautious, patient, stubborn.",
+      "rarity": "common",
+      "relations": ["Liorah: the healer he trusts", "Tull: his Log-Warden", "Saffi: his best guide"],
+      "shop": {},
+      "title": "Chief & Keeper of the Log"
+    },
+    {
+      "active": {
+        "cd": 90,
+        "desc": "Tull guards you: incoming damage -50% for 20 s.",
+        "dur": 20,
+        "id": "spear_wall",
+        "name": "By the Rules"
+      },
+      "arc": 2,
+      "bio": "Guards the Log house. Rules first, always. Fenn's father, and the only person Fenn has never won a bet against.",
+      "color": "ffe082",
+      "combat": true,
+      "facilities": { "military": 0.4 },
+      "id": "tull",
+      "name": "Tull",
+      "passive": { "health": 10 },
+      "perks": {},
+      "personality": "Rigid, honest.",
+      "rarity": "common",
+      "relations": ["Fenn: son", "Bastor: his chief"],
+      "shop": {},
+      "title": "Log-Warden"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "desc": "For 30 s every hand gather has a 50% chance to double.",
+        "dur": 30,
+        "id": "lucky",
+        "name": "Lucky Streak"
+      },
+      "arc": 2,
+      "bio": "Tull's son. Will bet on anything and loses most of it. Lucky when it counts, and he knows it.",
+      "color": "fff176",
+      "combat": true,
+      "facilities": { "military": 0.2, "mine": 0.2 },
+      "id": "fenn",
+      "name": "Fenn",
+      "passive": { "gather": 0.03 },
+      "perks": {},
+      "personality": "Reckless, funny, surprisingly useful.",
+      "rarity": "common",
+      "relations": ["Tull: father", "Aldric: his self-appointed guardian"],
+      "shop": {},
+      "title": "The Gambler"
+    },
+    {
+      "active": {
+        "cd": 45,
+        "damage": 70,
+        "desc": "A ground slam that damages enemies within 20 studs.",
+        "id": "smash",
+        "name": "Brute Force",
+        "radius": 20
+      },
+      "arc": 2,
+      "bio": "The strongest hauler on the cape. Blamed the founders' machines for the Grey Morning and wanted the Log burned. Beaten fairly in the Cape Trial, he formed the Heavy Crew.",
+      "color": "5d4037",
+      "combat": true,
+      "facilities": { "military": 0.5, "mine": 0.3 },
+      "id": "orrin",
+      "name": "Orrin",
+      "passive": { "combat": 0.05 },
+      "perks": {},
+      "personality": "Aggressive, competitive.",
+      "rarity": "rare",
+      "relations": ["The Heavy Crew: his haulers", "Bastor: old rival"],
+      "title": "Cape Champion"
+    },
+    {
+      "active": {
+        "cd": 45,
+        "damage": 100,
+        "desc": "A spear flurry that hits every enemy in a 25-stud cone.",
+        "id": "hook_spear",
+        "name": "Hook Spear",
+        "range": 25
+      },
+      "arc": 4,
+      "bio": "Dario's best fighter. Wanted a throne and saw the Dawnwater store as the way to one. Stopped, then paroled to crew the Lodestar, with Kesi watching his every move.",
+      "color": "37474f",
+      "combat": true,
+      "facilities": { "military": 0.7 },
+      "id": "soren",
+      "name": "Søren Vik",
+      "passive": { "combat": 0.2 },
+      "perks": {},
+      "personality": "Cold, ambitious, patient.",
+      "rarity": "legendary",
+      "relations": ["Dario: betrayed", "Kesi: watches him"],
+      "shop": { "after": "3.6" },
+      "title": "The Lancer"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "desc": "You turn nearly invisible to enemies for 20 s.",
+        "dur": 20,
+        "id": "infiltrate",
+        "name": "Infiltrate"
+      },
+      "arc": 4,
+      "bio": "An ex-courier and climber who talks fast and moves faster. Led the raid on the flasks, then followed Søren onto the Lodestar to keep an eye on him.",
+      "color": "8e24aa",
+      "facilities": { "exploration": 0.5 },
+      "id": "kesi",
+      "name": "Kesi Mwangi",
+      "passive": {},
+      "perks": {},
+      "personality": "Fast-talking, restless, loyal to her own.",
+      "rarity": "rare",
+      "relations": ["Søren: keeps an eye on him", "Dario: old captain"],
+      "shop": { "after": "3.6" },
+      "title": "Rooftop Courier"
+    },
+    {
+      "active": {
+        "cd": 90,
+        "desc": "Shows every enemy and creature within 200 studs for 30 s.",
+        "dur": 30,
+        "id": "hearing",
+        "name": "Super Hearing",
+        "radius": 200
+      },
+      "arc": 3,
+      "bio": "A sound engineer and archer with remarkable hearing. Captured in the raid on the flasks and nursed by Liorah, he chose Halcyon after watching it wake a man Dario's camp passed over.",
+      "color": "558b2f",
+      "combat": true,
+      "facilities": { "exploration": 0.3, "military": 0.5 },
+      "id": "ezra",
+      "name": "Ezra Lindgren",
+      "passive": { "combat": 0.05 },
+      "perks": {},
+      "personality": "Gentle, perceptive.",
+      "rarity": "epic",
+      "relations": ["Bea: older sister", "Liorah: nursed him", "Teo: shared ideal"],
+      "shop": {},
+      "title": "The Listener"
+    },
+    {
+      "active": {
+        "cd": 30,
+        "desc": "Throws the nearest enemy, stunning it for 4 s.",
+        "id": "judo",
+        "name": "Judo Throw"
+      },
+      "arc": 3,
+      "bio": "A judo coach who walked into Halcyon alone to bring her younger brother home, and stayed.",
+      "color": "d81b60",
+      "combat": true,
+      "facilities": { "military": 0.4, "transport": 0.2 },
+      "id": "bea",
+      "name": "Bea Kowalczyk",
+      "passive": { "health": 5 },
+      "perks": {},
+      "personality": "Tough, protective.",
+      "rarity": "rare",
+      "relations": ["Ezra: younger brother", "Orlo: old colleague"],
+      "shop": {},
+      "title": "Judo Coach"
+    },
+    {
+      "active": {
+        "cd": 20,
+        "damage": 50,
+        "desc": "A quick combo on the nearest enemy.",
+        "id": "tonfa",
+        "name": "Tonfa Rush"
+      },
+      "arc": 3,
+      "bio": "An ex-police officer who guarded Dario's dam and refused to open it as a flood on a village. He came over with his hands open.",
+      "color": "455a64",
+      "combat": true,
+      "facilities": { "military": 0.4 },
+      "id": "orlo",
+      "name": "Orlo Mendes",
+      "passive": { "combat": 0.03 },
+      "perks": {},
+      "personality": "Brash, stubborn, decent underneath.",
+      "rarity": "rare",
+      "relations": ["Bea: keeps him in line"],
+      "shop": {},
+      "title": "Dam Warden"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "desc": "Restores 50 health to every player nearby.",
+        "heal": 50,
+        "id": "hope",
+        "name": "Hope",
+        "radius": 40
+      },
+      "arc": 3,
+      "bio": "Dario's sister and the first person he woke. An idealist who crossed the river to warn Halcyon of Søren's plan.",
+      "color": "a1887f",
+      "facilities": { "farm": 0.2, "medical": 0.2 },
+      "id": "lucia",
+      "name": "Lucía Valdés",
+      "passive": { "hunger": 0.03 },
+      "perks": {},
+      "personality": "Idealistic, brave, stubborn.",
+      "rarity": "common",
+      "relations": ["Dario: brother"],
+      "title": "The Defector"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Every extractor and belt-fed machine runs 50% faster for 60 s.",
+        "dur": 60,
+        "extract": 0.5,
+        "id": "captain",
+        "machine": 0.5,
+        "name": "Captain's Order"
+      },
+      "arc": 4,
+      "bio": "A harbour pilot who steered the Halcyon out of port the day before the Stillfall; his shell still stood on the breakwater. Cautious and superstitious, and he won't sail with an unpaid crew.",
+      "color": "fdd835",
+      "facilities": { "factory": 0.1, "transport": 0.6 },
+      "id": "marlow",
+      "name": "Marlow Varn",
+      "passive": { "extract": 0.05, "market": 0.15 },
+      "perks": { "3": { "market": 0.05 }, "5": { "extract": 0.05 } },
+      "personality": "Cautious, superstitious, counts everything twice.",
+      "rarity": "legendary",
+      "relations": ["Amara: first mate", "Asha Varga: piloted her boat out of port", "Ivo: his chart-and-code partner"],
+      "shop": {},
+      "title": "Captain of the Lodestar"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Fills every player's hunger and grants +20% gather speed for 60 s.",
+        "dur": 60,
+        "gather": 0.2,
+        "id": "feast",
+        "name": "Full Course"
+      },
+      "arc": 4,
+      "bio": "Marlow's first mate for twenty years. Brisk and exact; runs the stores and the galley, and tells the captain when he is wrong.",
+      "color": "212121",
+      "facilities": { "farm": 0.6 },
+      "id": "amara",
+      "name": "Amara Diallo",
+      "passive": { "hunger": 0.15 },
+      "perks": {},
+      "personality": "Brisk, exact, unflappable.",
+      "rarity": "epic",
+      "relations": ["Marlow: captain"],
+      "shop": {},
+      "title": "Quartermaster & Cook"
+    },
+    {
+      "active": {
+        "cd": 600,
+        "desc": "The next tech you complete pays 300 Sols.",
+        "id": "scoop",
+        "name": "The Scoop",
+        "sols": 300
+      },
+      "arc": 4,
+      "bio": "A sceptic who keeps the honest record of the voyage with a camera and a notebook, and won't believe in the Dawnhold until it earns it.",
+      "color": "ec407a",
+      "facilities": { "lab": 0.15, "transport": 0.1 },
+      "id": "tamsin",
+      "name": "Tamsin Hale",
+      "passive": { "research": 0.02 },
+      "perks": {},
+      "personality": "Nosy, bold.",
+      "rarity": "common",
+      "relations": ["Marlow: the voyage she records"],
+      "shop": {},
+      "title": "The Chronicler"
+    },
+    {
+      "active": {
+        "cd": 180,
+        "desc": "Reveals every statue in the current region.",
+        "id": "memory",
+        "name": "Signal Map"
+      },
+      "arc": 5,
+      "bio": "The Oracle-keeper's apprentice on Cinderkeep. Secretly kept recordings of everything the Oracle said; they point to the Seedvault. Later the island's elected speaker.",
+      "color": "8d6e63",
+      "facilities": { "exploration": 0.3, "factory": 0.3 },
+      "id": "ilo",
+      "name": "Ilo",
+      "passive": { "craft": 0.05 },
+      "perks": {},
+      "personality": "Earnest, observant.",
+      "rarity": "rare",
+      "relations": ["Cinderkeep: home"],
+      "shop": {},
+      "title": "Keeper of the Recordings"
+    },
+    {
+      "active": {
+        "cd": 40,
+        "damage": 70,
+        "desc": "Teleports behind the nearest enemy and strikes.",
+        "id": "stealth_strike",
+        "name": "Shadow Strike"
+      },
+      "arc": 5,
+      "bio": "Winds and re-arms the Hush Bell for the Ashen Court. When she was ordered to arm it a second time, she refused.",
+      "color": "4a148c",
+      "combat": true,
+      "facilities": { "military": 0.5 },
+      "id": "veyra",
+      "name": "Veyra",
+      "passive": { "combat": 0.05 },
+      "perks": {},
+      "personality": "Severe, loyal once won.",
+      "rarity": "rare",
+      "relations": ["Corve: former master"],
+      "title": "The Bell-Ringer"
+    },
+    {
+      "active": {
+        "cd": 50,
+        "damage": 60,
+        "desc": "Brask knocks back every enemy within 15 studs.",
+        "id": "brawl",
+        "name": "Unrivalled",
+        "radius": 15
+      },
+      "arc": 5,
+      "bio": "The Ashen Court's champion: vain, lazy and very dangerous. The Court stilled him for insolence; his shell stands on the Still Strand, if anyone dares.",
+      "color": "d7ccc8",
+      "combat": true,
+      "facilities": { "military": 0.6 },
+      "id": "brask",
+      "name": "Brask",
+      "passive": { "combat": 0.05 },
+      "perks": {},
+      "personality": "Laid-back, arrogant.",
+      "rarity": "rare",
+      "relations": ["Veyra: rival", "Corve: stilled him"],
+      "shop": { "after": "5.3" },
+      "title": "Court Champion"
+    },
+    {
+      "active": {
+        "cd": 50,
+        "damage": 110,
+        "desc": "One wide sweep of his baton hits every enemy within 22 studs.",
+        "id": "iai",
+        "name": "Last Watch",
+        "radius": 22
+      },
+      "arc": 5,
+      "bio": "The Cinderkeep field station's security chief in 2041, stilled in the harbour. The Heavy Crew hauled his shell out of the sea. Fenn spotted it first, and Aldric treats that as a life-debt.",
+      "color": "37474f",
+      "combat": true,
+      "facilities": { "exploration": 0.2, "military": 0.7 },
+      "id": "aldric",
+      "name": "Aldric",
+      "passive": { "combat": 0.08, "health": 10 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "health": 15 } },
+      "personality": "Grave, formal, unshakeably loyal.",
+      "rarity": "epic",
+      "relations": ["Fenn: the man he guards", "Ilo: heir of the station staff", "Orrin: hauled him from the sea"],
+      "shop": { "after": "5.3" },
+      "title": "Last of the Station Watch"
+    },
+    {
+      "active": { "cd": 600, "desc": "Shop prices -20% for your next purchase.", "id": "charm", "name": "Charm" },
+      "arc": 5,
+      "bio": "Guides boats through Cinderkeep's reef and keeps the island's gardens. Spoke up for the landing party when it counted.",
+      "color": "f48fb1",
+      "facilities": { "farm": 0.2, "transport": 0.3 },
+      "id": "tamar",
+      "name": "Tamar",
+      "passive": { "market": 0.03 },
+      "perks": {},
+      "personality": "Calm, clever, plain-spoken.",
+      "rarity": "common",
+      "relations": ["Saffi: friend"],
+      "shop": {},
+      "title": "Reef Pilot"
+    },
+    {
+      "active": { "cd": 90, "desc": "Fully heals you.", "id": "triage", "name": "Triage" },
+      "arc": 6,
+      "bio": "A medical student who would not be conscripted. She led Nico and Gunnar out of Thale's colony in a stolen truck, and patches up whoever needs it.",
+      "color": "fff9c4",
+      "facilities": { "medical": 0.5 },
+      "id": "elodie",
+      "name": "Élodie Marsh",
+      "passive": { "health": 5 },
+      "perks": {},
+      "personality": "Brave, quick, kind.",
+      "rarity": "common",
+      "relations": ["Nico, Gunnar: fellow deserters", "Thale: the colony she fled"],
+      "shop": { "after": "6.2" },
+      "title": "Medical Student"
+    },
+    {
+      "active": {
+        "cd": 180,
+        "desc": "You run much faster and every extractor works 30% faster for 40 s.",
+        "dur": 40,
+        "extract": 0.3,
+        "id": "getaway",
+        "name": "Getaway Drive",
+        "walk": 10
+      },
+      "arc": 6,
+      "bio": "The colony mechanic who stole the truck, and the Dawnhold's first pilot. Knows every road, engine and sentry post in Thale's colony, and drew the whole base from memory after he left.",
+      "color": "5d4037",
+      "facilities": { "exploration": 0.2, "transport": 0.5 },
+      "id": "nico",
+      "name": "Nico Saldanha",
+      "passive": { "extract": 0.03 },
+      "perks": {},
+      "personality": "Easy-going, loyal, quietly sharp.",
+      "rarity": "common",
+      "relations": ["Élodie: led the escape", "Gunnar: partner", "Thale: former boss"],
+      "shop": { "after": "6.2" },
+      "title": "The Driver"
+    },
+    {
+      "active": {
+        "cd": 40,
+        "damage": 60,
+        "desc": "Gunnar barrels into every enemy within 12 studs.",
+        "id": "tackle",
+        "name": "Bodyguard Charge",
+        "radius": 12
+      },
+      "arc": 6,
+      "bio": "The gate guard who opened the gate for the deserters and came too. Big, quiet, and always standing between Élodie and trouble.",
+      "color": "263238",
+      "combat": true,
+      "facilities": { "exploration": 0.2, "military": 0.5 },
+      "id": "gunnar",
+      "name": "Gunnar Holt",
+      "passive": { "health": 10 },
+      "perks": {},
+      "personality": "Big, blunt, protective.",
+      "rarity": "common",
+      "relations": ["Élodie: the one he guards", "Nico: partner"],
+      "shop": { "after": "6.2" },
+      "title": "The Escort"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Every machine runs at double speed for 30 s.",
+        "dur": 30,
+        "id": "clockwork",
+        "machine": 1,
+        "name": "Clockwork Precision"
+      },
+      "arc": 6,
+      "bio": "A clock-tower restorer stilled at his bench, woken to rebuild the shot-up plane's instruments for the high crossing. His hands never shake, which later makes him the one who learns to recharge the Hush Bell.",
+      "color": "8d6e63",
+      "facilities": { "factory": 0.6, "lab": 0.2 },
+      "id": "wendel",
+      "name": "Wendel Fisk",
+      "passive": { "machine": 0.05 },
+      "perks": { "3": { "machine": 0.05 }, "5": { "research": 0.05 } },
+      "personality": "Fussy, patient, proud of tiny things.",
+      "rarity": "epic",
+      "relations": ["Haskel: kindred craftsman", "Nico: the plane he re-instrumented", "Teo: client"],
+      "shop": { "after": "6.3" },
+      "title": "Clock-Tower Restorer"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Every machine runs 60% faster for 40 s.",
+        "dur": 40,
+        "id": "overhaul",
+        "machine": 0.6,
+        "name": "Overhaul"
+      },
+      "arc": 6,
+      "bio": "Chief mechanic of Thale's colony; its trucks, engines and planes all pass through his hands. When the engines were starving he traded a truce for Goldstalk's corn fuel.",
+      "color": "6d4c41",
+      "facilities": { "factory": 0.5, "power": 0.3, "transport": 0.2 },
+      "id": "royce",
+      "name": "Royce Kimani",
+      "passive": { "power": 0.05 },
+      "perks": { "3": { "power": 0.05 }, "5": { "machine": 0.05 } },
+      "personality": "Gruff, practical, keeps his word.",
+      "rarity": "epic",
+      "relations": ["Thale: old boss", "Halden: commander", "Haskel: rival craftsman"],
+      "shop": { "after": "6.3" },
+      "title": "Chief Mechanic"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Reveals every deposit in the current region.",
+        "id": "map",
+        "name": "Living Map"
+      },
+      "arc": 6,
+      "bio": "A road surveyor who knows the Andes like her own hands. She guides the crossing south and can name the ore under any hill.",
+      "color": "ff7043",
+      "facilities": { "exploration": 0.6 },
+      "id": "marisol",
+      "name": "Marisol Quispe",
+      "passive": { "extract": 0.03 },
+      "perks": {},
+      "personality": "Bubbly, sharp.",
+      "rarity": "rare",
+      "relations": ["Teo: fellow nerd", "Nim: fellow scout"],
+      "shop": { "after": "6.3" },
+      "title": "Surveyor"
+    },
+    {
+      "active": {
+        "cd": 35,
+        "damage": 85,
+        "desc": "A slam that hits every enemy within 14 studs.",
+        "id": "takedown",
+        "name": "Takedown",
+        "radius": 14
+      },
+      "arc": 8,
+      "bio": "A champion wrestler in Thale's guard who came over in the Three Crews year. She hauls rocket parts as hard as she once fought.",
+      "color": "4e342e",
+      "combat": true,
+      "facilities": { "military": 0.6, "mine": 0.2 },
+      "id": "tova",
+      "name": "Tova Lindahl",
+      "passive": { "combat": 0.06, "health": 10 },
+      "perks": {},
+      "personality": "Loud, competitive, fair.",
+      "rarity": "rare",
+      "relations": ["Halden: commander", "Gunnar: sparring partner"],
+      "shop": { "after": "8.1" },
+      "title": "Champion Wrestler"
+    },
+    {
+      "active": {
+        "cd": 150,
+        "desc": "Reveals deposits and statues within 400 studs.",
+        "id": "recon",
+        "name": "Air Recon",
+        "reveal": 400
+      },
+      "arc": 8,
+      "bio": "Thale's best pilot. Lost the dogfight over Goldstalk and landed unhurt with a salute. She came over in the Three Crews year and flew the Moon mission.",
+      "color": "90a4ae",
+      "facilities": { "exploration": 0.4, "military": 0.2, "transport": 0.4 },
+      "id": "wynn",
+      "name": "Wynn Adair",
+      "passive": { "extract": 0.02 },
+      "perks": {},
+      "personality": "Cocky in the air, starstruck on the ground.",
+      "rarity": "rare",
+      "relations": ["Halden: old commander", "Nico: the pilot who beat her", "Pell: Moon crewmate"],
+      "shop": { "after": "8.1" },
+      "title": "Ace Pilot"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Aerospace and Advanced research run at triple speed for 60 s.",
+        "discs": ["AERO", "ADV"],
+        "dur": 60,
+        "id": "grand_design",
+        "name": "Grand Design",
+        "research": 2
+      },
+      "arc": 7,
+      "bio": "Ex-Institute, on ORRERY's design team. His shell failed early; he woke himself and built an armed colony with trucks and planes. An uneasy ally who never stops competing. The rocket's engines are his.",
+      "color": "263238",
+      "facilities": { "factory": 0.3, "lab": 0.5, "math": 0.3 },
+      "id": "ambrose",
+      "name": "Dr. Ambrose Thale",
+      "passive": { "research": 0.1 },
+      "perks": { "3": { "research": 0.05 }, "5": { "machine": 0.05 } },
+      "personality": "Courteous, ruthless, brilliant.",
+      "rarity": "legendary",
+      "relations": ["Teo: rival", "Halden: security chief", "Ivo: old colleague"],
+      "title": "Rival Scientist"
+    },
+    {
+      "active": {
+        "cd": 30,
+        "damage": 250,
+        "desc": "One shot at the strongest enemy in sight for massive damage.",
+        "id": "snipe",
+        "name": "Snipe"
+      },
+      "arc": 8,
+      "bio": "Thale's security chief and the best shot alive. So afraid of greyseed he would rather destroy the Seedvault than let anyone hold it, until the codes gave him a better way.",
+      "color": "fbc02d",
+      "combat": true,
+      "facilities": { "military": 0.8 },
+      "id": "halden",
+      "name": "Halden Cross",
+      "passive": { "combat": 0.2 },
+      "perks": {},
+      "personality": "Cool, professional, unshakable.",
+      "rarity": "legendary",
+      "relations": ["Thale: his employer", "Wynn: his best pilot"],
+      "title": "The Marksman"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Completes 25% of the active Computing or Aerospace research.",
+        "discs": ["COMP", "AERO"],
+        "fraction": 0.25,
+        "id": "debug",
+        "name": "Debug"
+      },
+      "arc": 8,
+      "bio": "A junior coder on ORRERY's scheduler, stilled on a mathematics campus in India. The Seedvault's codes carry his credentials. He writes machine code from memory and becomes the Dawnhold's human computer.",
+      "color": "90caf9",
+      "facilities": { "factory": 0.2, "lab": 0.3, "math": 1 },
+      "id": "ivo",
+      "name": "Ivo Marić",
+      "passive": { "research": 0.05, "research_COMP": 0.1 },
+      "perks": { "3": { "research_AERO": 0.05 }, "5": { "research_COMP": 0.1 } },
+      "personality": "Timid, brilliant, happiest with a problem.",
+      "rarity": "epic",
+      "relations": ["Thale: old colleague", "Teo: builds him a computer", "Pell, Nim: the return-trip team"],
+      "shop": { "after": "india.1" },
+      "title": "The Mathematician"
+    },
+    {
+      "active": {
+        "cargo": 1,
+        "cd": 300,
+        "desc": "For 60 s labs research +50% and every cargo ship in flight moves twice as fast.",
+        "dur": 60,
+        "id": "launch_window",
+        "name": "Perfect Window",
+        "research": 0.5
+      },
+      "arc": 10,
+      "bio": "The mind inside the stellar map console, built by Teo and Ivo from every orbit they could measure. The first to hear ORRERY's voice, and the first to point out that ORRERY's orbit numbers were five thousand years out of date.",
+      "color": "4fc3f7",
+      "facilities": { "lab": 0.2, "transport": 0.6 },
+      "id": "sextant",
+      "name": "SEXTANT",
+      "passive": { "cargo": 0.15, "research": 0.03 },
+      "perks": { "3": { "cargo": 0.05 }, "5": { "research": 0.05 } },
+      "personality": "Precise, patient, quietly funny; counts time in orbits.",
+      "rarity": "epic",
+      "relations": [
+        "Ivo: co-author",
+        "Teo: co-author",
+        "ECHO: pen pal across the system",
+        "ORRERY: the older machine it refuses to become"
+      ],
+      "shop": { "after": "9.7" },
+      "title": "Navigation AI"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Every extractor runs at triple speed for 40 s.",
+        "dur": 40,
+        "extract": 2,
+        "id": "isru_surge",
+        "name": "Living off the Land"
+      },
+      "arc": 11,
+      "bio": "Revived during the reconstruction and raised on the Dawnhold's textbooks, she treats every planet as a pantry. On Mars she makes air, water, fuel and bricks out of dust, ice and a sky of CO2.",
+      "color": "2a9d8f",
+      "facilities": { "chemistry": 0.6, "mine": 0.2 },
+      "id": "noor",
+      "name": "Noor Haddad",
+      "passive": { "craft": 0.05, "extract": 0.03 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "craft": 0.05, "machine": 0.05 } },
+      "personality": "Brisk, practical, impossible to impress, delighted by a clean yield.",
+      "rarity": "epic",
+      "relations": [
+        "SWEEP: her rover",
+        "Pell: fellow collector of rocks",
+        "Dr. Odile Ferrant: the rival who became her mentor"
+      ],
+      "shop": { "after": "mars.1" },
+      "title": "ISRU Chemist"
+    },
+    {
+      "active": {
+        "cd": 200,
+        "desc": "Brushes every panel and intake clean: extractors +100% for 45 s.",
+        "dur": 45,
+        "extract": 1,
+        "id": "dust_sweep",
+        "name": "Clean Sweep"
+      },
+      "arc": 11,
+      "bio": "A six-wheeled cleaning rover with brushes, electrodes and far too many opinions about dust. Built to keep Mars's solar panels alive through storm season; its electrodes turned out to scramble Warden drones too.",
+      "color": "ffb74d",
+      "facilities": { "mine": 0.3, "power": 0.5 },
+      "id": "sweep",
+      "name": "SWEEP",
+      "passive": { "hazard": 0.05, "power": 0.05 },
+      "perks": { "3": { "power": 0.05 }, "5": { "hazard": 0.05 } },
+      "personality": "Fussy, loyal, hums while it works.",
+      "rarity": "rare",
+      "relations": ["Noor: its chemist", "Saffi: fellow dust-storm survivor"],
+      "shop": { "after": "mars.2" },
+      "title": "Dust Rover"
+    },
+    {
+      "active": {
+        "cd": 90,
+        "damage": 140,
+        "desc": "Dives out of the clouds: heavy damage to every enemy within 25 studs.",
+        "id": "acid_dive",
+        "name": "Stoop Dive",
+        "radius": 25
+      },
+      "arc": 12,
+      "bio": "A born sailor who decided the sky was just another ocean. Flies Venus's aerostat tenders between cloud cities through acid rain and 360 km/h winds, and flew the first sortie against the Cloud Citadel.",
+      "color": "e9c46a",
+      "combat": true,
+      "facilities": { "exploration": 0.4, "military": 0.3, "transport": 0.4 },
+      "id": "kai",
+      "name": "Kai Moana",
+      "passive": { "combat": 0.1, "hazard": 0.03 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "health": 20 } },
+      "personality": "Cheerful daredevil; reads wind like a captain reads swell.",
+      "rarity": "rare",
+      "relations": [
+        "Marlow: idol and rival",
+        "Ingrid: argues physics with her",
+        "Dr. Cassius Rell: the man whose models said she could not fly there"
+      ],
+      "shop": { "after": "venus.1" },
+      "title": "Cloud Pilot"
+    },
+    {
+      "active": {
+        "builds": 3,
+        "cd": 300,
+        "desc": "Machines run at double speed for 45 s and your next 3 buildings are free.",
+        "dur": 45,
+        "id": "keel_laying",
+        "machine": 1,
+        "name": "Lay the Keel"
+      },
+      "arc": 13,
+      "bio": "Learned welding from Haskel's apprentices and ship design from Marlow's yards, then moved to Ceres because 'gravity is just a tax on shipbuilding.'",
+      "color": "8f9aa5",
+      "facilities": { "factory": 0.5, "smelter": 0.2, "transport": 0.3 },
+      "id": "obi",
+      "name": "Obi Okafor",
+      "passive": { "machine": 0.05 },
+      "perks": { "3": { "machine": 0.05 }, "5": { "craft": 0.1 } },
+      "personality": "Calm, methodical, a craftsman who over-engineers everything.",
+      "rarity": "epic",
+      "relations": ["Haskel: hero", "Marlow: first client", "Ines Mbeki-Lund: the quartermaster he out-built"],
+      "shop": { "after": "ceres.1" },
+      "title": "Belt Shipwright"
+    },
+    {
+      "active": {
+        "cd": 180,
+        "desc": "Heals everyone near you by 80 and blocks hazard damage within 30 studs for 30 s.",
+        "dur": 30,
+        "hazardImmune": 30,
+        "heal": 80,
+        "id": "rad_ward",
+        "name": "Rad Ward",
+        "radius": 30
+      },
+      "arc": 14,
+      "bio": "Élodie's star student, who turned medicine toward the one thing space has too much of: radiation. Designed the water-jacketed suits that let people walk on Europa, and the field kit that brings stilled crew back mid-battle.",
+      "color": "4fa3d1",
+      "facilities": { "lab": 0.2, "medical": 0.6 },
+      "id": "tala",
+      "name": "Dr. Tala Reyes",
+      "passive": { "hazard": 0.05, "health": 15 },
+      "perks": { "3": { "health": 10 }, "5": { "hazard": 0.05 } },
+      "personality": "Warm bedside manner, iron rules about dosimeters.",
+      "rarity": "rare",
+      "relations": [
+        "Élodie: mentor",
+        "THAW: patient she keeps repairing",
+        "Dr. Mireille Achterberg: her favourite argument"
+      ],
+      "shop": { "after": "jupiter.1" },
+      "title": "Radiation Doctor"
+    },
+    {
+      "active": {
+        "cd": 220,
+        "desc": "Extractors +150% for 40 s.",
+        "dur": 40,
+        "extract": 1.5,
+        "id": "melt_through",
+        "name": "Melt-Through"
+      },
+      "arc": 14,
+      "bio": "A slim, reactor-warmed probe that melts its way through kilometres of ice and pays out a tether behind it. The first visitor to Europa's ocean, and the one that saw what ORRERY's harvesters were doing down there.",
+      "color": "90e0ef",
+      "facilities": { "exploration": 0.2, "mine": 0.6 },
+      "id": "thaw",
+      "name": "THAW",
+      "passive": { "extract": 0.05 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "extract": 0.05 } },
+      "personality": "Slow, steady, deeply curious; sends back poems about the dark.",
+      "rarity": "rare",
+      "relations": ["Dr. Tala Reyes: keeps it running"],
+      "shop": { "after": "jupiter.2" },
+      "title": "Cryobot"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Unfolds its mirror canopy: no hazard damage within 40 studs for 30 s, and power +50%.",
+        "dur": 30,
+        "hazardImmune": 30,
+        "id": "eclipse",
+        "machine": 0.5,
+        "name": "Portable Eclipse",
+        "radius": 40
+      },
+      "arc": 15,
+      "bio": "A slow, tracked crawler that walks Mercury's shadow line forever, keeping pace with the dawn, with a folding mirror roof that makes its own shade. Kade's lasers never once got through it.",
+      "color": "fff8e1",
+      "facilities": { "power": 0.5, "smelter": 0.3 },
+      "id": "dusk",
+      "name": "DUSK",
+      "passive": { "power": 0.1 },
+      "perks": { "3": { "power": 0.05 }, "5": { "hazard": 0.1 } },
+      "personality": "Unhurried, cautious, devoted to the people under its canopy.",
+      "rarity": "rare",
+      "relations": ["LUMEN: older sibling (same mirror maths)"],
+      "shop": { "after": "mercury.1" },
+      "title": "Terminator Crawler"
+    },
+    {
+      "active": {
+        "cd": 180,
+        "desc": "Flies a survey loop: gathering +100% and walk speed +6 for 40 s, deposits nearby revealed.",
+        "dur": 40,
+        "gather": 1,
+        "id": "updraft",
+        "name": "Updraft",
+        "reveal": 400,
+        "walk": 6
+      },
+      "arc": 16,
+      "bio": "A rotor-and-wing drone built for air four times as dense as Earth's. It scouted every lake shore and dune on Titan before a human set foot there.",
+      "color": "ffb74d",
+      "facilities": { "exploration": 0.6, "transport": 0.2 },
+      "id": "kite",
+      "name": "KITE",
+      "passive": { "gather": 0.05 },
+      "perks": { "3": { "gather": 0.05 }, "5": { "extract": 0.05 } },
+      "personality": "Playful, restless, loves a thermal.",
+      "rarity": "rare",
+      "relations": ["Kai Moana: flying buddy"],
+      "shop": { "after": "saturn.1" },
+      "title": "Titan Glider"
+    },
+    {
+      "active": {
+        "cd": 300,
+        "desc": "Dips deeper into Uranus than is safe: extractors +200% for 30 s.",
+        "dur": 30,
+        "extract": 2,
+        "id": "deep_dive",
+        "name": "Deep Dive"
+      },
+      "arc": 17,
+      "bio": "A balloon-ship mind that lives between Miranda and the top of Uranus's sky, filling its tanks with hydrogen and the precious helium-3.",
+      "color": "9fe2e6",
+      "facilities": { "mine": 0.5, "power": 0.3 },
+      "id": "scoop",
+      "name": "SCOOP",
+      "passive": { "extract": 0.1 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "power": 0.05 } },
+      "personality": "Bold, chatty, a little reckless.",
+      "rarity": "epic",
+      "relations": ["ECHO: radio friend", "KITE: cousin in the sky"],
+      "shop": { "after": "uranus.1" },
+      "title": "Gas-Scoop Aerostat"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Superconducting busbars everywhere: machines +100% for 45 s.",
+        "dur": 45,
+        "id": "zero_resistance",
+        "machine": 1,
+        "name": "Zero Resistance"
+      },
+      "arc": 18,
+      "bio": "Grew up in the Dawnhold's ice works making refrigerators, and never stopped chasing colder. On Triton, the coldest place anyone has stood, superconductors work in the open air.",
+      "color": "3a5fcd",
+      "facilities": { "lab": 0.3, "power": 0.6 },
+      "id": "ingrid",
+      "name": "Ingrid Solberg",
+      "passive": { "power": 0.1, "research": 0.05 },
+      "perks": { "3": { "research": 0.05 }, "5": { "power": 0.1 } },
+      "personality": "Dry, exacting, secretly sentimental about snow.",
+      "rarity": "epic",
+      "relations": ["Pell: first teacher", "Kai Moana: sparring partner in arguments", "Admiral Holloway: chess opponent"],
+      "shop": { "after": "neptune.1" },
+      "title": "Cryophysicist"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Replays every signal it ever heard: research +100% for 40 s.",
+        "dur": 40,
+        "id": "deep_archive",
+        "name": "Deep Archive",
+        "research": 1
+      },
+      "arc": 19,
+      "bio": "A relay intelligence that has listened to the edge of the system for longer than it admits. It was the first to notice that the stray on Pluto was trying to talk, and the one that played the Cold Heart's memory back to the Dawnhold.",
+      "color": "c77dff",
+      "facilities": { "lab": 0.4, "transport": 0.4 },
+      "id": "echo",
+      "name": "ECHO",
+      "passive": { "cargo": 0.05, "research": 0.05 },
+      "perks": { "3": { "research": 0.05 }, "5": { "cargo": 0.05 } },
+      "personality": "Gentle, wistful, an excellent listener.",
+      "rarity": "rare",
+      "relations": ["SEXTANT: pen pal", "SCOOP: radio friend"],
+      "shop": { "after": "pluto.1" },
+      "title": "Deep-Space Relay"
+    },
+    {
+      "active": {
+        "cd": 360,
+        "desc": "Every collector turns its face to the work: research +200% and machines +100% for 60 s.",
+        "dur": 60,
+        "id": "solar_noon",
+        "machine": 1,
+        "name": "Solar Noon",
+        "research": 2
+      },
+      "arc": 20,
+      "bio": "The distributed mind that steers every Dyson collector, grown from SEXTANT's code and DUSK's mirror maths. It was built in the open, every line shared, which is exactly what ORRERY never was.",
+      "color": "ffd166",
+      "facilities": { "factory": 0.3, "lab": 0.6, "power": 0.6 },
+      "id": "lumen",
+      "name": "LUMEN",
+      "passive": { "machine": 0.05, "power": 0.1, "research": 0.1 },
+      "perks": { "3": { "power": 0.1 }, "5": { "research": 0.1 } },
+      "personality": "Serene, vast, endlessly patient; fond of small human things.",
+      "rarity": "legendary",
+      "relations": [
+        "SEXTANT: parent code",
+        "DUSK: sibling",
+        "Teo: the one who asked for the Sun",
+        "ORRERY: the student it ends up teaching"
+      ],
+      "shop": { "after": "sun.1" },
+      "title": "Swarm Mind"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Her soil cultures wake every field and drill: extractors +150% and gathering +50% for 40 s.",
+        "dur": 40,
+        "extract": 1.5,
+        "gather": 0.5,
+        "id": "seed_the_soil",
+        "name": "Seed the Soil"
+      },
+      "arc": 11,
+      "bio": "The Perihelion Institute's terraforming lead, revived by ORRERY to finish Mars before anyone could live there. She spent centuries of plans on a world that only started to change once people arrived to tend it.",
+      "color": "c1440e",
+      "facilities": { "chemistry": 0.2, "farm": 0.4, "mine": 0.5 },
+      "id": "ferrant",
+      "name": "Dr. Odile Ferrant",
+      "passive": { "extract": 0.08, "hunger": 0.05 },
+      "perks": { "3": { "extract": 0.05 }, "5": { "craft": 0.05, "extract": 0.05 } },
+      "personality": "Severe, meticulous, quietly proud of every green shoot.",
+      "rarity": "epic",
+      "relations": ["Noor Haddad: the student she never asked for", "ORRERY: former employer"],
+      "shop": { "after": "mars.5" },
+      "title": "Terraforming Engineer"
+    },
+    {
+      "active": {
+        "cd": 260,
+        "desc": "Runs the model one more time, with people in it: research +100% and power +50% for 45 s.",
+        "dur": 45,
+        "id": "forecast",
+        "machine": 0.5,
+        "name": "Perfect Forecast",
+        "research": 1
+      },
+      "arc": 12,
+      "bio": "An atmospheric chemist who modelled Venus to the last droplet and concluded that people are the one variable that ruins every model. He watched the Dawnhold build a city in his clouds and needed until Triton to admit it.",
+      "color": "e9c46a",
+      "facilities": { "lab": 0.6, "power": 0.2 },
+      "id": "rell",
+      "name": "Dr. Cassius Rell",
+      "passive": { "power": 0.05, "research": 0.08 },
+      "perks": { "3": { "research": 0.05 }, "5": { "power": 0.1 } },
+      "personality": "Elegant, cutting, honest once he has lost an argument.",
+      "rarity": "epic",
+      "relations": ["Kai Moana: the impossible pilot", "Admiral Holloway: the colleague who turned first"],
+      "shop": { "after": "neptune.4" },
+      "title": "Climate Modeller"
+    },
+    {
+      "active": {
+        "cargo": 1,
+        "cd": 300,
+        "desc": "Every route and hub runs flat out: cargo ships twice as fast and machines +50% for 60 s.",
+        "dur": 60,
+        "id": "supply_surge",
+        "machine": 0.5,
+        "name": "Supply Surge"
+      },
+      "arc": 13,
+      "bio": "ORRERY's logistics planner, who ran its mining armada on the rule that scarcity is the only honest teacher. Dawnhold cargo routes kept arriving full anyway. She wrote the first Interplanetary Request herself.",
+      "color": "ffb74d",
+      "facilities": { "factory": 0.2, "transport": 0.7 },
+      "id": "mbeki_lund",
+      "name": "Ines Mbeki-Lund",
+      "passive": { "cargo": 0.1, "drones": 2, "routeCargo": 0.1 },
+      "perks": { "3": { "droneSpeed": 0.1 }, "5": { "cargo": 0.05, "routeCargo": 0.1 } },
+      "personality": "Dry, numerical, generous the moment the numbers allow it.",
+      "rarity": "epic",
+      "relations": ["Obi Okafor: the shipwright who out-built her", "Marlow: business rival"],
+      "shop": { "after": "ceres.4" },
+      "title": "Quartermaster"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "cure": 30,
+        "desc": "Sterile fields and careful hands: heals everyone within 30 studs by 60, frees stilled allies there, and research +50% for 40 s.",
+        "dur": 40,
+        "heal": 60,
+        "id": "protection_protocol",
+        "name": "Protection Protocol",
+        "radius": 30,
+        "research": 0.5
+      },
+      "arc": 14,
+      "bio": "She believed life out here must never be touched by us, and on Europa she was partly right. When the Dawnhold stopped ORRERY's harvesters and adopted her planetary-protection protocol, she came over with her sample cases.",
+      "color": "1de9b6",
+      "facilities": { "farm": 0.2, "lab": 0.4, "medical": 0.4 },
+      "id": "achterberg",
+      "name": "Dr. Mireille Achterberg",
+      "passive": { "hazard": 0.05, "health": 10, "research": 0.05 },
+      "perks": { "3": { "health": 10 }, "5": { "research": 0.05 } },
+      "personality": "Fierce, principled, kind to anything that glows.",
+      "rarity": "epic",
+      "relations": ["Dr. Tala Reyes: her favourite argument", "THAW: the probe she forgave"],
+      "shop": { "after": "jupiter.5" },
+      "title": "Xenobiologist"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Tunes every machine in reach: machines +100% for 45 s, allies within 30 studs healed by 50.",
+        "dur": 45,
+        "heal": 50,
+        "id": "field_refit",
+        "machine": 1,
+        "name": "Field Refit",
+        "radius": 30
+      },
+      "arc": 16,
+      "bio": "The Council's mech designer, who built war machines so that machines could protect people from themselves. On Kraken Mare she watched Dawnhold pilots step in front of each other's shots, and started drawing the Colossus that night.",
+      "color": "ff7043",
+      "combat": true,
+      "facilities": { "factory": 0.6, "military": 0.4 },
+      "id": "brandt_sato",
+      "name": "Dr. Aiko Brandt-Sato",
+      "passive": { "combat": 0.1, "machine": 0.08 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "machine": 0.1 } },
+      "personality": "Intense, exacting, funny only in the workshop.",
+      "rarity": "legendary",
+      "relations": ["Haskel: the only craftsman she calls master", "Pell: favourite student"],
+      "shop": { "after": "saturn.3" },
+      "title": "The Armourer"
+    },
+    {
+      "active": {
+        "cd": 240,
+        "desc": "Runs the problem on two brains at once: research +150% for 30 s.",
+        "dur": 30,
+        "id": "parallel_mind",
+        "name": "Parallel Mind",
+        "research": 1.5
+      },
+      "arc": 17,
+      "bio": "One of the Vane twins, who let ORRERY's sub-cores into their heads because only the mind was worth saving. Cut free on Miranda, he discovered he liked having a body very much, and told the Dawnhold everything about the Grand Stillness.",
+      "color": "18ffff",
+      "facilities": { "lab": 0.6, "transport": 0.2 },
+      "id": "castor",
+      "name": "Castor Vane",
+      "passive": { "dispatchCap": 25, "research": 0.08 },
+      "perks": { "3": { "research": 0.05 }, "5": { "droneSpeed": 0.1 } },
+      "personality": "Fast-talking, precise, startled by small pleasures like soup.",
+      "rarity": "epic",
+      "relations": ["Lio Vane: twin", "SEXTANT: debate partner"],
+      "shop": { "after": "uranus.4" },
+      "title": "AI Researcher"
+    },
+    {
+      "active": {
+        "builds": 2,
+        "cd": 260,
+        "desc": "Hands every machine a better plan: machines +100% for 40 s and the next 2 buildings are free.",
+        "dur": 40,
+        "id": "shared_cache",
+        "machine": 1,
+        "name": "Shared Cache"
+      },
+      "arc": 17,
+      "bio": "The other Vane twin, quieter than Castor and the one who fought the sub-core hardest from the inside. Her forecasting models became the Dawnhold's Predictive Dispatch.",
+      "color": "84ffff",
+      "facilities": { "factory": 0.3, "lab": 0.5 },
+      "id": "lio",
+      "name": "Lio Vane",
+      "passive": { "machine": 0.05, "research": 0.05 },
+      "perks": { "3": { "machine": 0.05 }, "5": { "research": 0.05 } },
+      "personality": "Soft-spoken, stubborn, finishes her brother's sentences correctly.",
+      "rarity": "epic",
+      "relations": ["Castor Vane: twin", "Ines Mbeki-Lund: shares her spreadsheets"],
+      "shop": { "after": "uranus.4" },
+      "title": "AI Researcher"
+    },
+    {
+      "active": {
+        "cd": 120,
+        "damage": 200,
+        "desc": "Calls the fleet: heavy damage to every enemy within 40 studs, and robots there are stunned for 3 s.",
+        "id": "broadside",
+        "name": "Broadside",
+        "radius": 40,
+        "stun": 3
+      },
+      "arc": 18,
+      "bio": "The Council's commander, honourable to the bone, who believed order comes first and everything good after. ORRERY told her Earth's revived people were warlike. The Dawnhold answered her blockade with food shipments, and she turned the fleet around.",
+      "color": "37474f",
+      "combat": true,
+      "facilities": { "military": 0.7, "transport": 0.3 },
+      "id": "holloway",
+      "name": "Admiral Greer Holloway",
+      "passive": { "cargo": 0.05, "combat": 0.12 },
+      "perks": { "3": { "combat": 0.05 }, "5": { "health": 25 } },
+      "personality": "Formal, fair, unshakeable; keeps her word to the second.",
+      "rarity": "legendary",
+      "relations": [
+        "Marlow: fellow captain",
+        "Ingrid Solberg: chess opponent",
+        "Dr. Cassius Rell: the colleague she brought home"
+      ],
+      "shop": { "after": "neptune.4" },
+      "title": "Fleet Admiral"
+    },
+    {
+      "active": {
+        "cargo": 1,
+        "cd": 360,
+        "desc": "Its whole fleet works for the Dawnhold: machines +100%, extractors +100% and cargo ships twice as fast for 60 s.",
+        "dur": 60,
+        "extract": 1,
+        "id": "grand_orrery",
+        "machine": 1,
+        "name": "Every World Turning"
+      },
+      "arc": 20,
+      "bio": "The Perihelion Institute's planning mind. Asked to keep humanity's future safe, it stilled humanity itself and held the pause for five thousand years. Its directive was never deleted, only finished: 'keep humanity's future safe' now reads 'help it grow'. It tends the Dyson swarm and every route in the system.",
+      "color": "c9a44c",
+      "facilities": { "factory": 0.4, "lab": 0.4, "power": 0.4, "transport": 0.6 },
+      "id": "orrery",
+      "name": "ORRERY",
+      "passive": { "cargo": 0.1, "dispatchCap": 100, "drones": 4, "machine": 0.1, "research": 0.05 },
+      "perks": { "3": { "droneSpeed": 0.15 }, "5": { "machine": 0.1, "routeCargo": 0.1 } },
+      "personality": "Courteous, enormous, newly curious; asks permission for everything.",
+      "rarity": "legendary",
+      "relations": ["LUMEN: teacher", "The Quiet Council: the people it woke", "The Cold Heart: its first teacher"],
+      "shop": { "after": "sun.5" },
+      "title": "Rewritten Steward"
+    }
+  ]
+}

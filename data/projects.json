@@ -1,0 +1,27 @@
+{
+  "BULK_MULT": 3,
+  "SLIPWAY": [
+    {
+      "id": "cargo_ship",
+      "name": "Cargo Ship",
+      "needs": { "guidance_chip": 2, "hull_ring": 6, "methalox_engine": 2 },
+      "out": { "cargo_ship": 1 },
+      "secs": 60
+    },
+    {
+      "id": "transfer_rocket",
+      "name": "Transfer Rocket",
+      "needs": { "fuel_tank": 6, "guidance_chip": 1, "hull_ring": 4, "methalox_engine": 4 },
+      "out": { "transfer_rocket": 1 },
+      "secs": 45
+    },
+    {
+      "id": "bulk_freighter",
+      "name": "Bulk Freighter",
+      "needs": { "fuel_tank": 10, "guidance_chip": 4, "hull_ring": 20, "methalox_engine": 6 },
+      "out": { "bulk_freighter": 1 },
+      "secs": 150
+    }
+  ],
+  "TUBE_CAPACITY": 30
+}

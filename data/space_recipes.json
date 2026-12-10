@@ -1,0 +1,1224 @@
+[
+  {
+    "cats": ["hand", "craft"],
+    "id": "firework",
+    "ins": { "cloth": 1, "copper_ingot": 1, "gunpowder": 1 },
+    "out": { "firework": 4 },
+    "time": 4
+  },
+  {
+    "cats": ["fab", "precision"],
+    "id": "solar_cell",
+    "ins": { "copper_wire": 1, "glass": 1, "silicon": 1 },
+    "out": { "solar_cell": 1 },
+    "time": 8
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "solar_array",
+    "ins": { "copper_wire": 20, "solar_cell": 20, "steel_plate": 10 },
+    "out": { "solar_array": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["ferment"],
+    "id": "biogas_methane",
+    "ins": { "corn": 4, "water": 1 },
+    "name": "Biogas Methane",
+    "out": { "methane": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["electro", "isru"],
+    "id": "water_electrolysis",
+    "ins": { "water": 2 },
+    "name": "Split Water (H2 + O2)",
+    "out": { "hydrogen": 2, "liquid_oxygen": 1 },
+    "time": 8
+  },
+  {
+    "cats": ["chem", "cryo", "isru"],
+    "id": "methalox",
+    "ins": { "liquid_oxygen": 2, "methane": 1 },
+    "out": { "methalox": 1 },
+    "time": 4
+  },
+  {
+    "cats": ["craft", "precision"],
+    "id": "construction_bot",
+    "ins": { "aluminium": 2, "battery": 1, "electronic_circuit": 2, "integrated_circuit": 1 },
+    "out": { "construction_bot": 1 },
+    "time": 6
+  },
+  {
+    "cats": ["craft", "precision"],
+    "id": "logistic_bot",
+    "ins": { "aluminium": 2, "battery": 1, "electronic_circuit": 1, "integrated_circuit": 1, "steel_plate": 1 },
+    "out": { "logistic_bot": 1 },
+    "time": 6
+  },
+  {
+    "cats": ["craft", "precision"],
+    "id": "terraform_bot",
+    "ins": {
+      "battery": 4,
+      "construction_bot": 1,
+      "integrated_circuit": 2,
+      "structural_frame": 2,
+      "titanium": 4
+    },
+    "out": { "terraform_bot": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "roboport",
+    "ins": { "aluminium": 15, "battery": 20, "integrated_circuit": 10, "steel_plate": 30 },
+    "out": { "roboport": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "bot_crate",
+    "ins": { "electronic_circuit": 2, "steel_plate": 6 },
+    "out": { "bot_crate": 1 },
+    "time": 4
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "request_crate",
+    "ins": { "electronic_circuit": 2, "integrated_circuit": 1, "steel_plate": 6 },
+    "out": { "request_crate": 1 },
+    "time": 4
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "terraform_bay",
+    "ins": {
+      "battery": 30,
+      "concrete_block": 40,
+      "integrated_circuit": 16,
+      "steel_plate": 80,
+      "structural_frame": 10
+    },
+    "out": { "terraform_bay": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "colony_platform",
+    "ins": { "concrete_block": 4, "steel_plate": 6 },
+    "out": { "colony_platform": 1 },
+    "time": 4
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "colony_platform_xl",
+    "ins": { "colony_platform": 4, "structural_frame": 2 },
+    "out": { "colony_platform_xl": 1 },
+    "time": 6
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_spine",
+    "ins": { "hematite": 80, "mars_regolith": 60, "steel_plate": 40 },
+    "out": { "warp_spine": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_keel",
+    "ins": { "carbon_clay": 40, "deep_hull": 2, "nickel_iron": 100 },
+    "out": { "warp_keel": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_plating",
+    "ins": { "mercury_graphite": 60, "mercury_regolith": 60, "mirror_foil": 20 },
+    "out": { "warp_plating": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_canopy",
+    "ins": { "deuterium": 40, "heavy_water": 20, "venus_basalt": 60 },
+    "out": { "warp_canopy": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_ribs",
+    "ins": { "polymer": 30, "tholin_sand": 80, "titan_methane": 40 },
+    "out": { "warp_ribs": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_lens",
+    "ins": { "europa_ice": 80, "europa_salt": 40, "rad_hard_chip": 6 },
+    "out": { "warp_lens": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_heart",
+    "ins": { "fusion_fuel": 8, "helium3": 80, "uranus_gas": 60 },
+    "out": { "warp_heart": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_lattice",
+    "ins": { "nitrogen_ice": 80, "rare_earths": 40, "superconductor_coil": 10 },
+    "out": { "warp_lattice": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_core",
+    "ins": { "methane_frost": 60, "pluto_ice": 100, "red_tholin": 60, "tholin_resin": 40 },
+    "out": { "warp_core": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "warp_cradle",
+    "ins": { "pluto_ice": 100, "steel_plate": 200, "structural_frame": 40, "superconductor_coil": 20 },
+    "out": { "warp_cradle": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "heavy_fabricator",
+    "ins": { "concrete_block": 30, "electronic_circuit": 20, "steel_plate": 60, "structural_frame": 6 },
+    "out": { "heavy_fabricator": 1 },
+    "time": 25
+  },
+  {
+    "cats": ["heavy"],
+    "id": "hull_ring",
+    "ins": { "aluminium": 6, "steel_plate": 10, "structural_frame": 2 },
+    "out": { "hull_ring": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["heavy"],
+    "id": "tube_segment",
+    "ins": { "aluminium": 4, "concrete_block": 6, "electronic_circuit": 2, "steel_plate": 6 },
+    "out": { "tube_segment": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "lunar_slipway",
+    "ins": { "concrete_block": 80, "integrated_circuit": 12, "steel_plate": 120, "structural_frame": 20 },
+    "out": { "lunar_slipway": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "tube_terminal",
+    "ins": { "aluminium": 40, "concrete_block": 60, "integrated_circuit": 20, "steel_plate": 100 },
+    "out": { "tube_terminal": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "orbital_kit",
+    "ins": { "integrated_circuit": 1, "methalox": 1, "rocket_alloy": 1, "solar_cell": 2 },
+    "out": { "orbital_kit": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "planet_lab",
+    "ins": { "computer": 4, "glass": 40, "rocket_alloy": 10, "steel_plate": 60 },
+    "out": { "planet_lab": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "pressure_suit",
+    "ins": { "rubber": 4, "space_suit": 1, "titanium": 2 },
+    "out": { "pressure_suit": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "launch_pad",
+    "ins": { "concrete_block": 200, "heat_shield": 4, "steel_plate": 60 },
+    "out": { "launch_pad": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["precision"],
+    "id": "methalox_engine",
+    "ins": { "bearing": 12, "integrated_circuit": 6, "rocket_alloy": 8, "titanium": 4 },
+    "out": { "methalox_engine": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["rocket"],
+    "id": "transfer_rocket",
+    "ins": {
+      "comms_array": 1,
+      "life_support": 2,
+      "methalox_engine": 4,
+      "navigation_computer": 1,
+      "pressure_suit": 3,
+      "rocket_part": 40
+    },
+    "out": { "transfer_rocket": 1 },
+    "time": 300
+  },
+  {
+    "cats": ["rocket", "ship"],
+    "id": "cargo_ship",
+    "ins": { "fuel_tank": 4, "guidance_chip": 2, "methalox_engine": 2, "structural_frame": 4 },
+    "out": { "cargo_ship": 1 },
+    "time": 120
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "cargo_port",
+    "ins": { "computer": 1, "concrete_block": 60, "engine_part": 10, "steel_plate": 80 },
+    "out": { "cargo_port": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["craft", "precision"],
+    "id": "decoy_beacon",
+    "ins": { "battery": 1, "copper_wire": 4, "electronic_circuit": 1 },
+    "out": { "decoy_beacon": 2 },
+    "time": 8
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "stellar_map_console",
+    "ins": { "comms_array": 1, "computer": 4, "glass": 20, "navigation_computer": 1 },
+    "out": { "stellar_map_console": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "planetary_drill",
+    "ins": { "electronic_circuit": 6, "engine_part": 10, "steel": 30, "tungsten": 10 },
+    "out": { "planetary_drill": 1 },
+    "time": 25
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "mars_ice_melt",
+    "ins": { "mars_ice": 1 },
+    "name": "Melt Martian Ice",
+    "out": { "water": 2 },
+    "time": 3
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "regolith_washing",
+    "ins": { "mars_regolith": 4, "water": 1 },
+    "name": "Wash Perchlorate from Regolith",
+    "out": { "perchlorate": 1, "washed_regolith": 3 },
+    "time": 6
+  },
+  {
+    "cats": ["isru"],
+    "id": "mars_oxygen",
+    "ins": { "mars_air": 3 },
+    "name": "Oxygen from Martian CO2",
+    "out": { "liquid_oxygen": 1 },
+    "time": 6
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "sabatier",
+    "ins": { "hydrogen": 4, "mars_air": 1 },
+    "name": "Sabatier Methane",
+    "out": { "methane": 1, "water": 2 },
+    "time": 8
+  },
+  {
+    "cats": ["sinter", "kiln"],
+    "id": "regolith_brick",
+    "ins": { "washed_regolith": 3 },
+    "out": { "regolith_brick": 2 },
+    "time": 6
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "mars_kit",
+    "ins": { "methalox": 1, "perchlorate": 1, "regolith_brick": 2 },
+    "out": { "mars_kit": 1 },
+    "time": 35
+  },
+  {
+    "cats": ["isru", "cryo"],
+    "id": "argon_separation",
+    "ins": { "mars_air": 10 },
+    "name": "Fractionate Martian Air",
+    "out": { "argon": 1, "nitrogen": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "fertilizer",
+    "ins": { "nitrogen": 1, "saltpeter": 1, "washed_regolith": 2 },
+    "out": { "fertilizer": 2 },
+    "time": 6
+  },
+  {
+    "cats": ["greenhouse"],
+    "id": "grow_potato",
+    "ins": { "fertilizer": 1, "water": 1 },
+    "name": "Grow Potatoes",
+    "out": { "potato": 4 },
+    "time": 30
+  },
+  {
+    "cats": ["isru", "smelt"],
+    "id": "hematite_iron",
+    "ins": { "hematite": 3, "hydrogen": 3 },
+    "name": "Hydrogen-Reduced Iron",
+    "out": { "iron_ingot": 2, "water": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["isru", "precision"],
+    "id": "thorium_fuel",
+    "ins": { "steel_plate": 1, "thorium_ore": 6 },
+    "name": "Thorium Fuel Pellets",
+    "out": { "nuclear_fuel": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["precision", "rocket"],
+    "id": "ntr_engine",
+    "ins": { "bearing": 10, "integrated_circuit": 6, "nuclear_fuel": 4, "rocket_alloy": 8, "tungsten": 8 },
+    "out": { "ntr_engine": 1 },
+    "time": 120
+  },
+  {
+    "cats": ["precision"],
+    "id": "dust_ionizer",
+    "ins": { "battery": 4, "copper_wire": 12, "iron_ingot": 4, "solar_cell": 2 },
+    "out": { "dust_ionizer": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "surface_habitat",
+    "ins": { "glass": 20, "life_support": 1, "rubber": 10, "steel_plate": 30 },
+    "out": { "surface_habitat": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "atmo_compressor",
+    "ins": { "copper_wire": 20, "engine_part": 6, "steel_plate": 15 },
+    "out": { "atmo_compressor": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "isru_plant",
+    "ins": { "copper_wire": 30, "electronic_circuit": 6, "platinum_catalyst": 2, "steel_plate": 20 },
+    "out": { "isru_plant": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "regolith_sinterer",
+    "ins": { "copper_wire": 25, "steel_plate": 15, "vacuum_tube": 6 },
+    "out": { "regolith_sinterer": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "greenhouse",
+    "ins": { "electric_lamp": 6, "glass": 40, "regolith_brick": 20, "steel_plate": 10 },
+    "out": { "greenhouse": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "kilopower_reactor",
+    "ins": { "copper_wire": 30, "nuclear_fuel": 4, "rocket_alloy": 4, "steel_plate": 20 },
+    "out": { "kilopower_reactor": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "mist_separation",
+    "ins": { "acid_mist": 2 },
+    "name": "Separate Acid Mist",
+    "out": { "heavy_water": 1, "sulfuric_acid": 1 },
+    "time": 6
+  },
+  {
+    "cats": ["isru", "electro"],
+    "id": "co2_splitting",
+    "ins": { "venus_air": 3 },
+    "name": "Split CO2 into Carbon + Oxygen",
+    "out": { "carbon": 1, "liquid_oxygen": 1 },
+    "time": 8
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "venus_air_scrubbing",
+    "ins": { "venus_air": 10 },
+    "name": "Scrub Venusian Air",
+    "out": { "hydrogen_fluoride": 1, "nitrogen": 3 },
+    "time": 10
+  },
+  {
+    "cats": ["chem", "isru"],
+    "id": "ptfe_film",
+    "ins": { "carbon": 2, "hydrogen_fluoride": 2 },
+    "out": { "ptfe_film": 2 },
+    "time": 8
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "acid_suit",
+    "ins": { "pressure_suit": 1, "ptfe_film": 6 },
+    "out": { "acid_suit": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["fab"],
+    "id": "sic_chip",
+    "ins": { "carbon": 1, "integrated_circuit": 1, "silicon": 1 },
+    "out": { "sic_chip": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "venus_kit",
+    "ins": { "heavy_water": 1, "ptfe_film": 1, "venus_basalt": 2 },
+    "out": { "venus_kit": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["electro", "isru"],
+    "id": "deuterium",
+    "ins": { "heavy_water": 8 },
+    "name": "Deuterium Enrichment",
+    "out": { "deuterium": 1, "water": 6 },
+    "time": 20
+  },
+  {
+    "cats": ["craft", "chem"],
+    "id": "alkali_shell",
+    "ins": { "gunpowder": 1, "ptfe_film": 1, "venus_basalt": 3 },
+    "out": { "alkali_shell": 4 },
+    "time": 8
+  },
+  {
+    "cats": ["precision", "rocket"],
+    "id": "ion_thruster",
+    "ins": { "argon": 20, "magnet": 6, "rocket_alloy": 4, "sic_chip": 4, "solar_cell": 10 },
+    "out": { "ion_thruster": 1 },
+    "time": 90
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "aerostat_platform",
+    "ins": { "balloon_envelope": 4, "cloth": 20, "rubber": 10, "steel_plate": 20 },
+    "out": { "aerostat_platform": 1 },
+    "time": 25
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "cloud_intake",
+    "ins": { "engine_part": 4, "glass": 10, "steel_plate": 10 },
+    "out": { "cloud_intake": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "mist_condenser",
+    "ins": { "copper_wire": 10, "glass": 10, "steel_plate": 10 },
+    "out": { "mist_condenser": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "drop_sled",
+    "ins": { "ptfe_film": 10, "sic_chip": 10, "steel_plate": 20, "tungsten": 6 },
+    "out": { "drop_sled": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "wind_kite",
+    "ins": { "carbon": 10, "copper_wire": 40, "magnet": 6, "ptfe_film": 12 },
+    "out": { "wind_kite": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "ceres_ice_melt",
+    "ins": { "ceres_ice": 1 },
+    "name": "Melt Ceres Ice",
+    "out": { "water": 2 },
+    "time": 3
+  },
+  {
+    "cats": ["isru", "chem"],
+    "id": "ammonia_extraction",
+    "ins": { "carbon_clay": 4, "water": 1 },
+    "name": "Bake Ammonia from Clay",
+    "out": { "ammonia": 1, "carbon": 1 },
+    "time": 8
+  },
+  {
+    "cats": ["smelt", "steel"],
+    "id": "nickel_refining",
+    "ins": { "nickel_iron": 6 },
+    "name": "Refine Nickel-Iron",
+    "out": { "nickel_steel": 4, "platinum": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "ceres_kit",
+    "ins": { "ammonia": 1, "carbonate_salt": 2, "nickel_steel": 1 },
+    "out": { "ceres_kit": 1 },
+    "time": 45
+  },
+  {
+    "cats": ["chem", "isru"],
+    "id": "carbon_fiber",
+    "ins": { "ammonia": 1, "carbon": 3 },
+    "out": { "carbon_fiber": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["craft", "loom"],
+    "id": "grapple_net",
+    "ins": { "carbon_fiber": 4, "nickel_steel": 1 },
+    "out": { "grapple_net": 2 },
+    "time": 10
+  },
+  {
+    "cats": ["orbital", "precision"],
+    "id": "deep_hull",
+    "ins": { "carbon_fiber": 2, "nickel_steel": 4 },
+    "out": { "deep_hull": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["orbital"],
+    "id": "cargo_ship_deep",
+    "ins": { "deep_hull": 6, "guidance_chip": 2, "methalox_engine": 1 },
+    "name": "Cargo Ship (belt-built)",
+    "out": { "cargo_ship": 1 },
+    "time": 90
+  },
+  {
+    "cats": ["craft", "precision", "orbital"],
+    "id": "water_shield",
+    "ins": { "nickel_steel": 2, "water": 10 },
+    "out": { "water_shield": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "asteroid_tug",
+    "ins": { "guidance_chip": 2, "methalox_engine": 1, "steel_plate": 20 },
+    "out": { "asteroid_tug": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "orbital_shipyard",
+    "ins": { "carbon_fiber": 20, "computer": 2, "engine_part": 20, "nickel_steel": 80 },
+    "out": { "orbital_shipyard": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "fission_plant",
+    "ins": { "concrete_block": 40, "copper_wire": 60, "nickel_steel": 40, "nuclear_fuel": 8 },
+    "out": { "fission_plant": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "shielded_habitat",
+    "ins": { "glass": 10, "life_support": 1, "nickel_steel": 20, "water_shield": 10 },
+    "out": { "shielded_habitat": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "orbital_dispatch",
+    "ins": { "carbon_fiber": 10, "comms_array": 1, "computer": 4, "guidance_chip": 4, "nickel_steel": 40 },
+    "out": { "orbital_dispatch": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "europa_ice_melt",
+    "ins": { "europa_ice": 1 },
+    "name": "Melt Europa Ice",
+    "out": { "water": 2 },
+    "time": 3
+  },
+  {
+    "cats": ["electro", "isru"],
+    "id": "magnesium_extraction",
+    "ins": { "europa_salt": 3, "water": 1 },
+    "name": "Magnesium from Sulfate Brine",
+    "out": { "magnesium": 1, "sulfuric_acid": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["fab"],
+    "id": "rad_hard_chip",
+    "ins": { "integrated_circuit": 2, "sic_chip": 1, "tungsten": 1 },
+    "out": { "rad_hard_chip": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "radiation_suit",
+    "ins": { "pressure_suit": 1, "rad_hard_chip": 1, "water_shield": 2 },
+    "out": { "radiation_suit": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "jupiter_kit",
+    "ins": { "magnesium": 1, "oxidant_frost": 2, "vent_sulfide": 1 },
+    "out": { "jupiter_kit": 1 },
+    "time": 50
+  },
+  {
+    "cats": ["craft", "chem"],
+    "id": "sonar_charge",
+    "ins": { "battery": 1, "magnesium": 2, "oxidant_frost": 1 },
+    "out": { "sonar_charge": 3 },
+    "time": 8
+  },
+  {
+    "cats": ["precision"],
+    "id": "tether",
+    "ins": { "aluminium": 20, "carbon_fiber": 4, "rad_hard_chip": 1 },
+    "out": { "tether": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["precision", "rocket", "orbital"],
+    "id": "plasma_thruster",
+    "ins": { "argon": 20, "magnet": 12, "nickel_steel": 10, "nuclear_fuel": 2, "rad_hard_chip": 4 },
+    "out": { "plasma_thruster": 1 },
+    "time": 120
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "ice_vault",
+    "ins": { "glass": 10, "life_support": 1, "rad_hard_chip": 2, "steel_plate": 20 },
+    "out": { "ice_vault": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "cryobot_rig",
+    "ins": { "nuclear_fuel": 2, "rad_hard_chip": 4, "steel_plate": 20, "tungsten": 10 },
+    "out": { "cryobot_rig": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "tether_station",
+    "ins": { "rad_hard_chip": 2, "steel_plate": 20, "tether": 2 },
+    "out": { "tether_station": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "polar_ice_melt",
+    "ins": { "polar_ice": 1 },
+    "name": "Melt Crater Ice",
+    "out": { "water": 2 },
+    "time": 3
+  },
+  {
+    "cats": ["moltox"],
+    "id": "molten_electrolysis",
+    "ins": { "mercury_regolith": 4 },
+    "name": "Molten Regolith Electrolysis",
+    "out": { "aluminium": 1, "liquid_oxygen": 1, "magnesium": 1, "silicon": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["precision", "fab"],
+    "id": "mirror_foil",
+    "ins": { "aluminium": 2 },
+    "out": { "mirror_foil": 4 },
+    "time": 6
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "heat_suit",
+    "ins": { "mirror_foil": 10, "pressure_suit": 1, "ptfe_film": 4 },
+    "out": { "heat_suit": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["fab", "precision"],
+    "id": "thin_film_pv",
+    "ins": { "aluminium": 1, "silicon": 1 },
+    "out": { "thin_film_pv": 3 },
+    "time": 8
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "mercury_kit",
+    "ins": { "mercury_graphite": 1, "mercury_sulfide": 1, "thin_film_pv": 1 },
+    "out": { "mercury_kit": 1 },
+    "time": 55
+  },
+  {
+    "cats": ["precision"],
+    "id": "shade_mirror",
+    "ins": { "aluminium": 6, "guidance_chip": 1, "mirror_foil": 12 },
+    "out": { "shade_mirror": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["precision"],
+    "id": "driver_coil",
+    "ins": { "aluminium": 4, "copper_wire": 20, "magnet": 2 },
+    "out": { "driver_coil": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "crater_habitat",
+    "ins": { "glass": 10, "life_support": 1, "mirror_foil": 20, "steel_plate": 20 },
+    "out": { "crater_habitat": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "moltox_reactor",
+    "ins": { "brick": 20, "copper_wire": 40, "sic_chip": 4, "steel_plate": 30, "tungsten": 20 },
+    "out": { "moltox_reactor": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "solar_furnace",
+    "ins": { "mirror_foil": 40, "steel_plate": 20 },
+    "out": { "solar_furnace": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "sunfield",
+    "ins": { "aluminium": 20, "copper_wire": 20, "thin_film_pv": 60 },
+    "out": { "sunfield": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "mass_driver",
+    "ins": { "computer": 2, "driver_coil": 40, "steel_plate": 40 },
+    "out": { "mass_driver": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "titan_ice_melt",
+    "ins": { "titan_ice": 1 },
+    "name": "Melt Titan Ice",
+    "out": { "water": 2 },
+    "time": 4
+  },
+  {
+    "cats": ["isru", "cryo"],
+    "id": "titan_air_separation",
+    "ins": { "titan_air": 4 },
+    "name": "Separate Titan Air",
+    "out": { "methane": 1, "nitrogen": 3 },
+    "time": 8
+  },
+  {
+    "cats": ["refine", "isru", "cryo"],
+    "id": "titan_methane_refining",
+    "ins": { "titan_methane": 1 },
+    "name": "Refine Lake Methane",
+    "out": { "methane": 1 },
+    "time": 3
+  },
+  {
+    "cats": ["isru", "chem", "refine"],
+    "id": "tholin_refining",
+    "ins": { "tholin_sand": 4 },
+    "name": "Crack Tholins",
+    "out": { "ammonia": 1, "carbon": 2 },
+    "time": 10
+  },
+  {
+    "cats": ["chem", "isru"],
+    "id": "methane_coupling",
+    "ins": { "titan_methane": 4 },
+    "name": "Polyethylene from Methane",
+    "out": { "hydrogen": 4, "polymer": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "saturn_kit",
+    "ins": { "polymer": 1, "tholin_sand": 2, "titan_ice": 1 },
+    "out": { "saturn_kit": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "thermal_suit",
+    "ins": { "battery": 4, "carbon_fiber": 4, "cloth": 20, "pressure_suit": 1 },
+    "out": { "thermal_suit": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "envelope_film",
+    "ins": { "carbon_fiber": 1, "polymer": 3 },
+    "out": { "envelope_film": 2 },
+    "time": 10
+  },
+  {
+    "cats": ["precision", "loom"],
+    "id": "wing_rig",
+    "ins": { "carbon_fiber": 4, "envelope_film": 2, "magnesium": 2 },
+    "out": { "wing_rig": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["craft", "chem"],
+    "id": "oxy_flare",
+    "ins": { "liquid_oxygen": 2, "polymer": 1 },
+    "out": { "oxy_flare": 3 },
+    "time": 8
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "titan_dome",
+    "ins": { "cloth": 40, "glass": 20, "life_support": 1, "steel_plate": 20 },
+    "out": { "titan_dome": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "lake_pump",
+    "ins": { "copper_wire": 10, "engine_part": 4, "steel_plate": 15 },
+    "out": { "lake_pump": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "dune_harvester",
+    "ins": { "bearing": 10, "engine_part": 6, "steel_plate": 20 },
+    "out": { "dune_harvester": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "methane_turbine",
+    "ins": { "combustion_engine": 2, "engine_part": 20, "steel_plate": 30 },
+    "out": { "methane_turbine": 1 },
+    "time": 25
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "miranda_ice_melt",
+    "ins": { "miranda_ice": 1 },
+    "name": "Melt Miranda Ice",
+    "out": { "water": 2 },
+    "time": 4
+  },
+  {
+    "cats": ["cryo", "isru"],
+    "id": "uranus_gas_fractionation",
+    "ins": { "uranus_gas": 10 },
+    "name": "Fractionate Uranus Gas",
+    "out": { "helium3": 1, "hydrogen": 6, "methane": 2 },
+    "time": 20
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "uranus_kit",
+    "ins": { "helium3": 1, "miranda_ice": 2, "miranda_rock": 2 },
+    "out": { "uranus_kit": 1 },
+    "time": 65
+  },
+  {
+    "cats": ["loom", "precision"],
+    "id": "deep_cold_suit",
+    "ins": { "carbon_fiber": 4, "nuclear_fuel": 1, "polymer": 6, "pressure_suit": 1 },
+    "out": { "deep_cold_suit": 1 },
+    "time": 45
+  },
+  {
+    "cats": ["precision"],
+    "id": "ice_resonator",
+    "ins": { "battery": 6, "integrated_circuit": 2, "magnet": 6, "nickel_steel": 4 },
+    "out": { "ice_resonator": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["precision", "fab"],
+    "id": "fusion_fuel",
+    "ins": { "deuterium": 1, "helium3": 1 },
+    "out": { "fusion_fuel": 2 },
+    "time": 15
+  },
+  {
+    "cats": ["precision"],
+    "id": "subcore_isolator",
+    "ins": { "battery": 6, "computer": 1, "magnet": 8, "rad_hard_chip": 2 },
+    "out": { "subcore_isolator": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["precision", "rocket", "orbital"],
+    "id": "fusion_engine",
+    "ins": { "fusion_fuel": 10, "magnet": 20, "nickel_steel": 20, "plasma_thruster": 1, "rad_hard_chip": 6 },
+    "out": { "fusion_engine": 1 },
+    "time": 150
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "cold_habitat",
+    "ins": { "life_support": 1, "nuclear_fuel": 1, "polymer": 20, "steel_plate": 20 },
+    "out": { "cold_habitat": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "gas_scoop_station",
+    "ins": { "envelope_film": 20, "methalox_engine": 1, "nickel_steel": 20, "rad_hard_chip": 2 },
+    "out": { "gas_scoop_station": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "fusion_reactor",
+    "ins": { "fusion_fuel": 4, "magnet": 40, "nickel_steel": 40, "rad_hard_chip": 6 },
+    "out": { "fusion_reactor": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "triton_ice_melt",
+    "ins": { "triton_ice": 1 },
+    "name": "Melt Triton Ice",
+    "out": { "water": 2 },
+    "time": 4
+  },
+  {
+    "cats": ["isru", "cryo"],
+    "id": "nitrogen_ice_melt",
+    "ins": { "nitrogen_ice": 1 },
+    "name": "Thaw Nitrogen Ice",
+    "out": { "nitrogen": 2 },
+    "time": 3
+  },
+  {
+    "cats": ["chem", "isru"],
+    "id": "rare_earth_leaching",
+    "ins": { "geyser_dust": 4, "water": 2 },
+    "name": "Leach Rare Earths",
+    "out": { "rare_earths": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["precision", "fab"],
+    "id": "superconductor_coil",
+    "ins": { "copper_wire": 4, "nitrogen_ice": 1, "rare_earths": 2 },
+    "out": { "superconductor_coil": 1 },
+    "time": 15
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "neptune_kit",
+    "ins": { "nitrogen_ice": 2, "rare_earths": 1, "triton_ice": 1 },
+    "out": { "neptune_kit": 1 },
+    "time": 70
+  },
+  {
+    "cats": ["precision"],
+    "id": "sublimation_lance",
+    "ins": { "battery": 4, "fusion_fuel": 1, "lens": 2, "superconductor_coil": 2 },
+    "out": { "sublimation_lance": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["precision"],
+    "id": "relay_antenna",
+    "ins": { "aluminium": 20, "comms_array": 1, "rad_hard_chip": 2, "superconductor_coil": 6 },
+    "out": { "relay_antenna": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "geyser_tap",
+    "ins": { "copper_wire": 40, "engine_part": 10, "steel_plate": 20 },
+    "out": { "geyser_tap": 1 },
+    "time": 25
+  },
+  {
+    "cats": ["isru", "kiln"],
+    "id": "pluto_ice_melt",
+    "ins": { "pluto_ice": 1 },
+    "name": "Melt Tenzing Ice",
+    "out": { "water": 2 },
+    "time": 4
+  },
+  {
+    "cats": ["isru", "cryo"],
+    "id": "methane_frost_refining",
+    "ins": { "methane_frost": 1 },
+    "name": "Thaw Methane Frost",
+    "out": { "methane": 1 },
+    "time": 3
+  },
+  {
+    "cats": ["chem", "isru"],
+    "id": "tholin_resin",
+    "ins": { "methane_frost": 1, "red_tholin": 3 },
+    "out": { "tholin_resin": 1 },
+    "time": 12
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "pluto_kit",
+    "ins": { "methane_frost": 1, "nitrogen_ice": 1, "pluto_ice": 1, "tholin_resin": 1 },
+    "out": { "pluto_kit": 1 },
+    "time": 75
+  },
+  {
+    "cats": ["precision"],
+    "id": "fusion_lantern",
+    "ins": { "fusion_fuel": 4, "lens": 2, "superconductor_coil": 4, "tholin_resin": 2 },
+    "out": { "fusion_lantern": 1 },
+    "time": 45
+  },
+  {
+    "cats": ["precision", "fab"],
+    "id": "stray_lexicon",
+    "ins": { "computer": 2, "relay_antenna": 1, "tholin_resin": 4 },
+    "out": { "stray_lexicon": 1 },
+    "time": 120
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "relay_mast",
+    "ins": { "relay_antenna": 1, "steel_plate": 20, "tholin_resin": 10 },
+    "out": { "relay_mast": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["dyson"],
+    "id": "statite_frame",
+    "ins": { "carbon_fiber": 4, "mirror_foil": 4, "superconductor_coil": 1 },
+    "out": { "statite_frame": 1 },
+    "time": 20
+  },
+  {
+    "cats": ["dyson"],
+    "id": "dyson_collector",
+    "ins": { "mirror_foil": 10, "rad_hard_chip": 1, "statite_frame": 1, "thin_film_pv": 20 },
+    "out": { "dyson_collector": 1 },
+    "time": 30
+  },
+  {
+    "cats": ["massdriver"],
+    "id": "launch_collector",
+    "ins": { "dyson_collector": 1 },
+    "name": "Launch a Collector",
+    "out": { "swarm_unit": 1 },
+    "time": 10
+  },
+  {
+    "cats": ["precision"],
+    "id": "swarm_controller",
+    "ins": { "computer": 10, "rad_hard_chip": 10, "relay_antenna": 2, "superconductor_coil": 10 },
+    "out": { "swarm_controller": 1 },
+    "time": 300
+  },
+  {
+    "cats": ["precision", "fab"],
+    "id": "directive_patch",
+    "ins": { "computer": 4, "relay_antenna": 2, "stray_lexicon": 1, "swarm_controller": 1 },
+    "out": { "directive_patch": 1 },
+    "time": 120
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "collector_fab",
+    "ins": { "computer": 4, "nickel_steel": 40, "steel_plate": 40, "superconductor_coil": 10 },
+    "out": { "collector_fab": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "swarm_control_hub",
+    "ins": { "relay_antenna": 2, "steel_plate": 60, "swarm_controller": 1 },
+    "out": { "swarm_control_hub": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "stellar_observatory",
+    "ins": { "computer": 12, "glass": 120, "mirror_foil": 40, "relay_antenna": 4, "steel_plate": 80 },
+    "out": { "stellar_observatory": 1 },
+    "time": 60
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "power_receiver",
+    "ins": { "aluminium": 60, "rad_hard_chip": 10, "superconductor_coil": 40 },
+    "out": { "power_receiver": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "convergence_lab",
+    "ins": {
+      "computer": 20,
+      "pluto_ice": 100,
+      "rad_hard_chip": 20,
+      "steel_plate": 300,
+      "superconductor_coil": 40
+    },
+    "out": { "convergence_lab": 1 },
+    "time": 90
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "dyson_builder_bot",
+    "ins": { "rad_hard_chip": 2, "statite_frame": 2, "terraform_bot": 1 },
+    "out": { "dyson_builder_bot": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft"],
+    "id": "dyson_defence_bot",
+    "ins": { "construction_bot": 1, "mirror_foil": 4, "rad_hard_chip": 2, "superconductor_coil": 2 },
+    "out": { "dyson_defence_bot": 1 },
+    "time": 40
+  },
+  {
+    "cats": ["hand", "craft", "precision"],
+    "id": "dyson_kit",
+    "ins": { "mercury_kit": 1, "pluto_kit": 1, "statite_frame": 1 },
+    "out": { "dyson_kit": 1 },
+    "time": 90
+  }
+]

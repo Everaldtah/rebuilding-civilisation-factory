@@ -1,0 +1,213 @@
+{
+  "convertedRobloxValues": [],
+  "counts": {
+    "buildings": 129,
+    "chapters": 97,
+    "characters": 61,
+    "disciplinePacks": 13,
+    "items": 474,
+    "recipes": 429,
+    "sciencepacks": 13,
+    "techs": 250,
+    "tierKits": 18
+  },
+  "droppedFunctionsAndCycles": {
+    "characters.json": ["Characters.level (function)", "Characters.get (function)"],
+    "difficulty.json": ["Difficulty.valid (function)", "Difficulty.get (function)"],
+    "guide.json": ["Guide.lines (function)", "Guide.generate (function)"],
+    "planets.json": [
+      "Planets.landmark (function)",
+      "Planets.gravityOf (function)",
+      "Planets.workspaceGravity (function)",
+      "Planets.travel (function)",
+      "Planets.hohmannDays (function)",
+      "Planets.reachable (function)",
+      "Planets.routeTier (function)"
+    ],
+    "projects.json": ["Projects.linkKey (function)", "Projects.segments (function)"],
+    "regions.json": [
+      "Regions.worldAt (function)",
+      "Regions.halfOf (function)",
+      "Regions.nameOf (function)",
+      "Regions.side (function)",
+      "Regions.worldDef (function)",
+      "Regions.landmarkOwner (function)",
+      "Regions.isWorld (function)",
+      "Regions.landmarksOf (function)",
+      "Regions.isPort (function)",
+      "Regions.portOf (function)",
+      "Regions.of (function)",
+      "Regions.offsetOf (function)",
+      "regions.json.Geo.bearing (function)",
+      "regions.json.Geo.fmt (function)",
+      "regions.json.Geo.invMerc (function)",
+      "regions.json.Geo.merc (function)",
+      "regions.json.Geo.point16 (function)",
+      "regions.json.Geo.snap (function)",
+      "regions.json.Geo.studsPerKm (function)",
+      "regions.json.Geo.toLatLon (function)",
+      "regions.json.Geo.toWorld (function)"
+    ],
+    "story.json": ["Story.index (function)", "Story.get (function)"],
+    "suit_modules.json": [
+      "SuitModules.capKey (function)",
+      "SuitModules.capOf (function)",
+      "SuitModules.fits (function)",
+      "SuitModules.footprint (function)"
+    ],
+    "techs.json": ["Techs.iconOf (function)", "Techs.get (function)"],
+    "voyages.json": [
+      "Voyages.lane (function)",
+      "Voyages.nav (function)",
+      "Voyages.nextLeg (function)",
+      "Voyages.rocket (function)"
+    ]
+  },
+  "droppedIndexAliases": {
+    "bosses.json": ["Bosses.byId (index of a list)"],
+    "characters.json": ["Characters.byId (index of a list)"],
+    "machines.json": ["Machines.byId (index of a list)"],
+    "planets.json": [
+      "Planets.mars (record of a list)",
+      "Planets.neptune (record of a list)",
+      "Planets.mercury (record of a list)",
+      "Planets.sun (record of a list)",
+      "Planets.venus (record of a list)",
+      "Planets.uranus (record of a list)",
+      "Planets.jupiter (record of a list)",
+      "Planets.ceres (record of a list)",
+      "Planets.saturn (record of a list)",
+      "Planets.byId (index of a list)",
+      "Planets.pluto (record of a list)"
+    ],
+    "projects.json": ["Projects.byDesign (index of a list)"],
+    "regions.json": ["Regions.Planets (the Planets module: planets.json)", "Regions.byId (index of a list)"],
+    "sciencepacks.json": ["SciencePacks.byDisc (index of a list)", "SciencePacks.byId (index of a list)"],
+    "story.json": ["Story.byId (index of a list)"],
+    "suit_modules.json": ["SuitModules.modules (index of a list)"],
+    "techs.json": ["Techs.byId (index of a list)"],
+    "voyages.json": ["Voyages.legTo (index of a list)"]
+  },
+  "emptyTables": {
+    "bosses.json": { "array": 1, "map": 0 },
+    "characters.json": { "array": 0, "map": 44 },
+    "difficulty.json": { "array": 0, "map": 3 },
+    "machines.json": { "array": 2, "map": 0 },
+    "planets.json": { "array": 3, "map": 0 },
+    "regions.json": { "array": 12, "map": 0 },
+    "story.json": { "array": 1, "map": 0 },
+    "techs.json": { "array": 62, "map": 2 },
+    "voyages.json": { "array": 0, "map": 1 }
+  },
+  "files": [
+    {
+      "bytes": 37322,
+      "count": 129,
+      "file": "buildings.json",
+      "from": "Defs/Buildings.luau Buildings.list (base + SpaceBuildings + Machines.buildings, base wins)"
+    },
+    {
+      "bytes": 123849,
+      "count": 474,
+      "file": "items.json",
+      "from": "Defs/Items.luau Items.list (base + SpaceItems + Machines/SuitModules/Fleet items + discipline packs; idx = position)"
+    },
+    {
+      "bytes": 89254,
+      "count": 429,
+      "file": "recipes.json",
+      "from": "Defs/Recipes.luau Recipes.list (base + SpaceRecipes + Machines/SuitModules/Fleet + discipline packs; name filled)"
+    },
+    {
+      "bytes": 153725,
+      "count": 250,
+      "file": "techs.json",
+      "from": "Defs/Techs.luau (after SpaceTechs/Machines/SuitModules/Fleet append, discipline packs, implied prerequisites)"
+    },
+    { "bytes": 4125, "count": 13, "file": "sciencepacks.json", "from": "Defs/SciencePacks.luau" },
+    { "bytes": 21626, "count": 5, "file": "regions.json", "from": "Defs/Regions.luau" },
+    { "bytes": 110438, "file": "story.json", "from": "Defs/Story.luau (base + SpaceStory chapters)" },
+    {
+      "bytes": 63123,
+      "count": 61,
+      "file": "characters.json",
+      "from": "Defs/Characters.luau (base + SpaceCharacters)"
+    },
+    { "bytes": 3610, "file": "difficulty.json", "from": "Defs/Difficulty.luau" },
+    {
+      "bytes": 175711,
+      "file": "guide.json",
+      "from": "Defs/Guide.luau (+ LINES = Guide.lines evaluated; SOURCE / PANEL_KEY read as text from Client/UI/Guide.luau)"
+    },
+    {
+      "bytes": 3022,
+      "file": "config.json",
+      "from": "Shared/Config.luau + _source (WorldGen NODE_ITEM/AMOUNT, World TOOL/VERB, Modifiers.KEYS, Factory DIRS/BELTISH, read as text)"
+    },
+    {
+      "bytes": 17381,
+      "count": 54,
+      "file": "space_buildings.json",
+      "from": "Defs/Space/SpaceBuildings.luau (raw list)"
+    },
+    {
+      "bytes": 46891,
+      "count": 185,
+      "file": "space_items.json",
+      "from": "Defs/Space/SpaceItems.luau (raw list)"
+    },
+    {
+      "bytes": 32496,
+      "count": 166,
+      "file": "space_recipes.json",
+      "from": "Defs/Space/SpaceRecipes.luau (raw list)"
+    },
+    {
+      "bytes": 47407,
+      "file": "space_techs.json",
+      "from": "Defs/Space/SpaceTechs.luau (raw, before Techs adds implied prerequisites)"
+    },
+    {
+      "bytes": 26707,
+      "file": "space_characters.json",
+      "from": "Defs/Space/SpaceCharacters.luau (raw)"
+    },
+    { "bytes": 66095, "file": "space_story.json", "from": "Defs/Space/SpaceStory.luau (raw)" },
+    {
+      "bytes": 33288,
+      "file": "machines.json",
+      "from": "Defs/Space/Machines.luau (raw: mechs, vehicles, turrets)"
+    },
+    {
+      "bytes": 47582,
+      "count": 42,
+      "file": "suit_modules.json",
+      "from": "Defs/Space/SuitModules.luau (raw)"
+    },
+    { "bytes": 46592, "count": 30, "file": "bosses.json", "from": "Defs/Space/Bosses.luau" },
+    { "bytes": 709, "file": "projects.json", "from": "Defs/Space/Projects.luau" },
+    {
+      "bytes": 5672,
+      "file": "voyages.json",
+      "from": "Defs/Space/Voyages.luau (data only; lane/nav/rocket are functions)"
+    },
+    {
+      "bytes": 51194,
+      "count": 10,
+      "file": "planets.json",
+      "from": "Defs/Space/Planets.luau (+ _derived: travel/routeTier/gravityOf evaluated for every world pair)"
+    },
+    {
+      "bytes": 147636,
+      "count": 99,
+      "file": "cinematics.json",
+      "from": "Defs/Cinematics.luau + CinematicsSpace.luau (text beats only: say / caption / title, in order; Services/Story DISCOVERY_SHORT read as text)"
+    }
+  ],
+  "nonFiniteNumbers": [],
+  "source": {
+    "commit": "3199cc49abb279abbd1a9ea2a6adc63a3e0f7088+dirty",
+    "defs": "src/ReplicatedStorage/Shared/Defs",
+    "repo": "roblox-edition"
+  }
+}

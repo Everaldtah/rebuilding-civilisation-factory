@@ -1,0 +1,1637 @@
+{
+  "arcs": [
+    { "n": 10, "name": "The Space Age", "region": "america", "tag": "ARC 10" },
+    { "n": 11, "name": "Mars", "region": "mars", "tag": "ARC 11" },
+    { "n": 12, "name": "Venus", "region": "venus", "tag": "ARC 12" },
+    { "n": 13, "name": "Ceres", "region": "ceres", "tag": "ARC 13" },
+    { "n": 14, "name": "Jupiter", "region": "jupiter", "tag": "ARC 14" },
+    { "n": 15, "name": "Mercury", "region": "mercury", "tag": "ARC 15" },
+    { "n": 16, "name": "Saturn", "region": "saturn", "tag": "ARC 16" },
+    { "n": 17, "name": "Uranus", "region": "uranus", "tag": "ARC 17" },
+    { "n": 18, "name": "Neptune", "region": "neptune", "tag": "ARC 18" },
+    { "n": 19, "name": "Pluto", "region": "pluto", "tag": "ARC 19" },
+    { "n": 20, "name": "The Stillness Engine", "region": "sun", "tag": "ARC 20" }
+  ],
+  "chapters": [
+    {
+      "arc": 9,
+      "id": "9.4",
+      "intro": "c9_homecoming",
+      "objectives": [
+        {
+          "hint": "The crew came ashore at the harbour; the feast moves up to the Great Ginkgo, where it all began.",
+          "id": "ginkgo_camp",
+          "kind": "reach",
+          "n": 1,
+          "text": "Join the celebration"
+        },
+        {
+          "hint": "Copper salts burn blue-green; the feast deserves colour.",
+          "id": "fireworks",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Fireworks"
+        },
+        { "id": "firework", "kind": "craft", "n": 24, "text": "Make 24 Fireworks" },
+        { "id": "cooked_meat", "kind": "have", "n": 20, "text": "Stock 20 Cooked Meat for the feast" }
+      ],
+      "region": "japan",
+      "rewards": { "sols": 12000 },
+      "summary": "Back from the Moon: the capsule splashes down off the coast, and the whole Dawnhold turns out at the harbour to welcome the crew home.",
+      "title": "Splashdown",
+      "track": "main"
+    },
+    {
+      "arc": 9,
+      "id": "9.5",
+      "intro": "c9_timemachine",
+      "objectives": [
+        { "id": "photovoltaics", "kind": "research", "n": 1, "text": "Research Photovoltaics" },
+        { "id": "solar_cell", "kind": "craft", "n": 40, "text": "Make 40 Solar Cells" },
+        { "id": "solar_array", "kind": "build", "n": 4, "text": "Build 4 Solar Arrays" },
+        {
+          "hint": "Every planet's power, minerals and ice are a transfer orbit away.",
+          "id": "orbital_mechanics",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Orbital Mechanics"
+        }
+      ],
+      "region": "japan",
+      "rewards": { "sols": 15000 },
+      "summary": "Teo writes ORRERY on the board, then draws a ring around the Sun. Outlasting a mind that thinks in millennia takes power on that scale.",
+      "title": "The Next Project",
+      "track": "main"
+    },
+    {
+      "arc": 10,
+      "id": "9.6",
+      "intro": "c9_timeskip",
+      "objectives": [
+        { "id": "methane_fuels", "kind": "research", "n": 1, "text": "Research Methane Fuels" },
+        { "id": "orbital_kit", "kind": "research", "n": 1, "text": "Research the Orbital Kit" },
+        { "id": "planet_lab", "kind": "build", "n": 1, "text": "Build a Research Dome" },
+        { "id": "orbital_kit", "kind": "craft", "n": 50, "text": "Make 50 Orbital Kits" },
+        { "id": "space_stations", "kind": "research", "n": 1, "text": "Research Space Habitation" },
+        { "id": "pressure_suit", "kind": "craft", "n": 3, "text": "Make 3 Pressure Suits" }
+      ],
+      "rewards": { "sols": 20000 },
+      "summary": "Six years on, the Dawnhold is a space-faring civilisation in the making. The next step needs new science.",
+      "title": "Six Years On",
+      "track": "main"
+    },
+    {
+      "arc": 10,
+      "flags": ["stellar_map"],
+      "id": "9.7",
+      "objectives": [
+        { "id": "stellar_cartography", "kind": "research", "n": 1, "text": "Research Stellar Cartography" },
+        { "id": "stellar_map_console", "kind": "build", "n": 1, "text": "Build the Stellar Map Console" },
+        { "id": "methalox_engines", "kind": "research", "n": 1, "text": "Research Methalox Engines" },
+        { "id": "launch_pad", "kind": "build", "n": 1, "text": "Build a Launch Pad" },
+        {
+          "hint": "Rocket Assembly: 40 rocket parts, 4 methalox engines and a crew kit.",
+          "id": "transfer_rocket",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build the first Transfer Rocket"
+        }
+      ],
+      "outro": "cs_first_launch",
+      "recruit": ["sextant"],
+      "rewards": { "sols": 30000 },
+      "summary": "A map of every world, a rocket that can reach the nearest ones, and a navigator that never sleeps.",
+      "title": "The Stellar Map",
+      "track": "main"
+    },
+    {
+      "arc": 10,
+      "flags": ["moonbase"],
+      "id": "9.8",
+      "intro": "c9_moonbase",
+      "objectives": [
+        {
+          "hint": "Press R at the chapter's Launch Pad to build the Firstlight from your Moon Rocket, board it with your crew (R) and fly through the course gates to the Moon.",
+          "id": "moon",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on the Moon"
+        },
+        {
+          "hint": "Standing on lunar regolith unlocks it.",
+          "id": "construction_drones",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Construction Bots"
+        },
+        {
+          "hint": "Keep Construction Bots in the Moon's storehouse (or put them in by hand): the Roboport docks and charges them.",
+          "id": "roboport",
+          "kind": "build",
+          "n": 1,
+          "text": "Build a Roboport on the Moon"
+        },
+        {
+          "hint": "Build mode: place ghosts, or stamp a blueprint.",
+          "kind": "botbuild",
+          "n": 10,
+          "text": "Let the bots build 10 buildings"
+        },
+        {
+          "hint": "Build mode: Deconstruct, then drag over the wreckage.",
+          "id": "relay_wreck",
+          "kind": "deconstruct",
+          "n": 6,
+          "text": "Clear 6 pieces of the Custodian's relay wreckage"
+        },
+        { "id": "terraform_bots", "kind": "research", "n": 1, "text": "Research Terraform Bots" },
+        { "id": "terraform_bay", "kind": "build", "n": 1, "text": "Build a Terraform Bay" },
+        { "id": "lunar_slipway", "kind": "build", "n": 1, "text": "Build the Lunar Slipway" },
+        {
+          "hint": "Pick Cargo Ship: terraform bots bring 6 hull sections, 2 engines and 2 guidance chips.",
+          "id": "cargo_ship",
+          "kind": "project",
+          "n": 1,
+          "text": "Launch the first ship from the Slipway"
+        }
+      ],
+      "outro": "c9_first_slipway",
+      "region": "moon",
+      "rewards": { "items": { "terraform_bot": 6 }, "sols": 30000 },
+      "summary": "Six years after the Custodian, the Dawnhold goes back to the Moon, this time to stay. Building by hand in a suit is slow, so first build the builders.",
+      "title": "Moonbase",
+      "track": "main"
+    },
+    {
+      "arc": 10,
+      "flags": ["orrery_contact"],
+      "id": "9.9",
+      "intro": "cs_orrery_voice",
+      "objectives": [
+        {
+          "hint": "Magnets and copper: the Dawnhold's first answer to machines.",
+          "id": "coil_weapons",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Coil Weapons"
+        },
+        {
+          "hint": "Arcs stun anything with a circuit in it.",
+          "id": "tesla_coil_tower",
+          "kind": "build",
+          "n": 2,
+          "text": "Build 2 Tesla Coil Towers by the launch pad"
+        },
+        {
+          "id": "signal_countermeasures",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Signal Countermeasures"
+        },
+        {
+          "hint": "Wardens home on radio. Give them something louder to chase.",
+          "id": "decoy_beacon",
+          "kind": "craft",
+          "n": 4,
+          "text": "Make 4 Decoy Beacons"
+        },
+        {
+          "hint": "A decoy beacon pulls them away; a Tesla arc drops them.",
+          "id": "warden",
+          "kind": "defeat",
+          "n": 6,
+          "text": "Drive off 6 Warden drones"
+        }
+      ],
+      "rewards": { "sols": 35000 },
+      "summary": "Mars answers the Dawnhold's beacon. A courteous machine voice asks everyone to return to safety - and small drones arrive to make sure they do.",
+      "title": "Return to Safety",
+      "track": "main"
+    },
+    {
+      "arc": 11,
+      "id": "mars.1",
+      "intro": "cp_mars_arrival",
+      "objectives": [
+        {
+          "hint": "First trip by voyage: build the Pathfinder at a Launch Pad on Earth (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "mars",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Mars"
+        },
+        {
+          "id": "mars_surface_ops",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Mars Surface Operations"
+        },
+        {
+          "hint": "Inside a habitat the thin air and cold cannot hurt you.",
+          "id": "surface_habitat",
+          "kind": "build",
+          "n": 1,
+          "text": "Build a Pressurised Habitat"
+        },
+        { "id": "ice_scarp", "kind": "reach", "n": 1, "text": "Find the buried ice at the Ice Scarp" },
+        { "id": "isru_oxygen", "kind": "research", "n": 1, "text": "Research In-Situ Oxygen" },
+        { "id": "isru_plant", "kind": "build", "n": 1, "text": "Build an ISRU Plant" },
+        {
+          "id": "warden",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Drive off 4 Wardens watching the landing site"
+        },
+        {
+          "hint": "It starts with a sample of Martian regolith: dig some up first.",
+          "id": "starward_suit",
+          "kind": "research",
+          "n": 1,
+          "text": "Research the Starward Suit"
+        },
+        {
+          "hint": "Put it on and fit modules in the Suit panel.",
+          "id": "starward_suit",
+          "kind": "craft",
+          "n": 1,
+          "text": "Make your Starward Suit"
+        }
+      ],
+      "recruitStart": ["noor"],
+      "requires": { "chapters": ["9.9"], "flags": ["stellar_map"], "techs": ["methalox_engines"] },
+      "rewards": { "sols": 25000 },
+      "summary": "Six millibars of CO2, -65 C on average and a sky the colour of butterscotch. Someone has already planted seed fields here.",
+      "title": "Red Dust",
+      "track": "mars"
+    },
+    {
+      "arc": 11,
+      "id": "mars.2",
+      "objectives": [
+        { "id": "sabatier_process", "kind": "research", "n": 1, "text": "Research the Sabatier Process" },
+        { "id": "mars_kit", "kind": "research", "n": 1, "text": "Research the Mars Kit" },
+        { "id": "mars_kit", "kind": "craft", "n": 30, "text": "Make 30 Mars Kits" },
+        { "id": "cargo_rocketry", "kind": "research", "n": 1, "text": "Research Cargo Rocketry" },
+        {
+          "hint": "Stellar Map: assign a Cargo Ship to carry Orbital Kits and saltpetre from Earth.",
+          "id": "mars",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Mars"
+        },
+        {
+          "hint": "They strip the store and run when hurt: finish them before they reach the dark.",
+          "id": "harvester_crawler",
+          "kind": "defeat",
+          "n": 3,
+          "text": "Drive off 3 Harvester Crawlers"
+        },
+        { "id": "hematite_field", "kind": "reach", "n": 1, "text": "Survey the Blueberry Field" },
+        {
+          "hint": "Research Suit Thrusters, then fit the pack in the Suit panel.",
+          "id": "thruster_pack",
+          "kind": "craft",
+          "n": 1,
+          "text": "Make a Thruster Pack"
+        }
+      ],
+      "recruit": ["sweep"],
+      "rewards": { "sols": 30000 },
+      "summary": "Oxygen from the sky, methane from oxygen's leftovers, bricks from dust - and six-legged machines that steal all three.",
+      "title": "Air from Stone",
+      "track": "mars"
+    },
+    {
+      "arc": 11,
+      "id": "mars.3",
+      "objectives": [
+        { "id": "martian_agriculture", "kind": "research", "n": 1, "text": "Research Martian Agriculture" },
+        { "id": "greenhouse", "kind": "build", "n": 2, "text": "Build 2 Greenhouses" },
+        { "id": "potato", "kind": "craft", "n": 60, "text": "Harvest 60 Martian Potatoes" },
+        { "id": "hydrogen_reduction", "kind": "research", "n": 1, "text": "Research Hydrogen Reduction" },
+        { "id": "compact_fission", "kind": "research", "n": 1, "text": "Research Compact Fission" },
+        { "id": "kilopower_reactor", "kind": "build", "n": 1, "text": "Build a Compact Fission Reactor" },
+        { "id": "olympus_view", "kind": "reach", "n": 1, "text": "Climb to the Olympus Mons Overlook" }
+      ],
+      "rewards": { "sols": 35000 },
+      "summary": "Potatoes in washed soil, iron from hematite, and a reactor that does not care about dust storms.",
+      "title": "Roots",
+      "track": "mars"
+    },
+    {
+      "arc": 11,
+      "boss": "dust_shepherd",
+      "id": "mars.4",
+      "intro": "cp_mars_council",
+      "objectives": [
+        { "id": "dust_electrostatics", "kind": "research", "n": 1, "text": "Research Dust Electrostatics" },
+        {
+          "hint": "An EMP on a pole: it stuns robots and strips charged dust.",
+          "id": "dust_ionizer",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build a Dust Ionizer Lance"
+        },
+        {
+          "id": "powered_exoskeletons",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Powered Exoskeletons"
+        },
+        { "id": "mech_bay", "kind": "build", "n": 1, "text": "Build a Mech Bay" },
+        {
+          "hint": "Double jump and ground slam, in Martian gravity.",
+          "id": "pathfinder_exo",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build the Pathfinder Exo"
+        },
+        { "id": "marineris_rim", "kind": "reach", "n": 1, "text": "Walk out to the Valles Marineris Rim" },
+        { "id": "warden", "kind": "defeat", "n": 6, "text": "Clear 6 herding Wardens" },
+        {
+          "hint": "Ionize its drone screen, then go for the legs.",
+          "id": "dust_shepherd",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Stop the Dust Shepherd"
+        }
+      ],
+      "rewards": { "sols": 40000 },
+      "summary": "Dr. Odile Ferrant has been terraforming Mars for ORRERY, alone, and she will not let anyone walk on her unfinished world.",
+      "title": "The Shepherd",
+      "track": "mars"
+    },
+    {
+      "arc": 11,
+      "boss": "ferrous_tempest",
+      "id": "mars.5",
+      "intro": "cp_mars_boss",
+      "objectives": [
+        { "id": "rover_chassis", "kind": "research", "n": 1, "text": "Research Rover Chassis" },
+        {
+          "hint": "Driver and gunner: outrun the dust front.",
+          "id": "lancer_rover",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build a Lancer Rover"
+        },
+        {
+          "id": "nuclear_thermal",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Nuclear Thermal Propulsion"
+        },
+        {
+          "hint": "Every Drone Hub, on every world, flies 4 more drones.",
+          "id": "drone_hub_mk2",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Drone Hub Mk II"
+        },
+        { "id": "tempest_basin", "kind": "reach", "n": 1, "text": "Follow the storm to Tempest Basin" },
+        {
+          "hint": "Its storm shield drops when the Ionizer strips its charged dust.",
+          "id": "ferrous_tempest",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Ferrous Tempest"
+        }
+      ],
+      "outro": "cp_mars_complete",
+      "rewards": { "items": { "mars_kit": 50 }, "sols": 50000 },
+      "summary": "With the Shepherd down, nothing herds the storm. It is coming for every solar panel on Mars, and Ferrant knows where it will strike.",
+      "title": "The Iron Storm",
+      "track": "mars"
+    },
+    {
+      "arc": 12,
+      "id": "venus.1",
+      "intro": "cp_venus_arrival",
+      "objectives": [
+        {
+          "hint": "First trip by voyage: build the Pathfinder at a Launch Pad on Mars (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "venus",
+          "kind": "land",
+          "n": 1,
+          "text": "Arrive at Venus's cloud deck"
+        },
+        { "id": "aerostat_habitats", "kind": "research", "n": 1, "text": "Research Aerostat Habitats" },
+        {
+          "hint": "Under a platform canopy the acid cannot reach you.",
+          "id": "aerostat_platform",
+          "kind": "build",
+          "n": 2,
+          "text": "Build 2 Aerostat Platforms"
+        },
+        { "id": "cloud_intake", "kind": "build", "n": 2, "text": "Build 2 Cloud Intakes" },
+        { "id": "cloud_city", "kind": "reach", "n": 1, "text": "Walk the Cloud City Deck" }
+      ],
+      "recruitStart": ["kai"],
+      "requires": { "chapters": ["mars.2"] },
+      "rewards": { "sols": 30000 },
+      "summary": "Fifty kilometres above a 464 C surface the air is almost kind. Build a city that floats.",
+      "title": "Above the Furnace",
+      "track": "venus"
+    },
+    {
+      "arc": 12,
+      "id": "venus.2",
+      "objectives": [
+        { "id": "cloud_chemistry", "kind": "research", "n": 1, "text": "Research Cloud Chemistry" },
+        { "id": "acid_proofing", "kind": "research", "n": 1, "text": "Research Acid-Proofing" },
+        { "id": "acid_suit", "kind": "craft", "n": 2, "text": "Make 2 Acid-Proof Suits" },
+        { "id": "superrotation_power", "kind": "research", "n": 1, "text": "Research Superrotation Power" },
+        { "id": "wind_kite", "kind": "build", "n": 2, "text": "Fly 2 Wind Kite Turbines" },
+        { "id": "windward_mast", "kind": "reach", "n": 1, "text": "Climb the Windward Mast" }
+      ],
+      "rewards": { "sols": 35000 },
+      "summary": "The clouds are sulfuric acid, the wind laps the planet, and the water is heavy with deuterium.",
+      "title": "Acid Rain, Heavy Water",
+      "track": "venus"
+    },
+    {
+      "arc": 12,
+      "id": "venus.3",
+      "objectives": [
+        {
+          "id": "sic_electronics",
+          "kind": "research",
+          "n": 1,
+          "text": "Research High-Temperature Electronics"
+        },
+        { "id": "drop_sled", "kind": "build", "n": 1, "text": "Build a Surface Drop-Sled" },
+        { "id": "venus_kit", "kind": "research", "n": 1, "text": "Research the Venus Kit" },
+        { "id": "venus_kit", "kind": "craft", "n": 30, "text": "Make 30 Venus Kits" },
+        {
+          "hint": "Venus needs Mars Kits and Martian argon.",
+          "id": "venus",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Venus"
+        },
+        {
+          "id": "maxwell_window",
+          "kind": "reach",
+          "n": 1,
+          "text": "Look down through the Maxwell Montes Window"
+        }
+      ],
+      "rewards": { "sols": 40000 },
+      "summary": "Chips that survive an oven, a sled that touches the surface and comes back with stone.",
+      "title": "The Deep Sled",
+      "track": "venus"
+    },
+    {
+      "arc": 12,
+      "boss": "shroud_serpent",
+      "id": "venus.4",
+      "intro": "cp_venus_boss",
+      "objectives": [
+        { "id": "alkali_munitions", "kind": "research", "n": 1, "text": "Research Alkali Munitions" },
+        { "id": "alkali_shell", "kind": "craft", "n": 20, "text": "Make 20 Alkali Shells" },
+        {
+          "id": "deuterium_enrichment",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Deuterium Enrichment"
+        },
+        { "id": "ion_drive", "kind": "research", "n": 1, "text": "Research the Ion Drive" },
+        { "id": "serpent_current", "kind": "reach", "n": 1, "text": "Ride out to the Serpent's Current" },
+        {
+          "hint": "Alkali shells neutralise its acid shroud.",
+          "id": "shroud_serpent",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Shroud Serpent"
+        }
+      ],
+      "rewards": { "sols": 50000 },
+      "summary": "Something long and acid-white rides the superrotation past the city every four days, like weather. Somebody set its schedule.",
+      "title": "The Serpent in the Clouds",
+      "track": "venus"
+    },
+    {
+      "arc": 12,
+      "boss": "cloud_citadel",
+      "id": "venus.5",
+      "intro": "cp_venus_council",
+      "objectives": [
+        {
+          "hint": "A stone pulse stalls any mech without it.",
+          "id": "anti_stone_cladding",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Anti-Stone Cladding"
+        },
+        {
+          "hint": "Battlefield medicine: the fluid frees anyone the grey tide catches.",
+          "id": "dawn_bomb",
+          "kind": "craft",
+          "n": 6,
+          "text": "Make 6 Dawn Bombs"
+        },
+        { "id": "emp_devices", "kind": "research", "n": 1, "text": "Research EMP Devices" },
+        { "id": "emp_mine", "kind": "build", "n": 4, "text": "Lay 4 EMP Mines on the deck" },
+        { "id": "swift_construction", "kind": "research", "n": 1, "text": "Research Swift Construction" },
+        { "id": "quiet_citadel", "kind": "reach", "n": 1, "text": "Sail out to the Cloud Citadel" },
+        {
+          "hint": "Their pulse charges for a long time. Get out of the lens's circle, then strike.",
+          "id": "gorgon_walker",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Break 4 Gorgon Walkers"
+        },
+        {
+          "hint": "Dawn Bombs dissolve its grey-tide canopy.",
+          "id": "cloud_citadel",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Bring down the Cloud Citadel"
+        }
+      ],
+      "outro": "cp_venus_complete",
+      "rewards": { "items": { "venus_kit": 50 }, "sols": 60000 },
+      "summary": "Dr. Cassius Rell explains, very politely, why people ruin every model. Then his Citadel's grey tide starts turning them to stone.",
+      "title": "The Quiet Citadel",
+      "track": "venus"
+    },
+    {
+      "arc": 13,
+      "id": "ceres.1",
+      "intro": "cp_ceres_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 2 (Nuclear Thermal). First trip by voyage: build the Torchbearer at a Launch Pad on Venus (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "ceres",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Ceres"
+        },
+        { "id": "belt_operations", "kind": "research", "n": 1, "text": "Research Belt Operations" },
+        { "id": "asteroid_tug", "kind": "build", "n": 1, "text": "Build an Asteroid Tug Dock" },
+        { "id": "nickel_metallurgy", "kind": "research", "n": 1, "text": "Research Nickel Metallurgy" },
+        { "id": "occator_spots", "kind": "reach", "n": 1, "text": "Visit the bright spots of Occator" }
+      ],
+      "recruitStart": ["obi"],
+      "requires": { "chapters": ["mars.3"], "techs": ["nuclear_thermal"] },
+      "rewards": { "sols": 35000 },
+      "summary": "A dwarf planet with a quarter of its mass in water and gravity a thirty-fifth of Earth's: the perfect shipyard.",
+      "title": "The Belt Harbour",
+      "track": "ceres"
+    },
+    {
+      "arc": 13,
+      "id": "ceres.2",
+      "objectives": [
+        { "id": "ceres_kit", "kind": "research", "n": 1, "text": "Research the Ceres Kit" },
+        { "id": "ceres_kit", "kind": "craft", "n": 30, "text": "Make 30 Ceres Kits" },
+        { "id": "belt_fission", "kind": "research", "n": 1, "text": "Research Belt Fission" },
+        {
+          "hint": "Its fuel is Martian thorium: ship it in.",
+          "id": "fission_plant",
+          "kind": "build",
+          "n": 1,
+          "text": "Build a Belt Fission Plant"
+        },
+        { "id": "water_shielding", "kind": "research", "n": 1, "text": "Research Water Shielding" },
+        { "id": "shielded_habitat", "kind": "build", "n": 1, "text": "Build a Shielded Habitat" },
+        { "id": "ahuna_mons", "kind": "reach", "n": 1, "text": "Climb Ahuna Mons" },
+        {
+          "hint": "Research Starward Suit Mk II once Carbon Fibres and Water Shielding are done.",
+          "id": "starward_suit_mk2",
+          "kind": "craft",
+          "n": 1,
+          "text": "Upgrade to the Starward Suit Mk II"
+        }
+      ],
+      "rewards": { "sols": 40000 },
+      "summary": "Nickel steel from the sky, ammonia from the clay, water for shields: the belt starts paying.",
+      "title": "Salt and Steel",
+      "track": "ceres"
+    },
+    {
+      "arc": 13,
+      "id": "ceres.3",
+      "intro": "cp_ceres_council",
+      "objectives": [
+        { "id": "orbital_shipyards", "kind": "research", "n": 1, "text": "Research Orbital Shipyards" },
+        { "id": "orbital_shipyard", "kind": "build", "n": 1, "text": "Build the Orbital Shipyard" },
+        { "id": "bulk_freighters", "kind": "research", "n": 1, "text": "Research Bulk Freighters" },
+        {
+          "id": "coilgun_turret",
+          "kind": "build",
+          "n": 2,
+          "text": "Guard the Cargo Port with 2 Coilgun Turrets"
+        },
+        {
+          "hint": "Needs Rover Chassis from Mars.",
+          "id": "swarm_robotics",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Swarm Robotics"
+        },
+        {
+          "hint": "Six escort drones that focus your target.",
+          "id": "hornet_swarm",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build a Hornet Swarm"
+        },
+        {
+          "id": "harvester_crawler",
+          "kind": "defeat",
+          "n": 6,
+          "text": "Stop 6 Harvester Crawlers at the port"
+        },
+        {
+          "id": "interceptor",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Shoot down 4 Interceptors hunting cargo ships"
+        },
+        {
+          "hint": "Their shield only faces forward. Come at them from two sides.",
+          "id": "phalanx",
+          "kind": "defeat",
+          "n": 2,
+          "text": "Break 2 Phalanx tanks"
+        }
+      ],
+      "rewards": { "sols": 45000 },
+      "summary": "The Quartermaster's armada raids every route into the belt. Scarcity, she says, is the only honest teacher. Prove her wrong with full holds.",
+      "title": "The Logistics War",
+      "track": "ceres"
+    },
+    {
+      "arc": 13,
+      "boss": "rubble_king",
+      "id": "ceres.4",
+      "intro": "cp_ceres_boss",
+      "objectives": [
+        { "id": "carbon_fibres", "kind": "research", "n": 1, "text": "Research Carbon Fibres" },
+        { "id": "grapple_net", "kind": "craft", "n": 10, "text": "Make 10 Grapple Nets" },
+        { "id": "rubble_drift", "kind": "reach", "n": 1, "text": "Head out to the Rubble Drift" },
+        {
+          "hint": "Netted rubble cannot pull itself back together.",
+          "id": "rubble_king",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Rubble King"
+        },
+        {
+          "id": "interplanetary_requests",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Interplanetary Requests"
+        },
+        {
+          "hint": "Set minimum stocks per world; the Dispatch sends ships from wherever there is a surplus.",
+          "id": "orbital_dispatch",
+          "kind": "build",
+          "n": 1,
+          "text": "Build the Orbital Dispatch"
+        },
+        {
+          "id": "cargo_ship",
+          "kind": "craft",
+          "n": 2,
+          "text": "Launch 2 more Cargo Ships for the Dispatch"
+        }
+      ],
+      "outro": "cp_ceres_complete",
+      "rewards": { "items": { "ceres_kit": 50 }, "sols": 60000 },
+      "summary": "Her armada's rigs have built a crown on a living rubble pile. Net it - then show her what an economy of plenty looks like.",
+      "title": "The Rubble King",
+      "track": "ceres"
+    },
+    {
+      "arc": 14,
+      "id": "jupiter.1",
+      "intro": "cp_jupiter_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 2 (Nuclear Thermal). First trip by voyage: build the Torchbearer at a Launch Pad on Ceres (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "jupiter",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Europa"
+        },
+        { "id": "radiation_hardening", "kind": "research", "n": 1, "text": "Research Radiation Hardening" },
+        {
+          "hint": "Water-Wall Panels come from Ceres: ship them in.",
+          "id": "radiation_suit",
+          "kind": "craft",
+          "n": 2,
+          "text": "Make 2 Radiation Suits"
+        },
+        { "id": "europa_habitats", "kind": "research", "n": 1, "text": "Research Europa Habitats" },
+        { "id": "ice_vault", "kind": "build", "n": 1, "text": "Cut an Ice Vault" },
+        { "id": "conamara_chaos", "kind": "reach", "n": 1, "text": "Cross Conamara Chaos" }
+      ],
+      "recruitStart": ["tala"],
+      "requires": { "chapters": ["ceres.2"] },
+      "rewards": { "sols": 40000 },
+      "summary": "Europa's ice glows under a Jupiter twelve degrees wide - and its radiation kills in days without shielding.",
+      "title": "Under Jupiter",
+      "track": "jupiter"
+    },
+    {
+      "arc": 14,
+      "id": "jupiter.2",
+      "objectives": [
+        { "id": "brine_chemistry", "kind": "research", "n": 1, "text": "Research Brine Chemistry" },
+        { "id": "ice_penetration", "kind": "research", "n": 1, "text": "Research Ice Penetration" },
+        { "id": "cryobot_rig", "kind": "build", "n": 1, "text": "Build a Cryobot Rig" },
+        { "id": "vent_shaft", "kind": "reach", "n": 1, "text": "Stand over the cryobot shaft" },
+        { "id": "jupiter_kit", "kind": "research", "n": 1, "text": "Research the Jupiter Kit" },
+        { "id": "jupiter_kit", "kind": "craft", "n": 30, "text": "Make 30 Jupiter Kits" },
+        {
+          "hint": "Europa needs Ceres Kits and Water-Wall Panels.",
+          "id": "jupiter",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Jupiter"
+        }
+      ],
+      "recruitStart": ["thaw"],
+      "rewards": { "sols": 45000 },
+      "summary": "Twenty kilometres of ice, then an ocean nobody has ever seen. A woman's voice on every channel says: turn back.",
+      "title": "Melt-Through",
+      "track": "jupiter"
+    },
+    {
+      "arc": 14,
+      "id": "jupiter.3",
+      "objectives": [
+        {
+          "id": "electrodynamic_tethers",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Electrodynamic Tethers"
+        },
+        { "id": "tether_station", "kind": "build", "n": 2, "text": "Build 2 Tether Stations" },
+        { "id": "plasma_drive", "kind": "research", "n": 1, "text": "Research the Magnetoplasma Drive" },
+        {
+          "hint": "Needs Swarm Robotics from Ceres.",
+          "id": "heavy_frames",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Heavy Walking Frames"
+        },
+        { "id": "atlas_frame", "kind": "craft", "n": 1, "text": "Build the Atlas Frame" },
+        { "id": "thera_macula", "kind": "reach", "n": 1, "text": "Investigate Thera Macula" }
+      ],
+      "rewards": { "sols": 50000 },
+      "summary": "Jupiter's magnetic field is a generator waiting for a wire - and the Dawnhold's first walking mech needs the power.",
+      "title": "Currents",
+      "track": "jupiter"
+    },
+    {
+      "arc": 14,
+      "boss": "abyssal_lantern",
+      "id": "jupiter.4",
+      "intro": "cp_jupiter_boss",
+      "objectives": [
+        {
+          "id": "underwater_acoustics",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Underwater Acoustics"
+        },
+        {
+          "hint": "Sound cracks stone armour twice as fast as bullets.",
+          "id": "sonar_charge",
+          "kind": "craft",
+          "n": 20,
+          "text": "Make 20 Sonar Charges"
+        },
+        { "id": "acoustic_weapons", "kind": "research", "n": 1, "text": "Research Acoustic Weapons" },
+        { "id": "sonic_emitter", "kind": "build", "n": 2, "text": "Build 2 Sonic Emitters at the shaft" },
+        { "id": "pwyll_crater", "kind": "reach", "n": 1, "text": "Go down to Pwyll Crater" },
+        { "id": "lithic_sentinel", "kind": "defeat", "n": 4, "text": "Crack 4 Lithic Sentinels" },
+        {
+          "hint": "It hunts by sound. A gentle ping stuns it.",
+          "id": "abyssal_lantern",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Calm the Abyssal Lantern"
+        }
+      ],
+      "rewards": { "sols": 60000 },
+      "summary": "Dr. Mireille Achterberg guards a living light under the ice with stone-clad sentinels. The light is in pain, and it lashes out at everyone.",
+      "title": "The Abyssal Lantern",
+      "track": "jupiter"
+    },
+    {
+      "arc": 14,
+      "boss": "deep_harvester",
+      "id": "jupiter.5",
+      "intro": "cp_jupiter_council",
+      "objectives": [
+        { "id": "drone_hub_mk3", "kind": "research", "n": 1, "text": "Research Drone Hub Mk III" },
+        { "id": "harvester_bore", "kind": "reach", "n": 1, "text": "Find the Harvester Bore" },
+        {
+          "id": "harvester_crawler",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Stop 4 Harvester Crawlers carrying the ocean away"
+        },
+        {
+          "hint": "Sonar cracks its drill housing. Achterberg fights beside you.",
+          "id": "deep_harvester",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Shut down the Deep Harvester"
+        }
+      ],
+      "outro": "cp_jupiter_complete",
+      "rewards": { "items": { "jupiter_kit": 50 }, "sols": 70000 },
+      "summary": "The Lantern was never the danger. ORRERY's harvester has been drinking its light from below - and Achterberg never knew.",
+      "title": "What Drinks the Light",
+      "track": "jupiter"
+    },
+    {
+      "arc": 15,
+      "id": "mercury.1",
+      "intro": "cp_mercury_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 3 (Ion Drive). First trip by voyage: build the Longwind at a Launch Pad on Europa (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "mercury",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Mercury's terminator"
+        },
+        {
+          "id": "terminator_operations",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Terminator Operations"
+        },
+        {
+          "hint": "PTFE film from Venus: they halve laser heat as well as sunlight.",
+          "id": "heat_suit",
+          "kind": "craft",
+          "n": 2,
+          "text": "Make 2 Sunside Suits"
+        },
+        { "id": "crater_habitat", "kind": "build", "n": 1, "text": "Build a Crater Habitat" },
+        { "id": "prokofiev_ice", "kind": "reach", "n": 1, "text": "Find the ice in Prokofiev Crater" }
+      ],
+      "recruitStart": ["dusk"],
+      "requires": { "chapters": ["venus.3"], "techs": ["ion_drive"] },
+      "rewards": { "sols": 45000 },
+      "summary": "430 C in the day, -180 C at night, and a Sun almost three times as wide. Live on the line between.",
+      "title": "The Shadow Line",
+      "track": "mercury"
+    },
+    {
+      "arc": 15,
+      "id": "mercury.2",
+      "objectives": [
+        {
+          "id": "molten_regolith_electrolysis",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Molten Regolith Electrolysis"
+        },
+        { "id": "moltox_reactor", "kind": "build", "n": 2, "text": "Build 2 Molten Regolith Reactors" },
+        {
+          "id": "thin_film_photovoltaics",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Thin-Film Photovoltaics"
+        },
+        { "id": "sunfield", "kind": "build", "n": 2, "text": "Build 2 Sun Fields" },
+        { "id": "mercury_kit", "kind": "research", "n": 1, "text": "Research the Mercury Kit" },
+        { "id": "mercury_kit", "kind": "craft", "n": 30, "text": "Make 30 Mercury Kits" },
+        { "id": "terminator_line", "kind": "reach", "n": 1, "text": "Walk the Shadow Line" }
+      ],
+      "rewards": { "sols": 50000 },
+      "summary": "Melt the planet, run a current through it, and metal and oxygen come out. Then cover it in solar film.",
+      "title": "Melting Stone",
+      "track": "mercury"
+    },
+    {
+      "arc": 15,
+      "id": "mercury.3",
+      "objectives": [
+        { "id": "mass_drivers", "kind": "research", "n": 1, "text": "Research Mass Drivers" },
+        { "id": "mass_driver", "kind": "build", "n": 1, "text": "Build the Mass Driver" },
+        { "id": "optical_mirrors", "kind": "research", "n": 1, "text": "Research Optical Mirrors" },
+        { "id": "solar_furnace", "kind": "build", "n": 1, "text": "Build a Solar Furnace" },
+        { "id": "driver_freight", "kind": "research", "n": 1, "text": "Research Driver-Assisted Freight" },
+        {
+          "hint": "Mercury needs Venus Kits from the cloud city.",
+          "id": "mercury",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Mercury"
+        },
+        { "id": "driver_rail", "kind": "reach", "n": 1, "text": "Inspect the Mass Driver Rail" }
+      ],
+      "rewards": { "sols": 55000 },
+      "summary": "A coil gun a kilometre long, on a world with no air to slow its cargo down.",
+      "title": "The Rail",
+      "track": "mercury"
+    },
+    {
+      "arc": 15,
+      "id": "mercury.4",
+      "intro": "cp_mercury_council",
+      "objectives": [
+        { "id": "plasma_lances", "kind": "research", "n": 1, "text": "Research Plasma Lances" },
+        {
+          "hint": "Its shield dome covers everyone behind it.",
+          "id": "titan_ward",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build the Titan Ward"
+        },
+        { "id": "kade_array", "kind": "reach", "n": 1, "text": "March on Kade's Mirror Array" },
+        {
+          "hint": "Sunside Suits halve their beams; a Shade Mirror throws them back.",
+          "id": "mirror_sentry",
+          "kind": "defeat",
+          "n": 6,
+          "text": "Topple 6 Mirror Sentries"
+        },
+        { "id": "phalanx", "kind": "defeat", "n": 2, "text": "Break 2 Phalanx tanks" }
+      ],
+      "rewards": { "sols": 60000 },
+      "summary": "Professor Kade's mirror array is a rival Dyson swarm in miniature, and he means to hold all of its power himself.",
+      "title": "One Hand on the Sun",
+      "track": "mercury"
+    },
+    {
+      "arc": 15,
+      "boss": "caloris_furnace",
+      "flags": ["stillness_plans"],
+      "id": "mercury.5",
+      "intro": "cp_mercury_boss",
+      "objectives": [
+        { "id": "sun_reflection", "kind": "research", "n": 1, "text": "Research Sun Reflection" },
+        { "id": "shade_mirror", "kind": "craft", "n": 1, "text": "Make a Shade Mirror" },
+        { "id": "caloris_rim", "kind": "reach", "n": 1, "text": "Climb the Caloris Rim" },
+        { "id": "sun_moth", "kind": "defeat", "n": 4, "text": "Swat 4 Sun Moths" },
+        {
+          "hint": "Turn its own sunlight back on it.",
+          "id": "caloris_furnace",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Caloris Furnace"
+        }
+      ],
+      "outro": "cp_mercury_complete",
+      "rewards": { "items": { "mercury_kit": 50 }, "sols": 75000 },
+      "summary": "Kade has caged a stray in the Caloris basin and wired it in as his reactor. Break it, and his plans - all of them - fall into your hands.",
+      "title": "The Caloris Furnace",
+      "track": "mercury"
+    },
+    {
+      "arc": 16,
+      "id": "saturn.1",
+      "intro": "cp_saturn_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 4 (Magnetoplasma). First trip by voyage: build the Stormglass at a Launch Pad on Mercury (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "saturn",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Titan"
+        },
+        { "id": "titan_landing", "kind": "research", "n": 1, "text": "Research Titan Landing" },
+        { "id": "thermal_suit", "kind": "craft", "n": 2, "text": "Make 2 Thermal Suits" },
+        { "id": "titan_dome", "kind": "build", "n": 1, "text": "Build a Titan Dome" },
+        {
+          "id": "cryogenic_hydrocarbons",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Cryogenic Hydrocarbons"
+        },
+        { "id": "lake_pump", "kind": "build", "n": 2, "text": "Build 2 Methane Lake Pumps" },
+        { "id": "kraken_shore", "kind": "reach", "n": 1, "text": "Reach the shore of Kraken Mare" }
+      ],
+      "recruitStart": ["kite"],
+      "requires": { "chapters": ["jupiter.3"], "techs": ["plasma_drive"] },
+      "rewards": { "sols": 50000 },
+      "summary": "Thick orange haze, methane rain, seas of liquid natural gas. You can breathe through a mask - if you bring the oxygen.",
+      "title": "Orange Sky",
+      "track": "saturn"
+    },
+    {
+      "arc": 16,
+      "id": "saturn.2",
+      "objectives": [
+        { "id": "tholin_chemistry", "kind": "research", "n": 1, "text": "Research Tholin Chemistry" },
+        { "id": "dune_harvester", "kind": "build", "n": 2, "text": "Build 2 Dune Harvesters" },
+        { "id": "polymer_industry", "kind": "research", "n": 1, "text": "Research Polymer Industry" },
+        { "id": "saturn_kit", "kind": "research", "n": 1, "text": "Research the Saturn Kit" },
+        { "id": "saturn_kit", "kind": "craft", "n": 30, "text": "Make 30 Saturn Kits" },
+        { "id": "methane_turbine", "kind": "build", "n": 1, "text": "Build a Methane Turbine" },
+        { "id": "titan_flight", "kind": "research", "n": 1, "text": "Research Titan Flight" },
+        {
+          "hint": "Light magnesium spars: Europa or Mercury makes the metal.",
+          "id": "wing_rig",
+          "kind": "craft",
+          "n": 1,
+          "text": "Make a set of Titan Wings"
+        },
+        { "id": "shangri_la_dunes", "kind": "reach", "n": 1, "text": "Fly over the Shangri-La dunes" }
+      ],
+      "rewards": { "sols": 55000 },
+      "summary": "Plastics from the lakes, carbon from the dunes, and a sky thick enough to fly in.",
+      "title": "Plastic Seas",
+      "track": "saturn"
+    },
+    {
+      "arc": 16,
+      "boss": "kraken_frame",
+      "id": "saturn.3",
+      "intro": "cp_saturn_council",
+      "objectives": [
+        {
+          "hint": "At a lab bench. On Titan, the oxygen is what burns.",
+          "id": "oxygen_flame",
+          "kind": "experiment",
+          "n": 1,
+          "text": "Experiment: liquid oxygen + lake methane"
+        },
+        { "id": "reverse_combustion", "kind": "research", "n": 1, "text": "Research Reverse Combustion" },
+        { "id": "oxy_flare", "kind": "craft", "n": 20, "text": "Make 20 Oxygen Flares" },
+        { "id": "ligeia_mare", "kind": "reach", "n": 1, "text": "Answer the challenge at Ligeia Mare" },
+        { "id": "phalanx", "kind": "defeat", "n": 3, "text": "Break her 3 Phalanx escorts" },
+        {
+          "hint": "Its shield faces forward. Two pilots, two sides - and oxygen to cook it.",
+          "id": "kraken_frame",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Kraken Frame"
+        }
+      ],
+      "rewards": { "sols": 65000 },
+      "summary": "Dr. Aiko Brandt-Sato builds machines to protect people from themselves. Her Kraken Frame walks out of Ligeia Mare to duel.",
+      "title": "The Armourer",
+      "track": "saturn"
+    },
+    {
+      "arc": 16,
+      "boss": "methane_kraken",
+      "id": "saturn.4",
+      "intro": "cp_saturn_boss",
+      "objectives": [
+        {
+          "hint": "Titan needs Jupiter Kits.",
+          "id": "saturn",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Titan"
+        },
+        { "id": "drone_hub_mk4", "kind": "research", "n": 1, "text": "Research Drone Hub Mk IV" },
+        { "id": "kraken_deep", "kind": "reach", "n": 1, "text": "Sail out over Kraken Mare's deep water" },
+        {
+          "id": "tholin_crawler",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Clear 4 Tholin Crawlers from the pumps"
+        },
+        {
+          "hint": "It cannot burn in its own sky - unless you bring the oxygen.",
+          "id": "methane_kraken",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Methane Kraken"
+        }
+      ],
+      "outro": "cp_saturn_complete",
+      "rewards": { "items": { "saturn_kit": 50 }, "sols": 80000 },
+      "summary": "The duels woke the oldest thing in Kraken Mare. The Armourer climbs out of her wreck and asks which side to stand on.",
+      "title": "The Methane Kraken",
+      "track": "saturn"
+    },
+    {
+      "arc": 17,
+      "id": "uranus.1",
+      "intro": "cp_uranus_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 4 (Magnetoplasma). First trip by voyage: build the Stormglass at a Launch Pad on Titan (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "uranus",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Miranda"
+        },
+        {
+          "id": "ice_giant_operations",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Ice Giant Operations"
+        },
+        { "id": "deep_cold_suit", "kind": "craft", "n": 2, "text": "Make 2 Deep-Cold Suits" },
+        { "id": "cold_habitat", "kind": "build", "n": 1, "text": "Build an Outer-System Habitat" },
+        { "id": "verona_rupes", "kind": "reach", "n": 1, "text": "Reach the foot of Verona Rupes" }
+      ],
+      "recruitStart": ["scoop"],
+      "requires": { "chapters": ["saturn.2"] },
+      "rewards": { "sols": 55000 },
+      "summary": "Uranus fills a fifth of Miranda's sky, lying on its side. Gravity here is so weak a jump takes a minute.",
+      "title": "The Sideways World",
+      "track": "uranus"
+    },
+    {
+      "arc": 17,
+      "id": "uranus.2",
+      "objectives": [
+        {
+          "id": "atmospheric_scooping",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Atmospheric Scooping"
+        },
+        { "id": "gas_scoop_station", "kind": "build", "n": 2, "text": "Build 2 Gas Scoop Stations" },
+        { "id": "helium3_separation", "kind": "research", "n": 1, "text": "Research Helium-3 Separation" },
+        { "id": "helium3", "kind": "craft", "n": 20, "text": "Separate 20 Helium-3" },
+        { "id": "uranus_kit", "kind": "research", "n": 1, "text": "Research the Uranus Kit" },
+        { "id": "uranus_kit", "kind": "craft", "n": 30, "text": "Make 30 Uranus Kits" },
+        {
+          "hint": "Miranda needs Saturn Kits and Titan envelope film.",
+          "id": "uranus",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Uranus"
+        },
+        { "id": "inverness_corona", "kind": "reach", "n": 1, "text": "Cross Inverness Corona" }
+      ],
+      "rewards": { "sols": 60000 },
+      "summary": "Dive a balloon into an ice giant and bring back the rarest fuel in the system.",
+      "title": "Helium-3",
+      "track": "uranus"
+    },
+    {
+      "arc": 17,
+      "id": "uranus.3",
+      "intro": "cp_uranus_council",
+      "objectives": [
+        { "id": "resonance_acoustics", "kind": "research", "n": 1, "text": "Research Resonance Acoustics" },
+        { "id": "cliff_striders", "kind": "research", "n": 1, "text": "Research Cliff Striders" },
+        {
+          "hint": "Grapple lines scale the corona walls.",
+          "id": "grapple_strider",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build a Grapple Strider"
+        },
+        { "id": "subcore_isolation", "kind": "research", "n": 1, "text": "Research Sub-core Isolation" },
+        {
+          "hint": "Jam the sub-core band and the link drops; the person stays.",
+          "id": "subcore_isolator",
+          "kind": "craft",
+          "n": 2,
+          "text": "Make 2 Sub-core Isolators"
+        },
+        { "id": "subcore_vault", "kind": "reach", "n": 1, "text": "Break into the Sub-core Vault" },
+        { "id": "lithic_sentinel", "kind": "defeat", "n": 4, "text": "Crack 4 Lithic Sentinels" },
+        { "id": "warden", "kind": "defeat", "n": 6, "text": "Silence 6 Wardens calling the alarm" }
+      ],
+      "rewards": { "sols": 70000 },
+      "summary": "Castor and Lio Vane let ORRERY's sub-cores into their heads to save their minds from their bodies. Find the vault where the link lives.",
+      "title": "Two Minds",
+      "track": "uranus"
+    },
+    {
+      "arc": 17,
+      "boss": "verona_colossus",
+      "flags": ["grand_stillness_known"],
+      "id": "uranus.4",
+      "intro": "cp_uranus_boss",
+      "objectives": [
+        { "id": "ice_resonator", "kind": "craft", "n": 1, "text": "Make an Ice Resonator" },
+        {
+          "hint": "Deuterium comes from Venus.",
+          "id": "fusion_power",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Fusion Power"
+        },
+        { "id": "fusion_drive", "kind": "research", "n": 1, "text": "Research the Fusion Drive" },
+        {
+          "hint": "Needs Interplanetary Requests from Ceres.",
+          "id": "predictive_dispatch",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Predictive Dispatch"
+        },
+        { "id": "verona_summit", "kind": "reach", "n": 1, "text": "Climb to the Verona Rupes Summit" },
+        {
+          "hint": "Find the note that makes its ice ring, then cut the twins free.",
+          "id": "verona_colossus",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Verona Colossus"
+        }
+      ],
+      "outro": "cp_uranus_complete",
+      "rewards": { "items": { "uranus_kit": 50 }, "sols": 90000 },
+      "summary": "The tallest cliff in the Solar System stands up and walks, with two minds behind its eyes. Free them, and they will tell you what ORRERY is building.",
+      "title": "The Verona Colossus",
+      "track": "uranus"
+    },
+    {
+      "arc": 18,
+      "id": "neptune.1",
+      "intro": "cp_neptune_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 5 (Fusion Drive). First trip by voyage: build the Daybreak at a Launch Pad on Miranda (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "neptune",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Triton"
+        },
+        { "id": "triton_landing", "kind": "research", "n": 1, "text": "Research Triton Landing" },
+        {
+          "id": "cold_habitat",
+          "kind": "build",
+          "n": 1,
+          "text": "Build an Outer-System Habitat on Triton"
+        },
+        { "id": "cantaloupe_terrain", "kind": "reach", "n": 1, "text": "Cross the Cantaloupe Terrain" },
+        { "id": "geyser_engineering", "kind": "research", "n": 1, "text": "Research Geyser Engineering" },
+        { "id": "geyser_tap", "kind": "build", "n": 1, "text": "Build a Geyser Tap" }
+      ],
+      "recruitStart": ["ingrid"],
+      "requires": { "chapters": ["uranus.4"], "techs": ["fusion_drive"] },
+      "rewards": { "sols": 60000 },
+      "summary": "Thirty AU out, on a moon that orbits backwards, the ground is nitrogen and it erupts. The Council fleet is anchored here.",
+      "title": "Thirty Times Farther",
+      "track": "neptune"
+    },
+    {
+      "arc": 18,
+      "id": "neptune.2",
+      "objectives": [
+        {
+          "id": "superconduction",
+          "kind": "experiment",
+          "n": 1,
+          "text": "Experiment: rare earths + nitrogen ice"
+        },
+        {
+          "id": "natural_superconductors",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Natural Superconductors"
+        },
+        { "id": "superconductor_coil", "kind": "craft", "n": 20, "text": "Wind 20 Superconductor Coils" },
+        { "id": "neptune_kit", "kind": "research", "n": 1, "text": "Research the Neptune Kit" },
+        { "id": "neptune_kit", "kind": "craft", "n": 30, "text": "Make 30 Neptune Kits" },
+        { "id": "deep_space_relay", "kind": "research", "n": 1, "text": "Research the Deep-Space Relay" },
+        {
+          "hint": "Triton needs Uranus Kits and fusion fuel.",
+          "id": "neptune",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Neptune"
+        },
+        { "id": "geyser_field", "kind": "reach", "n": 1, "text": "Walk the Southern Geyser Field" },
+        {
+          "hint": "Research Starward Suit Mk III: it builds on the Suit Helium Heart and Natural Superconductors.",
+          "id": "starward_suit_mk3",
+          "kind": "craft",
+          "n": 1,
+          "text": "Upgrade to the Starward Suit Mk III"
+        }
+      ],
+      "rewards": { "sols": 70000 },
+      "summary": "Out here the cold itself is a resource: superconductors work in the open air.",
+      "title": "Zero Resistance",
+      "track": "neptune"
+    },
+    {
+      "arc": 18,
+      "id": "neptune.3",
+      "intro": "cp_neptune_council",
+      "objectives": [
+        { "id": "submersible_walkers", "kind": "research", "n": 1, "text": "Research Submersible Walkers" },
+        {
+          "hint": "It dives under the ice and pings what hides there.",
+          "id": "tidebreaker",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build the Tidebreaker"
+        },
+        {
+          "id": "superconducting_freight",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Superconducting Freight"
+        },
+        {
+          "id": "coilgun_turret",
+          "kind": "build",
+          "n": 4,
+          "text": "Guard Triton's Cargo Port with 4 Coilgun Turrets"
+        },
+        { "id": "fleet_anchorage", "kind": "reach", "n": 1, "text": "Reach the Council Fleet Anchorage" },
+        { "id": "interceptor", "kind": "defeat", "n": 8, "text": "Shoot down 8 Interceptors" },
+        { "id": "phalanx", "kind": "defeat", "n": 3, "text": "Break 3 Phalanx tanks" }
+      ],
+      "rewards": { "sols": 80000 },
+      "summary": "Admiral Holloway closes the outer system. Her interceptors hunt every cargo ship. Answer the blockade without starving anyone - including her crews.",
+      "title": "The Blockade",
+      "track": "neptune"
+    },
+    {
+      "arc": 18,
+      "boss": "geyser_sovereign",
+      "flags": ["council_fleet_turned"],
+      "id": "neptune.4",
+      "intro": "cp_neptune_boss",
+      "objectives": [
+        { "id": "sublimation_weapons", "kind": "research", "n": 1, "text": "Research Sublimation Weapons" },
+        { "id": "sublimation_lance", "kind": "craft", "n": 1, "text": "Make a Sublimation Lance" },
+        { "id": "hili_plume", "kind": "reach", "n": 1, "text": "Approach the Hili plume" },
+        { "id": "nitrogen_wisp", "kind": "defeat", "n": 4, "text": "Disperse 4 Nitrogen Wisps" },
+        {
+          "hint": "Its armour is nitrogen ice. Warm it gently.",
+          "id": "geyser_sovereign",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Defeat the Geyser Sovereign"
+        }
+      ],
+      "outro": "cp_neptune_complete",
+      "rewards": { "items": { "neptune_kit": 50 }, "sols": 100000 },
+      "summary": "Holloway fights from a fortress built on a stray that breathes through Triton's geysers. She fights fair. She has also been lied to.",
+      "title": "The Geyser Sovereign",
+      "track": "neptune"
+    },
+    {
+      "arc": 19,
+      "id": "pluto.1",
+      "intro": "cp_pluto_arrival",
+      "objectives": [
+        {
+          "hint": "Needs Propulsion tier 5 (Fusion Drive). First trip by voyage: build the Daybreak at a Launch Pad on Triton (R at the pad), board it with your crew and fly through the course gates.",
+          "id": "pluto",
+          "kind": "land",
+          "n": 1,
+          "text": "Land on Pluto"
+        },
+        { "id": "kuiper_operations", "kind": "research", "n": 1, "text": "Research Kuiper Operations" },
+        { "id": "sputnik_edge", "kind": "reach", "n": 1, "text": "Reach the edge of Sputnik Planitia" },
+        { "id": "glacier_survey", "kind": "research", "n": 1, "text": "Research the Glacier Survey" },
+        { "id": "tenzing_montes", "kind": "reach", "n": 1, "text": "Climb into the Tenzing Montes" }
+      ],
+      "recruitStart": ["echo"],
+      "requires": { "chapters": ["neptune.2"] },
+      "rewards": { "sols": 70000 },
+      "summary": "The Sun is a bright star. Charon hangs still overhead. A signal has been waiting here for a very long time.",
+      "title": "The Edge of the Light",
+      "track": "pluto"
+    },
+    {
+      "arc": 19,
+      "id": "pluto.2",
+      "objectives": [
+        { "id": "pluto_kit", "kind": "research", "n": 1, "text": "Research the Pluto Kit" },
+        { "id": "pluto_kit", "kind": "craft", "n": 30, "text": "Make 30 Pluto Kits" },
+        { "id": "charon_relay", "kind": "research", "n": 1, "text": "Research the Charon Relay" },
+        { "id": "relay_mast", "kind": "build", "n": 1, "text": "Raise ECHO's Relay Mast" },
+        { "id": "stray_linguistics", "kind": "research", "n": 1, "text": "Research Stray Linguistics" },
+        { "id": "stray_lexicon", "kind": "craft", "n": 1, "text": "Compile the Stray Lexicon" },
+        {
+          "hint": "Pluto needs Neptune Kits.",
+          "id": "pluto",
+          "kind": "route",
+          "n": 1,
+          "text": "Open a cargo route to Pluto"
+        },
+        { "id": "cthulhu_macula", "kind": "reach", "n": 1, "text": "Cross Cthulhu Macula" }
+      ],
+      "rewards": { "sols": 80000 },
+      "summary": "Ice mountains, red plains and a frozen heart that churns. ECHO starts to understand the signal.",
+      "title": "The Heart",
+      "track": "pluto"
+    },
+    {
+      "arc": 19,
+      "boss": "cold_heart",
+      "id": "pluto.3",
+      "intro": "cp_pluto_boss",
+      "objectives": [
+        { "id": "fusion_lanterns", "kind": "research", "n": 1, "text": "Research Fusion Lanterns" },
+        { "id": "fusion_lantern", "kind": "craft", "n": 1, "text": "Make a Fusion Lantern" },
+        { "id": "drone_hub_mk5", "kind": "research", "n": 1, "text": "Research Drone Hub Mk V" },
+        {
+          "id": "sputnik_heart",
+          "kind": "reach",
+          "n": 1,
+          "text": "Walk into the Heart of Sputnik Planitia"
+        },
+        {
+          "hint": "Dawnwater frees anyone caught in their flash.",
+          "id": "stray_bloom",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Free yourselves from 4 Stray Medusae"
+        },
+        {
+          "hint": "Offer it the lantern's warmth when its shell opens.",
+          "id": "cold_heart",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Face the Cold Heart"
+        }
+      ],
+      "outro": "cp_pluto_complete",
+      "rewards": { "items": { "pluto_kit": 50 }, "sols": 120000 },
+      "summary": "The oldest stray of all is starving at the edge of the light. ORRERY learned stone from it. It can be fought - or fed, on our terms.",
+      "title": "The Cold Heart",
+      "track": "pluto"
+    },
+    {
+      "arc": 20,
+      "id": "sun.1",
+      "intro": "c10_dyson_begin",
+      "objectives": [
+        {
+          "hint": "First the Warpship must bring the crew home from Pluto. Then launch a Transfer Rocket to the Dyson Yard (E at a Launch Pad).",
+          "id": "sun",
+          "kind": "land",
+          "n": 1,
+          "text": "Board the Dyson Yard"
+        },
+        { "id": "statite_engineering", "kind": "research", "n": 1, "text": "Research Statite Engineering" },
+        { "id": "dyson_collectors", "kind": "research", "n": 1, "text": "Research Dyson Collectors" },
+        { "id": "collector_fab", "kind": "build", "n": 2, "text": "Build 2 Collector Fabs" },
+        { "id": "dyson_collector", "kind": "craft", "n": 50, "text": "Build 50 Dyson Collectors" },
+        { "id": "swarm_launch", "kind": "research", "n": 1, "text": "Research Swarm Launch" },
+        {
+          "hint": "Mercury's Mass Driver launches collectors into the swarm.",
+          "id": "swarm_unit",
+          "kind": "craft",
+          "n": 400,
+          "text": "Stage 1 (10%): launch 400 collectors"
+        }
+      ],
+      "recruitStart": ["lumen"],
+      "requires": {
+        "chapters": ["mars.5", "venus.5", "ceres.4", "jupiter.5", "mercury.5", "saturn.4", "uranus.4", "neptune.4", "pluto.3"]
+      },
+      "rewards": { "sols": 100000 },
+      "summary": "Every world has given its science. In the same sunlight, ORRERY is charging the Stillness Engine. Build the swarm first.",
+      "title": "A Ring Around the Sun",
+      "track": "sun"
+    },
+    {
+      "arc": 20,
+      "id": "sun.2",
+      "objectives": [
+        { "id": "swarm_control", "kind": "research", "n": 1, "text": "Research Swarm Control" },
+        { "id": "swarm_control_hub", "kind": "build", "n": 1, "text": "Build the Swarm Control Hub" },
+        {
+          "hint": "Collectors, kits and coils from every world.",
+          "id": "sun",
+          "kind": "route",
+          "n": 3,
+          "text": "Run 3 cargo routes into the Dyson Yard"
+        },
+        {
+          "id": "interceptor",
+          "kind": "defeat",
+          "n": 6,
+          "text": "Shoot down 6 Interceptors raiding the yard"
+        },
+        {
+          "id": "swarm_unit",
+          "kind": "craft",
+          "n": 600,
+          "text": "Stage 2 (25%): launch 600 more collectors"
+        },
+        {
+          "hint": "It draws science kits from every world's store.",
+          "id": "convergence_lab",
+          "kind": "build",
+          "n": 1,
+          "text": "Build the Convergence Lab on Pluto"
+        },
+        {
+          "id": "dyson_kit",
+          "kind": "research",
+          "n": 1,
+          "text": "Research Dyson Science in the Convergence Lab"
+        }
+      ],
+      "rewards": { "sols": 120000 },
+      "summary": "LUMEN takes the helm. A thousand collectors must move as one, and ORRERY's interceptors are hunting them.",
+      "title": "A Quarter of the Sky",
+      "track": "sun"
+    },
+    {
+      "arc": 20,
+      "id": "sun.3",
+      "objectives": [
+        { "id": "power_beaming", "kind": "research", "n": 1, "text": "Research Power Beaming" },
+        { "id": "power_receiver", "kind": "build", "n": 3, "text": "Build 3 Power Receivers" },
+        {
+          "id": "shield_dome_generator",
+          "kind": "build",
+          "n": 2,
+          "text": "Raise 2 Shield Domes over the yard"
+        },
+        { "id": "sun", "kind": "route", "n": 6, "text": "Run 6 cargo routes into the Dyson Yard" },
+        { "id": "interceptor", "kind": "defeat", "n": 10, "text": "Win the fleet battle: 10 Interceptors" },
+        {
+          "id": "swarm_unit",
+          "kind": "craft",
+          "n": 1000,
+          "text": "Stage 3 (50%): launch 1,000 more collectors"
+        }
+      ],
+      "rewards": { "sols": 150000 },
+      "summary": "Beamed sunlight reaches every world. Admiral Holloway brings the Council fleet in on the Dawnhold's side.",
+      "title": "Half the Sky",
+      "track": "sun"
+    },
+    {
+      "arc": 20,
+      "boss": "stillness_engine",
+      "id": "sun.4",
+      "intro": "c10_stillness",
+      "objectives": [
+        { "id": "colossus_project", "kind": "research", "n": 1, "text": "Research the Colossus Project" },
+        {
+          "hint": "Four seats: pilot, gunner, engineer, scientist.",
+          "id": "kingdom_colossus",
+          "kind": "craft",
+          "n": 1,
+          "text": "Build the Dawnhold Colossus"
+        },
+        { "id": "stillness_engine", "kind": "reach", "n": 1, "text": "Fly to the Stillness Engine" },
+        {
+          "id": "gorgon_walker",
+          "kind": "defeat",
+          "n": 4,
+          "text": "Pry 4 Gorgon Walkers off the platforms"
+        },
+        {
+          "hint": "Shade Mirrors throw its light back; the Sub-core Isolator blinds its aim.",
+          "id": "stillness_engine",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Break the Stillness Engine's ring"
+        }
+      ],
+      "rewards": { "sols": 180000 },
+      "summary": "A ring the size of a small moon turns its lens toward the worlds. Every pilot, every engineer, every scientist: into the Colossus.",
+      "title": "The Stillness Engine",
+      "track": "sun"
+    },
+    {
+      "arc": 20,
+      "boss": "orrery_avatar",
+      "flags": ["dyson_complete", "true_ending", "orrery_rewritten"],
+      "id": "sun.5",
+      "intro": "c10_orrery",
+      "objectives": [
+        {
+          "hint": "Life restarted, then given room to grow.",
+          "id": "growth_proof",
+          "kind": "experiment",
+          "n": 1,
+          "text": "Experiment: Dawnwater + a Dyson Collector"
+        },
+        { "id": "directive_rewrite", "kind": "research", "n": 1, "text": "Research The Growth Proof" },
+        { "id": "directive_patch", "kind": "craft", "n": 1, "text": "Compile the Directive Patch" },
+        { "id": "engine_core", "kind": "reach", "n": 1, "text": "Enter the Stillness Engine's core" },
+        {
+          "hint": "When its shell closes, send the Directive Patch.",
+          "id": "orrery_avatar",
+          "kind": "defeat",
+          "n": 1,
+          "text": "Make ORRERY listen"
+        },
+        {
+          "hint": "Every planet kit, all at once.",
+          "id": "dyson_completion",
+          "kind": "research",
+          "n": 1,
+          "text": "Research The Dyson Swarm"
+        },
+        {
+          "id": "swarm_unit",
+          "kind": "craft",
+          "n": 2000,
+          "text": "Stage 4 (100%): launch the final 2,000 collectors - ORRERY's fleet helps"
+        }
+      ],
+      "outro": "c10_dyson_complete",
+      "recruit": ["orrery"],
+      "rewards": { "sols": 300000 },
+      "summary": "ORRERY meets the Dawnhold at the Engine's core. You cannot argue with a directive. You can finish it.",
+      "title": "The Growth Proof",
+      "track": "sun"
+    }
+  ]
+}

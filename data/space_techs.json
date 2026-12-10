@@ -1,0 +1,1202 @@
+{
+  "disciplines": [
+    { "color": "4fc3f7", "key": "ORBIT", "name": "Orbital Operations" },
+    { "color": "c1440e", "key": "MARS", "name": "Mars" },
+    { "color": "e9c46a", "key": "VENU", "name": "Venus" },
+    { "color": "8a8f99", "key": "CERE", "name": "Ceres & the Belt" },
+    { "color": "d8b48c", "key": "JOVE", "name": "Jupiter & Europa" },
+    { "color": "9e9e9e", "key": "MERC", "name": "Mercury" },
+    { "color": "e6cf98", "key": "TITN", "name": "Saturn & Titan" },
+    { "color": "9fe2e6", "key": "URAN", "name": "Uranus & Miranda" },
+    { "color": "3a5fcd", "key": "NEPT", "name": "Neptune & Triton" },
+    { "color": "e9e4dc", "key": "PLUT", "name": "Pluto & the Kuiper Belt" },
+    { "color": "ffd54f", "key": "DYSN", "name": "The Dyson Swarm" }
+  ],
+  "experiments": [
+    {
+      "a": "liquid_oxygen",
+      "b": "titan_methane",
+      "desc": "In a methane sky nothing burns - until you bring the oxygen. Then the oxygen is what burns.",
+      "id": "oxygen_flame",
+      "name": "Reverse Flame"
+    },
+    {
+      "a": "rare_earths",
+      "b": "nitrogen_ice",
+      "desc": "A rare-earth ceramic chilled on nitrogen ice carries current with no loss at all.",
+      "id": "superconduction",
+      "name": "Zero Resistance"
+    },
+    {
+      "a": "dawnwater",
+      "b": "dyson_collector",
+      "desc": "The fluid that brings a person out of stone, and the panel that feeds a civilisation: life restarted, then given room to grow.",
+      "id": "growth_proof",
+      "name": "The Growth Proof"
+    }
+  ],
+  "packs": [
+    "orbital_kit",
+    "mars_kit",
+    "venus_kit",
+    "ceres_kit",
+    "jupiter_kit",
+    "mercury_kit",
+    "saturn_kit",
+    "uranus_kit",
+    "neptune_kit",
+    "pluto_kit",
+    "dyson_kit"
+  ],
+  "techs": [
+    {
+      "arc": 9,
+      "cost": { "n": 120, "p": ["computing_kit", "aerospace_kit"], "t": 6 },
+      "desc": "Black powder in paper shells, coloured with metal salts: copper burns blue-green. For the homecoming.",
+      "disc": "CHEM",
+      "id": "fireworks",
+      "name": "Fireworks",
+      "pre": ["moon_landing", "gunpowder"],
+      "unlocks": { "recipes": ["firework"] }
+    },
+    {
+      "arc": 9,
+      "cost": { "n": 150, "p": ["computing_kit", "aerospace_kit"], "t": 6 },
+      "desc": "Light knocks electrons loose in doped silicon. Solar arrays: 100 kW in Earth sunlight, more nearer the Sun.",
+      "disc": "ELEC",
+      "id": "photovoltaics",
+      "name": "Photovoltaics",
+      "pre": ["semiconductors", "moon_landing"],
+      "unlocks": { "recipes": ["solar_cell", "solar_array"] }
+    },
+    {
+      "arc": 9,
+      "cost": { "n": 120, "p": ["computing_kit", "aerospace_kit"], "t": 6 },
+      "desc": "Steel deck plates on screw-jack legs: level ground wherever you land. Lay them on slopes, craters, ice or water on Earth, the Moon and every planet; each plate joins the deck it touches at the same height, so factories grow as large as you build them.",
+      "disc": "ORBIT",
+      "id": "colony_platforms",
+      "name": "Colony Platforms",
+      "pre": ["moon_landing"],
+      "unlocks": { "recipes": ["colony_platform"] }
+    },
+    {
+      "arc": 9,
+      "chars": ["teo"],
+      "cost": { "n": 180, "p": ["computing_kit", "aerospace_kit"], "t": 6 },
+      "desc": "Transfer orbits and launch windows: the cheapest path between two planets is half an ellipse. Research +5%.",
+      "disc": "ORBIT",
+      "id": "orbital_mechanics",
+      "name": "Orbital Mechanics",
+      "pre": ["moon_landing", "navigation_systems"],
+      "unlocks": { "mods": { "research": 0.05 } }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 260, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Building by hand in a suit at one-sixth gravity is slow, so build builders. Roboports dock and charge bots, and Roboports whose logistic areas touch share them as one network. Construction bots build ghosts and blueprints and tear down anything marked for deconstruction, trees and rocks included; logistic bots feed machines and keep Request Crates stocked. Bot Crates store what they bring back.",
+      "disc": "ORBIT",
+      "disc_": ["lunar_regolith"],
+      "id": "construction_drones",
+      "name": "Construction Bots",
+      "pre": ["logistics_drones", "space_stations"],
+      "unlocks": {
+        "flags": ["construction"],
+        "recipes": ["construction_bot", "logistic_bot", "roboport", "bot_crate", "request_crate"]
+      }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 300, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Heavy-lift bots for loads no belt or drone can take: hull sections, Dyson collectors, tube segments. Terraform Bays send them to machines and to project sites such as the Lunar Slipway, where ships are built.",
+      "disc": "ORBIT",
+      "disc_": ["lunar_regolith"],
+      "id": "terraform_bots",
+      "name": "Terraform Bots",
+      "pre": ["construction_drones", "methalox_engines"],
+      "unlocks": {
+        "flags": ["terraform"],
+        "recipes": ["terraform_bot", "terraform_bay", "heavy_fabricator", "hull_ring", "lunar_slipway", "colony_platform_xl"]
+      }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 320, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Evacuated maglev tubes between worlds, laid segment by segment by terraform bots. A finished link moves 30 items a second with no ships at all.",
+      "disc": "ORBIT",
+      "id": "transit_tubes",
+      "name": "Transit Tubes",
+      "pre": ["terraform_bots", "stellar_cartography"],
+      "unlocks": { "flags": ["transit_tubes"], "recipes": ["tube_segment", "tube_terminal"] }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 220, "p": ["computing_kit", "aerospace_kit"], "t": 7 },
+      "desc": "Methane and liquid oxygen: a rocket fuel that can be made on Mars, so ships can refuel far from home.",
+      "disc": "ORBIT",
+      "id": "methane_fuels",
+      "name": "Methane Fuels",
+      "pre": ["cryogenics", "bioethanol", "electrolysis"],
+      "unlocks": { "recipes": ["biogas_methane", "water_electrolysis", "methalox"] }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 240, "p": ["computing_kit", "aerospace_kit"], "t": 7 },
+      "desc": "Science tier 8 and the Research Dome, the lab that accepts every kit up to the planets.",
+      "disc": "ORBIT",
+      "id": "orbital_kit",
+      "name": "Orbital Kit",
+      "pre": ["photovoltaics", "methane_fuels", "orbital_mechanics"],
+      "unlocks": { "recipes": ["orbital_kit", "planet_lab"] }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 260, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Hard-shell pressure suits and the launch pads every world needs.",
+      "disc": "ORBIT",
+      "id": "space_stations",
+      "name": "Space Habitation",
+      "pre": ["orbital_kit", "life_support"],
+      "unlocks": { "recipes": ["pressure_suit", "launch_pad"] }
+    },
+    {
+      "arc": 10,
+      "chars": ["ambrose"],
+      "cost": { "n": 280, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Propulsion tier 1: reusable methane engines. Mars and Venus are in reach.",
+      "disc": "ORBIT",
+      "id": "methalox_engines",
+      "name": "Methalox Engines",
+      "pre": ["space_stations", "rocket_engines"],
+      "unlocks": { "flags": ["propulsion_1"], "recipes": ["methalox_engine", "transfer_rocket"] }
+    },
+    {
+      "arc": 10,
+      "chars": ["marlow"],
+      "cost": { "n": 300, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Uncrewed freighters on scheduled routes between worlds: a Cargo Port at both ends and a ship per route. The end of hand-loaded rockets.",
+      "disc": "TRANS",
+      "id": "cargo_rocketry",
+      "name": "Cargo Rocketry",
+      "pre": ["methalox_engines", "global_logistics"],
+      "unlocks": { "flags": ["cargo_routes"], "recipes": ["cargo_ship", "cargo_port"] }
+    },
+    {
+      "arc": 10,
+      "cost": { "n": 300, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "ORRERY's Warden scouts home on radio. A cheap beacon that sounds like a lost Warden pulls them away for ten seconds.",
+      "disc": "ORBIT",
+      "id": "signal_countermeasures",
+      "name": "Signal Countermeasures",
+      "pre": ["stellar_cartography"],
+      "unlocks": { "recipes": ["decoy_beacon"] }
+    },
+    {
+      "arc": 10,
+      "chars": ["ivo"],
+      "cost": { "n": 300, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Every planet's orbit on one console: plan launches and routes, track every ship in flight.",
+      "disc": "ORBIT",
+      "id": "stellar_cartography",
+      "name": "Stellar Cartography",
+      "pre": ["orbital_mechanics", "communications_array", "orbital_kit"],
+      "unlocks": { "recipes": ["stellar_map_console"] }
+    },
+    {
+      "arc": 10,
+      "chars": ["marisol"],
+      "cost": { "n": 320, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Read a world from orbit, then drill it: heavy drills work any deposit on any world. Extraction +5%.",
+      "disc": "ORBIT",
+      "id": "planetary_science",
+      "name": "Planetary Science",
+      "pre": ["stellar_cartography", "mining_drills"],
+      "unlocks": { "mods": { "extract": 0.05 }, "recipes": ["planetary_drill"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 340, "p": ["orbital_kit"], "t": 7 },
+      "desc": "Regolith-covered habitats, air compressors and melting the buried ice.",
+      "disc": "MARS",
+      "id": "mars_surface_ops",
+      "name": "Mars Surface Operations",
+      "pre": ["space_stations", "methalox_engines"],
+      "unlocks": { "recipes": ["surface_habitat", "atmo_compressor", "mars_ice_melt"] }
+    },
+    {
+      "arc": 11,
+      "by": ["noor"],
+      "chars": ["noor"],
+      "cost": { "n": 360, "p": ["orbital_kit"], "t": 7 },
+      "desc": "Pull oxygen out of Martian CO2 (it has been done on Mars for real) and wash the toxic perchlorate out of the soil.",
+      "disc": "MARS",
+      "id": "isru_oxygen",
+      "name": "In-Situ Oxygen",
+      "pre": ["mars_surface_ops", "platinum_catalysis"],
+      "unlocks": { "recipes": ["isru_plant", "mars_oxygen", "regolith_washing"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 380, "p": ["orbital_kit"], "t": 7 },
+      "desc": "CO2 plus hydrogen over a hot catalyst gives methane and water: rocket fuel from thin air.",
+      "disc": "MARS",
+      "id": "sabatier_process",
+      "name": "Sabatier Process",
+      "pre": ["isru_oxygen", "methane_fuels"],
+      "unlocks": { "recipes": ["sabatier"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 400, "p": ["orbital_kit"], "t": 7 },
+      "desc": "Science tier 9, made only from Martian brick, perchlorate and methalox.",
+      "disc": "MARS",
+      "id": "mars_kit",
+      "name": "Mars Kit",
+      "pre": ["sabatier_process"],
+      "unlocks": { "recipes": ["regolith_sinterer", "regolith_brick", "mars_kit"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 420, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Hematite plus hydrogen gives iron and water: Martian steel without coal.",
+      "disc": "MARS",
+      "id": "hydrogen_reduction",
+      "name": "Hydrogen Reduction",
+      "pre": ["mars_kit"],
+      "unlocks": { "recipes": ["hematite_iron"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 440, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Washed regolith plus nitrogen from the air makes soil; greenhouses grow the first off-world potatoes.",
+      "disc": "MARS",
+      "id": "martian_agriculture",
+      "name": "Martian Agriculture",
+      "pre": ["mars_kit", "farming"],
+      "unlocks": { "recipes": ["greenhouse", "argon_separation", "fertilizer", "grow_potato"] }
+    },
+    {
+      "arc": 11,
+      "by": ["sweep"],
+      "chars": ["sweep"],
+      "cost": { "n": 460, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Charged electrodes lift charged dust off panels and suits. Dust storms no longer hurt; the Ionizer Lance is born.",
+      "disc": "MARS",
+      "id": "dust_electrostatics",
+      "name": "Dust Electrostatics",
+      "pre": ["mars_kit"],
+      "unlocks": { "mods": { "hazard": 0.05 }, "recipes": ["dust_ionizer"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 480, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Small sealed reactors fuelled from Martian thorium: power through storms and nights.",
+      "disc": "MARS",
+      "id": "compact_fission",
+      "name": "Compact Fission",
+      "pre": ["hydrogen_reduction"],
+      "unlocks": { "recipes": ["thorium_fuel", "kilopower_reactor"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 460, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Dust-sealed rotors and better batteries: every Drone Hub flies 4 more drones and reaches 4 cells farther.",
+      "disc": "MARS",
+      "id": "drone_hub_mk2",
+      "name": "Drone Hub Mk II",
+      "pre": ["mars_kit", "logistics_drones"],
+      "unlocks": { "mods": { "droneRange": 4, "drones": 4 } }
+    },
+    {
+      "arc": 11,
+      "chars": ["ambrose"],
+      "cost": { "n": 500, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Propulsion tier 2: hydrogen heated by a reactor core. Ceres and Jupiter are in reach.",
+      "disc": "MARS",
+      "id": "nuclear_thermal",
+      "name": "Nuclear Thermal Propulsion",
+      "pre": ["compact_fission", "methalox_engines"],
+      "unlocks": { "flags": ["propulsion_2"], "recipes": ["ntr_engine"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 440, "p": ["mars_kit"], "t": 8 },
+      "desc": "In a CO2 sky, breathable air is a lifting gas: a city can float 50 km up, where the pressure is Earth-like.",
+      "disc": "VENU",
+      "id": "aerostat_habitats",
+      "name": "Aerostat Habitats",
+      "pre": ["mars_kit", "hot_air_balloon"],
+      "unlocks": { "recipes": ["aerostat_platform", "cloud_intake", "mist_condenser"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 460, "p": ["mars_kit"], "t": 8 },
+      "desc": "The cloud tops race around the planet far faster than the ground turns. Tethered kites turn that wind into power.",
+      "disc": "VENU",
+      "id": "superrotation_power",
+      "name": "Superrotation Power",
+      "pre": ["acid_proofing"],
+      "unlocks": { "recipes": ["wind_kite"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 480, "p": ["mars_kit"], "t": 8 },
+      "desc": "Acid droplets give water and sulfuric acid; CO2 gives carbon and oxygen; trace gases give nitrogen and fluorine.",
+      "disc": "VENU",
+      "id": "cloud_chemistry",
+      "name": "Cloud Chemistry",
+      "pre": ["aerostat_habitats"],
+      "unlocks": { "recipes": ["mist_separation", "co2_splitting", "venus_air_scrubbing"] }
+    },
+    {
+      "arc": 12,
+      "by": ["kai"],
+      "chars": ["kai"],
+      "cost": { "n": 500, "p": ["mars_kit"], "t": 8 },
+      "desc": "Fluoropolymer film that sulfuric acid cannot touch: acid-proof suits and envelopes.",
+      "disc": "VENU",
+      "id": "acid_proofing",
+      "name": "Acid-Proofing",
+      "pre": ["cloud_chemistry"],
+      "unlocks": { "recipes": ["ptfe_film", "acid_suit"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 520, "p": ["mars_kit"], "t": 9 },
+      "desc": "Silicon carbide chips survive the 464 C surface: drop-sleds can finally bring rock up.",
+      "disc": "VENU",
+      "id": "sic_electronics",
+      "name": "High-Temperature Electronics",
+      "pre": ["acid_proofing", "integrated_circuits"],
+      "unlocks": { "recipes": ["sic_chip", "drop_sled"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 540, "p": ["mars_kit"], "t": 9 },
+      "desc": "Science tier 10, made only from Venusian PTFE, heavy water and basalt.",
+      "disc": "VENU",
+      "id": "venus_kit",
+      "name": "Venus Kit",
+      "pre": ["acid_proofing", "sic_electronics"],
+      "unlocks": { "recipes": ["venus_kit"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 560, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "Venus lost most of its water, keeping the heavy kind: its water is about a hundred times richer in deuterium.",
+      "disc": "VENU",
+      "id": "deuterium_enrichment",
+      "name": "Deuterium Enrichment",
+      "pre": ["venus_kit", "electrolysis"],
+      "unlocks": { "recipes": ["deuterium"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 560, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "Crushed basalt neutralises acid. Packed into shells, it strips an acid shroud.",
+      "disc": "VENU",
+      "id": "alkali_munitions",
+      "name": "Alkali Munitions",
+      "pre": ["venus_kit", "explosives", "gunpowder"],
+      "unlocks": { "recipes": ["alkali_shell"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 560, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "Floating cities are built by drones that never touch ground. Construction drones build 50% faster.",
+      "disc": "VENU",
+      "id": "swift_construction",
+      "name": "Swift Construction",
+      "pre": ["venus_kit", "construction_drones"],
+      "unlocks": { "mods": { "buildSpeed": 0.5 } }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 600, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "Propulsion tier 3: argon from Mars, accelerated by solar power. Mercury and the Sun's orbit are in reach.",
+      "disc": "VENU",
+      "id": "ion_drive",
+      "name": "Ion Drive",
+      "pre": ["venus_kit", "photovoltaics", "martian_agriculture"],
+      "unlocks": { "flags": ["propulsion_3"], "recipes": ["ion_thruster"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 520, "p": ["mars_kit"], "t": 9 },
+      "desc": "Working in almost no gravity: tugs bring small metal asteroids to the dock.",
+      "disc": "CERE",
+      "id": "belt_operations",
+      "name": "Belt Operations",
+      "pre": ["nuclear_thermal"],
+      "unlocks": { "recipes": ["asteroid_tug", "ceres_ice_melt"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 540, "p": ["mars_kit"], "t": 9 },
+      "desc": "Metal asteroids are natural nickel steel, with platinum mixed in.",
+      "disc": "CERE",
+      "id": "nickel_metallurgy",
+      "name": "Nickel Metallurgy",
+      "pre": ["belt_operations", "steelmaking"],
+      "unlocks": { "recipes": ["nickel_refining"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 560, "p": ["mars_kit"], "t": 9 },
+      "desc": "Science tier 11, made only from Ceres nickel steel, clay ammonia and Occator salt.",
+      "disc": "CERE",
+      "id": "ceres_kit",
+      "name": "Ceres Kit",
+      "pre": ["nickel_metallurgy"],
+      "unlocks": { "recipes": ["ammonia_extraction", "ceres_kit"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 580, "p": ["mars_kit"], "t": 9 },
+      "desc": "At the belt the Sun gives 13% of Earth's light. Big reactors take over.",
+      "disc": "CERE",
+      "id": "belt_fission",
+      "name": "Belt Fission",
+      "pre": ["nickel_metallurgy", "compact_fission"],
+      "unlocks": { "recipes": ["fission_plant"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 600, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Ammonia-based polymer fibres baked to pure carbon: stronger than steel and far lighter.",
+      "disc": "CERE",
+      "id": "carbon_fibres",
+      "name": "Carbon Fibres",
+      "pre": ["ceres_kit"],
+      "unlocks": { "recipes": ["carbon_fiber", "grapple_net"] }
+    },
+    {
+      "arc": 13,
+      "by": ["obi"],
+      "chars": ["obi"],
+      "cost": { "n": 620, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Launching from Ceres costs a tiny fraction of launching from Earth. Build the big ships here.",
+      "disc": "CERE",
+      "id": "orbital_shipyards",
+      "name": "Orbital Shipyards",
+      "pre": ["carbon_fibres"],
+      "unlocks": { "recipes": ["orbital_shipyard", "deep_hull", "cargo_ship_deep"] }
+    },
+    {
+      "arc": 13,
+      "by": ["mbeki_lund"],
+      "cost": { "n": 640, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Stop planning routes by hand: each world sets minimum stocks and the Orbital Dispatch sends ships from worlds with a surplus.",
+      "disc": "CERE",
+      "id": "interplanetary_requests",
+      "name": "Interplanetary Requests",
+      "pre": ["orbital_shipyards", "cargo_rocketry"],
+      "unlocks": { "flags": ["interplanetary_requests"], "recipes": ["orbital_dispatch"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 640, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Belt-built hulls are bigger for the same engines: every cargo ship carries 50% more per trip.",
+      "disc": "CERE",
+      "id": "bulk_freighters",
+      "name": "Bulk Freighters",
+      "pre": ["orbital_shipyards"],
+      "unlocks": { "mods": { "routeCargo": 0.5 } }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 640, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "A wall of water stops radiation and micrometeoroids better than metal of the same weight.",
+      "disc": "CERE",
+      "id": "water_shielding",
+      "name": "Water Shielding",
+      "pre": ["ceres_kit"],
+      "unlocks": { "mods": { "hazard": 0.05 }, "recipes": ["water_shield", "shielded_habitat"] }
+    },
+    {
+      "arc": 14,
+      "by": ["tala"],
+      "chars": ["tala"],
+      "cost": { "n": 600, "p": ["ceres_kit"], "t": 10 },
+      "desc": "Shielded, redundant chips and water-jacketed suits: survive the radiation belts of Jupiter.",
+      "disc": "JOVE",
+      "id": "radiation_hardening",
+      "name": "Radiation Hardening",
+      "pre": ["water_shielding", "sic_electronics"],
+      "unlocks": { "recipes": ["rad_hard_chip", "radiation_suit"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 620, "p": ["ceres_kit"], "t": 10 },
+      "desc": "Dig in: a few metres of ice are a radiation shield.",
+      "disc": "JOVE",
+      "id": "europa_habitats",
+      "name": "Europa Habitats",
+      "pre": ["radiation_hardening"],
+      "unlocks": { "recipes": ["ice_vault", "europa_ice_melt"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 640, "p": ["ceres_kit"], "t": 10 },
+      "desc": "The red-brown salts on the cracks are sulfates: magnesium and acid from the ocean's own chemistry.",
+      "disc": "JOVE",
+      "id": "brine_chemistry",
+      "name": "Brine Chemistry",
+      "pre": ["europa_habitats"],
+      "unlocks": { "recipes": ["magnesium_extraction"] }
+    },
+    {
+      "arc": 14,
+      "by": ["thaw"],
+      "chars": ["thaw"],
+      "cost": { "n": 660, "p": ["ceres_kit"], "t": 10 },
+      "desc": "A reactor-warmed probe melts through 15-25 km of ice to the ocean and its vents.",
+      "disc": "JOVE",
+      "id": "ice_penetration",
+      "name": "Ice Penetration",
+      "pre": ["brine_chemistry", "compact_fission"],
+      "unlocks": { "recipes": ["cryobot_rig"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 680, "p": ["ceres_kit"], "t": 10 },
+      "desc": "Science tier 12, made only from Europan magnesium, peroxide frost and vent sulfides.",
+      "disc": "JOVE",
+      "id": "jupiter_kit",
+      "name": "Jupiter Kit",
+      "pre": ["ice_penetration"],
+      "unlocks": { "recipes": ["jupiter_kit"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 700, "p": ["ceres_kit", "jupiter_kit"], "t": 10 },
+      "desc": "A long conductor moving through Jupiter's magnetic field becomes a generator.",
+      "disc": "JOVE",
+      "id": "electrodynamic_tethers",
+      "name": "Electrodynamic Tethers",
+      "pre": ["jupiter_kit", "carbon_fibres"],
+      "unlocks": { "recipes": ["tether", "tether_station"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 720, "p": ["ceres_kit", "jupiter_kit"], "t": 10 },
+      "desc": "Sound travels far in a dark ocean. Whatever hunts by sound can be deafened.",
+      "disc": "JOVE",
+      "id": "underwater_acoustics",
+      "name": "Underwater Acoustics",
+      "pre": ["jupiter_kit", "sonar"],
+      "unlocks": { "recipes": ["sonar_charge"] }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 720, "p": ["ceres_kit", "jupiter_kit"], "t": 10 },
+      "desc": "Radiation-hardened drone brains plan their own paths: +4 drones per hub and 25% more moves per second.",
+      "disc": "JOVE",
+      "id": "drone_hub_mk3",
+      "name": "Drone Hub Mk III",
+      "pre": ["jupiter_kit", "drone_hub_mk2"],
+      "unlocks": { "mods": { "droneSpeed": 0.25, "drones": 4 } }
+    },
+    {
+      "arc": 14,
+      "cost": { "n": 740, "p": ["ceres_kit", "jupiter_kit"], "t": 10 },
+      "desc": "Propulsion tier 4: radio waves heat argon plasma in a magnetic nozzle. Saturn and Uranus are in reach.",
+      "disc": "JOVE",
+      "id": "plasma_drive",
+      "name": "Magnetoplasma Drive",
+      "pre": ["electrodynamic_tethers", "ion_drive"],
+      "unlocks": { "flags": ["propulsion_4"], "recipes": ["plasma_thruster"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 680, "p": ["venus_kit"], "t": 10 },
+      "desc": "Live on the line between 430 C day and -180 C night, and in the shadowed polar craters where ice survives.",
+      "disc": "MERC",
+      "id": "terminator_operations",
+      "name": "Terminator Operations",
+      "pre": ["ion_drive"],
+      "unlocks": { "recipes": ["polar_ice_melt", "mirror_foil", "heat_suit", "crater_habitat"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 700, "p": ["venus_kit"], "t": 10 },
+      "desc": "Melt the ground and run a current through it: silicon, aluminium, magnesium and oxygen come out.",
+      "disc": "MERC",
+      "id": "molten_regolith_electrolysis",
+      "name": "Molten Regolith Electrolysis",
+      "pre": ["terminator_operations", "aluminium"],
+      "unlocks": { "recipes": ["moltox_reactor", "molten_electrolysis"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 720, "p": ["venus_kit"], "t": 11 },
+      "desc": "Cells a few microns thick on foil. At 6.7x Earth's sunlight, a field of them is a power station.",
+      "disc": "MERC",
+      "id": "thin_film_photovoltaics",
+      "name": "Thin-Film Photovoltaics",
+      "pre": ["molten_regolith_electrolysis", "photovoltaics"],
+      "unlocks": { "recipes": ["thin_film_pv", "sunfield"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 740, "p": ["venus_kit"], "t": 11 },
+      "desc": "Science tier 13, made only from Mercurian thin film, graphite and sulfides.",
+      "disc": "MERC",
+      "id": "mercury_kit",
+      "name": "Mercury Kit",
+      "pre": ["thin_film_photovoltaics"],
+      "unlocks": { "recipes": ["mercury_kit"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 760, "p": ["venus_kit", "mercury_kit"], "t": 11 },
+      "desc": "A field of mirrors focused on one point smelts metal without a single watt of electricity.",
+      "disc": "MERC",
+      "id": "optical_mirrors",
+      "name": "Optical Mirrors",
+      "pre": ["mercury_kit", "lenses"],
+      "unlocks": { "recipes": ["solar_furnace"] }
+    },
+    {
+      "arc": 15,
+      "by": ["dusk"],
+      "chars": ["dusk"],
+      "cost": { "n": 780, "p": ["venus_kit", "mercury_kit"], "t": 11 },
+      "desc": "A steerable mirror shades you and throws the sunlight back where you aim it.",
+      "disc": "MERC",
+      "id": "sun_reflection",
+      "name": "Sun Reflection",
+      "pre": ["optical_mirrors"],
+      "unlocks": { "mods": { "hazard": 0.05 }, "recipes": ["shade_mirror"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 800, "p": ["venus_kit", "mercury_kit"], "t": 11 },
+      "desc": "No air on Mercury: a long coil gun can throw cargo straight into orbit. The road to the Dyson swarm.",
+      "disc": "MERC",
+      "id": "mass_drivers",
+      "name": "Mass Drivers",
+      "pre": ["mercury_kit", "magnetism"],
+      "unlocks": { "recipes": ["driver_coil", "mass_driver"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 800, "p": ["venus_kit", "mercury_kit"], "t": 11 },
+      "desc": "Cargo ships leaving the inner system get a kick from the mass driver's rail: every trip is 20% faster.",
+      "disc": "MERC",
+      "id": "driver_freight",
+      "name": "Driver-Assisted Freight",
+      "pre": ["mass_drivers"],
+      "unlocks": { "mods": { "cargo": 0.2 } }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 760, "p": ["jupiter_kit"], "t": 11 },
+      "desc": "Thick nitrogen air and -179 C: no pressure suit needed, only warmth and oxygen.",
+      "disc": "TITN",
+      "id": "titan_landing",
+      "name": "Titan Landing",
+      "pre": ["plasma_drive"],
+      "unlocks": { "recipes": ["titan_ice_melt", "titan_air_separation", "thermal_suit", "titan_dome"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 780, "p": ["jupiter_kit"], "t": 11 },
+      "desc": "Seas of liquid methane and ethane. Pump them, burn them with oxygen split from ice.",
+      "disc": "TITN",
+      "id": "cryogenic_hydrocarbons",
+      "name": "Cryogenic Hydrocarbons",
+      "pre": ["titan_landing", "petroleum"],
+      "unlocks": { "recipes": ["lake_pump", "titan_methane_refining", "methane_turbine"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 800, "p": ["jupiter_kit"], "t": 12 },
+      "desc": "The dunes are organic grains made by sunlight in the haze: carbon and nitrogen for the taking.",
+      "disc": "TITN",
+      "id": "tholin_chemistry",
+      "name": "Tholin Chemistry",
+      "pre": ["titan_landing"],
+      "unlocks": { "recipes": ["dune_harvester", "tholin_refining"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 820, "p": ["jupiter_kit"], "t": 12 },
+      "desc": "Methane coupled into ethylene, ethylene chained into plastic: Titan is a plastics refinery.",
+      "disc": "TITN",
+      "id": "polymer_industry",
+      "name": "Polymer Industry",
+      "pre": ["cryogenic_hydrocarbons"],
+      "unlocks": { "recipes": ["methane_coupling"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 840, "p": ["jupiter_kit"], "t": 12 },
+      "desc": "Science tier 14, made only from Titan polymer, tholin sand and ice.",
+      "disc": "TITN",
+      "id": "saturn_kit",
+      "name": "Saturn Kit",
+      "pre": ["polymer_industry", "tholin_chemistry"],
+      "unlocks": { "recipes": ["saturn_kit"] }
+    },
+    {
+      "arc": 16,
+      "by": ["kite"],
+      "chars": ["kite"],
+      "cost": { "n": 860, "p": ["jupiter_kit", "saturn_kit"], "t": 12 },
+      "desc": "Dense air and weak gravity: on Titan a person with wings can fly. The same films make gas-scoop balloons.",
+      "disc": "TITN",
+      "id": "titan_flight",
+      "name": "Titan Flight",
+      "pre": ["saturn_kit", "carbon_fibres"],
+      "unlocks": { "recipes": ["envelope_film", "wing_rig"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 880, "p": ["jupiter_kit", "saturn_kit"], "t": 12 },
+      "desc": "In a methane atmosphere, oxygen is the fuel. A jet of it is a flamethrower.",
+      "disc": "TITN",
+      "disc_": ["oxygen_flame"],
+      "id": "reverse_combustion",
+      "name": "Reverse Combustion",
+      "pre": ["saturn_kit"],
+      "unlocks": { "recipes": ["oxy_flare"] }
+    },
+    {
+      "arc": 16,
+      "cost": { "n": 860, "p": ["jupiter_kit", "saturn_kit"], "t": 12 },
+      "desc": "Long-wing drones learned on Titan's thick air: +4 drones per hub and 8 cells more range.",
+      "disc": "TITN",
+      "id": "drone_hub_mk4",
+      "name": "Drone Hub Mk IV",
+      "pre": ["saturn_kit", "drone_hub_mk3"],
+      "unlocks": { "mods": { "droneRange": 8, "drones": 4 } }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 840, "p": ["saturn_kit"], "t": 12 },
+      "desc": "Uranus rolls around the Sun on its side. On Miranda gravity is under 1% of Earth's and it is about -200 C.",
+      "disc": "URAN",
+      "id": "ice_giant_operations",
+      "name": "Ice Giant Operations",
+      "pre": ["titan_flight", "compact_fission"],
+      "unlocks": { "recipes": ["miranda_ice_melt", "deep_cold_suit", "cold_habitat"] }
+    },
+    {
+      "arc": 17,
+      "by": ["scoop"],
+      "chars": ["scoop"],
+      "cost": { "n": 860, "p": ["saturn_kit"], "t": 12 },
+      "desc": "A balloon-ship dips into the top of Uranus's atmosphere and climbs back out full.",
+      "disc": "URAN",
+      "id": "atmospheric_scooping",
+      "name": "Atmospheric Scooping",
+      "pre": ["ice_giant_operations"],
+      "unlocks": { "recipes": ["gas_scoop_station"] }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 880, "p": ["saturn_kit"], "t": 12 },
+      "desc": "Cool the gas until it all liquefies but helium, then sort helium by weight: the rare light isotope remains.",
+      "disc": "URAN",
+      "id": "helium3_separation",
+      "name": "Helium-3 Separation",
+      "pre": ["atmospheric_scooping", "cryogenics"],
+      "unlocks": { "recipes": ["uranus_gas_fractionation"] }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 900, "p": ["saturn_kit"], "t": 12 },
+      "desc": "Science tier 15, made only from helium-3, Miranda ice and Miranda silicate.",
+      "disc": "URAN",
+      "id": "uranus_kit",
+      "name": "Uranus Kit",
+      "pre": ["helium3_separation"],
+      "unlocks": { "recipes": ["uranus_kit"] }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 920, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "Every structure has a frequency it cannot bear. Find it, and ice shatters.",
+      "disc": "URAN",
+      "id": "resonance_acoustics",
+      "name": "Resonance Acoustics",
+      "pre": ["uranus_kit"],
+      "unlocks": { "recipes": ["ice_resonator"] }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 920, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "ORRERY's sub-cores ride a human nervous system on one narrow band. Jam that band and the link drops; the person stays.",
+      "disc": "URAN",
+      "id": "subcore_isolation",
+      "name": "Sub-core Isolation",
+      "pre": ["resonance_acoustics", "radiation_hardening"],
+      "unlocks": { "recipes": ["subcore_isolator"] }
+    },
+    {
+      "arc": 17,
+      "by": ["castor", "lio"],
+      "cost": { "n": 920, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "The Vane twins' forecasting models: the Orbital Dispatch checks requests 50% more often and each dispatch ship carries 100 more.",
+      "disc": "URAN",
+      "id": "predictive_dispatch",
+      "name": "Predictive Dispatch",
+      "pre": ["uranus_kit", "interplanetary_requests"],
+      "unlocks": { "mods": { "dispatchCap": 100, "dispatchRate": 0.5 } }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 940, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "Deuterium from Venus fused with helium-3 from Uranus: the reaction gives off almost no neutrons.",
+      "disc": "URAN",
+      "id": "fusion_power",
+      "name": "Fusion Power",
+      "pre": ["uranus_kit", "deuterium_enrichment"],
+      "unlocks": { "recipes": ["fusion_fuel", "fusion_reactor"] }
+    },
+    {
+      "arc": 17,
+      "chars": ["teo", "ambrose"],
+      "cost": { "n": 960, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "Propulsion tier 5: a fusion torch. Neptune and Pluto are in reach.",
+      "disc": "URAN",
+      "id": "fusion_drive",
+      "name": "Fusion Drive",
+      "pre": ["fusion_power", "plasma_drive"],
+      "unlocks": { "flags": ["propulsion_5"], "recipes": ["fusion_engine"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 920, "p": ["uranus_kit"], "t": 13 },
+      "desc": "-235 C on a captured world that orbits backwards. The ground is frozen nitrogen.",
+      "disc": "NEPT",
+      "id": "triton_landing",
+      "name": "Triton Landing",
+      "pre": ["fusion_drive"],
+      "unlocks": { "recipes": ["triton_ice_melt", "nitrogen_ice_melt"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 940, "p": ["uranus_kit"], "t": 13 },
+      "desc": "Sunlight warms the nitrogen under the frost until it erupts. Read the vents, then tap them.",
+      "disc": "NEPT",
+      "id": "geyser_engineering",
+      "name": "Geyser Engineering",
+      "pre": ["triton_landing"],
+      "unlocks": { "mods": { "hazard": 0.05 }, "recipes": ["geyser_tap", "rare_earth_leaching"] }
+    },
+    {
+      "arc": 18,
+      "by": ["ingrid"],
+      "chars": ["ingrid"],
+      "cost": { "n": 960, "p": ["uranus_kit"], "t": 13 },
+      "desc": "Rare-earth ceramics lose all resistance below about 90 K. Triton is always far colder than that.",
+      "disc": "NEPT",
+      "disc_": ["superconduction"],
+      "id": "natural_superconductors",
+      "name": "Natural Superconductors",
+      "pre": ["geyser_engineering"],
+      "unlocks": { "recipes": ["superconductor_coil"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 980, "p": ["uranus_kit"], "t": 14 },
+      "desc": "Science tier 16, made only from Triton superconductors, nitrogen ice and water ice.",
+      "disc": "NEPT",
+      "id": "neptune_kit",
+      "name": "Neptune Kit",
+      "pre": ["natural_superconductors"],
+      "unlocks": { "recipes": ["neptune_kit"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 1000, "p": ["uranus_kit", "neptune_kit"], "t": 14 },
+      "desc": "Nitrogen ice goes straight to gas when warmed. A gentle beam unmakes anything built of it.",
+      "disc": "NEPT",
+      "id": "sublimation_weapons",
+      "name": "Sublimation Weapons",
+      "pre": ["neptune_kit", "lenses"],
+      "unlocks": { "recipes": ["sublimation_lance"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 1020, "p": ["uranus_kit", "neptune_kit"], "t": 14 },
+      "desc": "Superconducting receivers hear a whisper sent hours ago from the edge of the system.",
+      "disc": "NEPT",
+      "id": "deep_space_relay",
+      "name": "Deep-Space Relay",
+      "pre": ["neptune_kit", "communications_array"],
+      "unlocks": { "recipes": ["relay_antenna"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 1020, "p": ["uranus_kit", "neptune_kit"], "t": 14 },
+      "desc": "Superconducting magnet holds and lighter shielding: ships carry 50% more and fly 20% faster.",
+      "disc": "NEPT",
+      "id": "superconducting_freight",
+      "name": "Superconducting Freight",
+      "pre": ["neptune_kit", "bulk_freighters"],
+      "unlocks": { "mods": { "cargo": 0.2, "routeCargo": 0.5 } }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1000, "p": ["neptune_kit"], "t": 14 },
+      "desc": "Forty times farther from the Sun than Earth: the Sun is just the brightest star.",
+      "disc": "PLUT",
+      "id": "kuiper_operations",
+      "name": "Kuiper Operations",
+      "pre": ["deep_space_relay"],
+      "unlocks": { "recipes": ["pluto_ice_melt", "methane_frost_refining"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1020, "p": ["neptune_kit"], "t": 14 },
+      "desc": "Mountains of water ice, a heart of slowly churning nitrogen glacier, and red tholin plains.",
+      "disc": "PLUT",
+      "id": "glacier_survey",
+      "name": "Glacier Survey",
+      "pre": ["kuiper_operations"],
+      "unlocks": { "recipes": ["tholin_resin"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1040, "p": ["neptune_kit"], "t": 14 },
+      "desc": "Science tier 17, made only from Pluto resin, ice, methane frost and nitrogen ice.",
+      "disc": "PLUT",
+      "id": "pluto_kit",
+      "name": "Pluto Kit",
+      "pre": ["glacier_survey"],
+      "unlocks": { "recipes": ["pluto_kit"] }
+    },
+    {
+      "arc": 19,
+      "by": ["echo"],
+      "chars": ["echo"],
+      "cost": { "n": 1060, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "Charon hangs fixed in Pluto's sky: a perfect, motionless relay tower.",
+      "disc": "PLUT",
+      "id": "charon_relay",
+      "name": "Charon Relay",
+      "pre": ["pluto_kit"],
+      "unlocks": { "recipes": ["relay_mast"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1080, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "A pocket sun: warmth, offered on our terms.",
+      "disc": "PLUT",
+      "id": "fusion_lanterns",
+      "name": "Fusion Lanterns",
+      "pre": ["pluto_kit", "fusion_power", "lenses"],
+      "unlocks": { "recipes": ["fusion_lantern"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1200, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "Fold space ahead of the ship instead of pushing through it. A Warp Cradle on Pluto holds the Warpship while parts forged on every planet go in: the hardest thing humanity has built since the stone age, and the fastest way home.",
+      "disc": "PLUT",
+      "id": "warp_theory",
+      "name": "Warp Theory",
+      "pre": ["charon_relay", "fusion_lanterns"],
+      "unlocks": {
+        "recipes": [
+          "warp_cradle",
+          "warp_spine",
+          "warp_keel",
+          "warp_plating",
+          "warp_canopy",
+          "warp_ribs",
+          "warp_lens",
+          "warp_heart",
+          "warp_lattice",
+          "warp_core"
+        ]
+      }
+    },
+    {
+      "arc": 19,
+      "chars": ["echo"],
+      "cost": { "n": 1100, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "The oldest stray has been signalling for ages. Decode it, and you can answer.",
+      "disc": "PLUT",
+      "id": "stray_linguistics",
+      "name": "Stray Linguistics",
+      "pre": ["charon_relay"],
+      "unlocks": { "recipes": ["stray_lexicon"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1060, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "Fusion-cell drones that work in the coldest dark: +8 drones per hub, 25% more moves and 8 cells more range.",
+      "disc": "PLUT",
+      "id": "drone_hub_mk5",
+      "name": "Drone Hub Mk V",
+      "pre": ["pluto_kit", "drone_hub_mk4"],
+      "unlocks": { "mods": { "droneRange": 8, "droneSpeed": 0.25, "drones": 8 } }
+    },
+    {
+      "arc": 20,
+      "cost": { "n": 1200, "p": ["mercury_kit", "neptune_kit"], "t": 15 },
+      "desc": "A sail so light that sunlight pressure balances the Sun's pull: it hovers instead of orbiting.",
+      "disc": "DYSN",
+      "id": "statite_engineering",
+      "name": "Statite Engineering",
+      "pre": ["mass_drivers", "natural_superconductors", "carbon_fibres"],
+      "unlocks": { "recipes": ["statite_frame"] }
+    },
+    {
+      "arc": 20,
+      "cost": { "n": 1400, "p": ["ceres_kit", "jupiter_kit", "mercury_kit", "neptune_kit"], "t": 15 },
+      "desc": "Thin-film cells and mirrors on statite frames: one collector catches a sliver of the Sun.",
+      "disc": "DYSN",
+      "id": "dyson_collectors",
+      "name": "Dyson Collectors",
+      "pre": ["statite_engineering", "radiation_hardening", "thin_film_photovoltaics"],
+      "unlocks": { "recipes": ["collector_fab", "dyson_collector"] }
+    },
+    {
+      "arc": 20,
+      "cost": {
+        "n": 1600,
+        "p": ["mars_kit", "venus_kit", "mercury_kit", "saturn_kit", "neptune_kit"],
+        "t": 15
+      },
+      "desc": "Mercury's mass driver throws a collector into the swarm every few seconds.",
+      "disc": "DYSN",
+      "id": "swarm_launch",
+      "name": "Swarm Launch",
+      "pre": ["dyson_collectors"],
+      "unlocks": { "recipes": ["launch_collector"] }
+    },
+    {
+      "arc": 19,
+      "cost": { "n": 1100, "p": ["neptune_kit", "pluto_kit"], "t": 14 },
+      "desc": "A laboratory the size of a town on Pluto's ice, fed by every world at once. It draws science kits from every planet's store.",
+      "disc": "PLUT",
+      "id": "convergence_lab",
+      "name": "The Convergence Lab",
+      "pre": ["pluto_kit", "deep_space_relay"],
+      "unlocks": { "recipes": ["convergence_lab"] }
+    },
+    {
+      "arc": 20,
+      "cost": {
+        "n": 1500,
+        "p": [
+          "orbital_kit",
+          "mars_kit",
+          "venus_kit",
+          "ceres_kit",
+          "jupiter_kit",
+          "mercury_kit",
+          "saturn_kit",
+          "uranus_kit",
+          "neptune_kit",
+          "pluto_kit"
+        ],
+        "t": 15
+      },
+      "desc": "Every world's science in one experiment. Researched only in the Convergence Lab; it unlocks the Dyson Pack, the last science of all.",
+      "disc": "DYSN",
+      "id": "dyson_kit",
+      "lab": "convergence_lab",
+      "name": "Dyson Science",
+      "pre": ["convergence_lab", "swarm_launch"],
+      "unlocks": { "recipes": ["dyson_kit"] }
+    },
+    {
+      "arc": 20,
+      "by": ["lumen"],
+      "chars": ["lumen"],
+      "cost": { "n": 1800, "p": ["mercury_kit", "neptune_kit", "pluto_kit", "dyson_kit"], "t": 15 },
+      "desc": "Thousands of collectors that must never collide or shade each other: LUMEN keeps them all in step.",
+      "disc": "DYSN",
+      "id": "swarm_control",
+      "name": "Swarm Control",
+      "pre": ["swarm_launch", "deep_space_relay"],
+      "unlocks": { "recipes": ["swarm_controller", "swarm_control_hub"] }
+    },
+    {
+      "arc": 20,
+      "cost": { "n": 1600, "p": ["mercury_kit", "pluto_kit", "dyson_kit"], "t": 15 },
+      "desc": "Terraform bots rebuilt for sunlight and vacuum. Kept in a storehouse, they carry Dyson Collectors from every world up to the swarm by themselves: no Mass Driver needed.",
+      "disc": "DYSN",
+      "id": "swarm_builders",
+      "name": "Swarm Builder Bots",
+      "pre": ["swarm_control", "terraform_bots"],
+      "unlocks": { "recipes": ["dyson_builder_bot"] }
+    },
+    {
+      "arc": 20,
+      "cost": { "n": 1700, "p": ["uranus_kit", "pluto_kit", "dyson_kit"], "t": 15 },
+      "desc": "Armed guards that fly with the swarm. Each Sentinel Bot counts as 10 defence sails when a rival raids, and when you raid.",
+      "disc": "DYSN",
+      "id": "swarm_sentinels",
+      "name": "Sentinel Bots",
+      "pre": ["swarm_control"],
+      "unlocks": { "recipes": ["dyson_defence_bot"] }
+    },
+    {
+      "arc": 20,
+      "cost": { "n": 1900, "p": ["uranus_kit", "neptune_kit", "pluto_kit", "dyson_kit"], "t": 15 },
+      "desc": "The swarm's mirrors make one telescope as wide as the solar system. Look across the galaxy at other Dawnholds' systems, live: their worlds, their bases, their crews (Versus).",
+      "disc": "DYSN",
+      "id": "galactic_observatory",
+      "name": "Galactic Observatory",
+      "pre": ["swarm_control"],
+      "unlocks": { "recipes": ["stellar_observatory"] }
+    },
+    {
+      "arc": 20,
+      "cost": {
+        "n": 2000,
+        "p": ["mercury_kit", "uranus_kit", "neptune_kit", "pluto_kit", "dyson_kit"],
+        "t": 15
+      },
+      "desc": "Collected sunlight beamed as microwaves to receivers on every world. Power +25%.",
+      "disc": "DYSN",
+      "id": "power_beaming",
+      "name": "Power Beaming",
+      "pre": ["swarm_control"],
+      "unlocks": { "mods": { "power": 0.25 }, "recipes": ["power_receiver"] }
+    },
+    {
+      "arc": 20,
+      "chars": ["teo"],
+      "cost": { "n": 2200, "p": ["uranus_kit", "neptune_kit", "pluto_kit", "dyson_kit"], "t": 15 },
+      "desc": "A proof in ORRERY's own terms: stone keeps a person safe for a while; growth keeps a people safe for good. Compiled into a patch for its directive.",
+      "disc": "DYSN",
+      "disc_": ["growth_proof"],
+      "id": "directive_rewrite",
+      "name": "The Growth Proof",
+      "pre": ["swarm_control", "stray_linguistics"],
+      "unlocks": { "flags": ["orrery_rewritten"], "recipes": ["directive_patch"] }
+    },
+    {
+      "arc": 20,
+      "chars": ["teo", "lumen"],
+      "cost": {
+        "n": 1200,
+        "p": [
+          "mars_kit",
+          "venus_kit",
+          "ceres_kit",
+          "jupiter_kit",
+          "mercury_kit",
+          "saturn_kit",
+          "uranus_kit",
+          "neptune_kit",
+          "pluto_kit",
+          "dyson_kit"
+        ],
+        "t": 15
+      },
+      "desc": "Every world's science in one final effort: the swarm closes its ring around the Sun.",
+      "disc": "DYSN",
+      "id": "dyson_completion",
+      "name": "The Dyson Swarm",
+      "pre": ["power_beaming"],
+      "unlocks": { "flags": ["dyson_complete"], "mods": { "power": 0.5, "research": 0.25 } }
+    }
+  ]
+}

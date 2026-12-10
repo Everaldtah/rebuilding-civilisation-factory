@@ -1,0 +1,100 @@
+{
+  "DEFAULT": "medium",
+  "EXTRA": [
+    { "kind": "fiber", "min": 12, "n": 50, "r": 130, "where": "spawn" },
+    { "kind": "berries", "min": 12, "n": 18, "r": 130, "where": "spawn" },
+    { "kind": "tree", "min": 30, "n": 16, "r": 120, "where": "spawn" },
+    { "kind": "rock", "min": 24, "n": 18, "r": 120, "where": "spawn" },
+    { "kind": "fiber", "min": 60, "n": 40, "r": 170, "where": "camp" },
+    { "kind": "berries", "min": 60, "n": 20, "r": 170, "where": "camp" },
+    { "kind": "grapes", "min": 60, "n": 8, "r": 170, "where": "camp" },
+    { "kind": "clay", "min": 70, "n": 8, "r": 170, "where": "camp" },
+    { "kind": "sand", "min": 70, "n": 8, "r": 170, "where": "camp" },
+    { "kind": "shells", "min": 70, "n": 8, "r": 170, "where": "camp" },
+    { "kind": "fiber", "n": 110, "where": "open" },
+    { "kind": "berries", "n": 50, "where": "anywhere" },
+    { "kind": "rock", "min": 100, "n": 30, "where": "anywhere" },
+    { "kind": "clay", "n": 16, "where": "river" },
+    { "kind": "grapes", "n": 16, "where": "river" },
+    { "kind": "sand", "n": 16, "where": "coast" },
+    { "kind": "shells", "n": 16, "where": "coast" },
+    { "kind": "malachite", "n": 16, "where": "hills" },
+    { "kind": "sulfur", "n": 6, "where": "spring" }
+  ],
+  "EXTRA_SEED": 20261204,
+  "ORDER": ["easy", "medium", "hard"],
+  "byId": {
+    "easy": {
+      "color": "7cb342",
+      "extra": true,
+      "food": 1.5,
+      "guide": true,
+      "id": "easy",
+      "mods": { "craft": 0.5, "extract": 0.5, "gather": 1, "hunger": 1, "research": 0.5 },
+      "name": "Easy",
+      "nodeMult": 2,
+      "points": [
+        "Extra plant fibre, berries, trees, rocks, clay, sand and shells all over the island",
+        "Every resource gives twice as much and grows back in 15 s",
+        "Gathering +1 and twice as quick; crafting and huts +50%; half the hunger, food fills 50% more",
+        "Research needs half the science kits, and labs work 50% faster",
+        "The Guide shows your next step and how to do every action"
+      ],
+      "regionMult": {
+        "berries": 1.6,
+        "clay": 1.4,
+        "cotton": 1.6,
+        "fiber": 1.6,
+        "fish": 1.4,
+        "grapes": 1.6,
+        "sand": 1.4,
+        "shells": 1.4,
+        "stone": 1.3,
+        "wood": 1.3
+      },
+      "research": 0.5,
+      "respawn": 15,
+      "tagline": "Relaxed. Plenty of everything, and a guide for every step."
+    },
+    "hard": {
+      "color": "d9534f",
+      "extra": false,
+      "food": 1,
+      "guide": false,
+      "id": "hard",
+      "mods": { "hunger": -0.3 },
+      "name": "Hard",
+      "nodeMult": 0.75,
+      "points": [
+        "Every resource holds a quarter less and takes 90 s to grow back",
+        "Hunger drains about 40% faster",
+        "Research costs the full amount of science kits",
+        "The Guide is off (you can turn it on in Settings)"
+      ],
+      "regionMult": {},
+      "research": 1,
+      "respawn": 90,
+      "tagline": "Scarce and hungry. Plan every trip."
+    },
+    "medium": {
+      "color": "e0a030",
+      "extra": false,
+      "food": 1,
+      "guide": true,
+      "id": "medium",
+      "mods": {},
+      "name": "Medium",
+      "nodeMult": 1,
+      "points": [
+        "Resources are where the land puts them; nodes grow back in 45 s",
+        "Normal gathering, crafting and hunger",
+        "Research needs a quarter fewer science kits",
+        "The Guide shows your next step and how to do every action (you can turn it off in Settings)"
+      ],
+      "regionMult": {},
+      "research": 0.75,
+      "respawn": 45,
+      "tagline": "The game as designed."
+    }
+  }
+}

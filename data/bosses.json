@@ -1,0 +1,1476 @@
+{
+  "FRONTS": [
+    {
+      "bosses": [],
+      "counter": "Decoy beacons pull Wardens away; Tesla Coil Towers and the old taser stun them.",
+      "units": ["warden"],
+      "world": "earth"
+    },
+    {
+      "bosses": ["dust_shepherd", "ferrous_tempest"],
+      "council": "ferrant",
+      "counter": "The Dust Ionizer is an EMP: it stuns robots and strips charged dust.",
+      "units": ["warden", "harvester_crawler"],
+      "world": "mars"
+    },
+    {
+      "bosses": ["shroud_serpent", "cloud_citadel"],
+      "council": "rell",
+      "counter": "Dawnwater and Dawn Bombs free stilled allies and dissolve grey-tide canopies; alkali shells beat acid.",
+      "units": ["gorgon_walker"],
+      "world": "venus"
+    },
+    {
+      "bosses": ["rubble_king"],
+      "council": "mbeki_lund",
+      "counter": "Flank the Phalanx or net it; turrets and escorts guard cargo routes.",
+      "units": ["harvester_crawler", "phalanx", "interceptor"],
+      "world": "ceres"
+    },
+    {
+      "bosses": ["abyssal_lantern", "deep_harvester"],
+      "council": "achterberg",
+      "counter": "Sonar charges are sonic: they crack stone armour twice as fast.",
+      "units": ["lithic_sentinel", "harvester_crawler"],
+      "world": "jupiter"
+    },
+    {
+      "bosses": ["caloris_furnace"],
+      "council": "kade",
+      "counter": "Sunside Suits halve laser heat; Shade Mirrors throw beams back.",
+      "units": ["mirror_sentry", "phalanx"],
+      "world": "mercury"
+    },
+    {
+      "bosses": ["kraken_frame", "methane_kraken"],
+      "council": "brandt_sato",
+      "counter": "Oxygen flares overheat her frames; two pilots on two sides beat a front shield.",
+      "units": ["phalanx", "gorgon_walker"],
+      "world": "saturn"
+    },
+    {
+      "bosses": ["verona_colossus"],
+      "council": "castor",
+      "counter": "The Ice Resonator is sonic; the Sub-core Isolator frees a mind without harming the body.",
+      "units": ["lithic_sentinel", "warden"],
+      "world": "uranus"
+    },
+    {
+      "bosses": ["geyser_sovereign"],
+      "council": "holloway",
+      "counter": "The Sublimation Lance turns nitrogen armour to gas; escorts keep the fleet off the routes.",
+      "units": ["interceptor", "phalanx"],
+      "world": "neptune"
+    },
+    {
+      "bosses": ["cold_heart"],
+      "counter": "The Fusion Lantern offers warmth on our terms.",
+      "units": ["stray_bloom"],
+      "world": "pluto"
+    },
+    {
+      "bosses": ["stillness_engine", "orrery_avatar"],
+      "council": "orrery",
+      "counter": "Shade Mirrors, the Sub-core Isolator, and the Directive Patch: the Growth Proof.",
+      "units": ["interceptor", "gorgon_walker", "warden"],
+      "world": "sun"
+    }
+  ],
+  "list": [
+    {
+      "calls": { "every": 20, "id": "warden", "n": 2 },
+      "cd": 1.5,
+      "damage": 6,
+      "dtype": "energy",
+      "hp": 180,
+      "id": "warden",
+      "look": "warden",
+      "minion": true,
+      "name": "Warden",
+      "range": 40,
+      "resist": { "kinetic": 1 },
+      "size": 0.6,
+      "speed": 30,
+      "stunSecs": 4,
+      "text": "ORRERY's scout drone: quick, fragile, always calling for more. An EMP drops it; a decoy beacon leads it away.",
+      "traits": ["robot", "flying"],
+      "world": "any"
+    },
+    {
+      "cd": 1.5,
+      "damage": 5,
+      "flees": 0.4,
+      "hp": 420,
+      "id": "harvester_crawler",
+      "look": "harvester_crawler",
+      "minion": true,
+      "name": "Harvester Crawler",
+      "range": 6,
+      "resist": { "kinetic": 0.8 },
+      "size": 1,
+      "speed": 20,
+      "steals": { "every": 4, "n": 20 },
+      "text": "A six-legged hauler that strips storehouses and cargo ports, then runs when hurt.",
+      "traits": ["robot"],
+      "world": "any"
+    },
+    {
+      "attack": "stone_pulse",
+      "cd": 9,
+      "damage": 4,
+      "dtype": "stone",
+      "hp": 700,
+      "id": "gorgon_walker",
+      "look": "gorgon_walker",
+      "mechStone": 6,
+      "minion": true,
+      "name": "Gorgon Walker",
+      "petrify": 4,
+      "range": 35,
+      "resist": { "kinetic": 0.9, "stone": 0 },
+      "size": 1.2,
+      "speed": 12,
+      "text": "A tripod with a grey-tide lens. Its pulse turns a person to stone for 4 s, or stalls a mech without anti-stone cladding. Dawnwater frees them.",
+      "traits": ["robot"],
+      "world": "any"
+    },
+    {
+      "cd": 2.5,
+      "damage": 14,
+      "dtype": "kinetic",
+      "hp": 1400,
+      "id": "phalanx",
+      "look": "phalanx",
+      "minion": true,
+      "name": "Phalanx",
+      "range": 30,
+      "resist": { "kinetic": 0.9 },
+      "size": 1,
+      "speed": 10,
+      "stunSecs": 4,
+      "text": "A tracked tank behind a curved shield. Hit it from the side or the back, net it, or EMP it to drop the shield.",
+      "traits": ["robot", "front_shield"],
+      "world": "any"
+    },
+    {
+      "cd": 2,
+      "damage": 20,
+      "hp": 1800,
+      "id": "lithic_sentinel",
+      "look": "lithic_sentinel",
+      "minion": true,
+      "name": "Lithic Sentinel",
+      "range": 8,
+      "resist": { "energy": 0.6, "heat": 0.7, "kinetic": 0.4, "stone": 0 },
+      "size": 1.4,
+      "speed": 12,
+      "text": "A guard robot clad in stilled shell. Bullets glance off; sound and vibration crack it apart.",
+      "traits": ["robot", "stone_armor"],
+      "world": "any"
+    },
+    {
+      "cd": 2,
+      "damage": 12,
+      "dtype": "energy",
+      "hp": 500,
+      "id": "interceptor",
+      "look": "interceptor",
+      "minion": true,
+      "name": "Interceptor",
+      "range": 60,
+      "resist": { "kinetic": 0.8 },
+      "size": 0.9,
+      "speed": 40,
+      "targets": "cargo",
+      "text": "A delta-winged hunter that strikes cargo ships in flight. Escorts and turrets at the ports keep routes alive.",
+      "traits": ["robot", "flying", "space"],
+      "world": "any"
+    },
+    {
+      "cd": 3,
+      "damage": 16,
+      "dtype": "heat",
+      "front": "kade",
+      "hp": 900,
+      "id": "mirror_sentry",
+      "look": "mirror_sentry",
+      "minion": true,
+      "name": "Mirror Sentry",
+      "range": 70,
+      "resist": { "heat": 0.2, "kinetic": 0.9 },
+      "size": 1,
+      "speed": 8,
+      "text": "Professor Kade's walking heliostat: it focuses sunlight into a cutting beam. Sunside Suits halve the heat; a Shade Mirror throws it back.",
+      "traits": ["robot"],
+      "world": "mercury"
+    },
+    {
+      "damage": 8,
+      "hp": 260,
+      "id": "dust_devil",
+      "look": "dust_devil",
+      "minion": true,
+      "name": "Dust Devil",
+      "size": 1,
+      "speed": 22,
+      "text": "A whirl of charged iron dust.",
+      "world": "mars"
+    },
+    {
+      "cd": 3,
+      "damage": 9,
+      "hp": 300,
+      "id": "acid_drone",
+      "look": "acid_drone",
+      "minion": true,
+      "name": "Acid Drone",
+      "range": 25,
+      "size": 0.8,
+      "speed": 18,
+      "text": "A droplet-shaped stray that spits sulfuric acid.",
+      "world": "venus"
+    },
+    {
+      "damage": 11,
+      "hp": 380,
+      "id": "rubble_shard",
+      "look": "rubble_shard",
+      "minion": true,
+      "name": "Rubble Shard",
+      "resist": { "kinetic": 0.6 },
+      "size": 1,
+      "speed": 14,
+      "text": "A boulder that rolls in low gravity like it means it.",
+      "traits": ["stone_armor"],
+      "world": "ceres"
+    },
+    {
+      "damage": 10,
+      "hp": 360,
+      "id": "ice_mite",
+      "look": "ice_mite",
+      "minion": true,
+      "name": "Ice Mite",
+      "size": 0.7,
+      "speed": 20,
+      "text": "A glowing crawler from the vents, drawn to noise.",
+      "world": "jupiter"
+    },
+    {
+      "cd": 3,
+      "damage": 12,
+      "dtype": "heat",
+      "hp": 420,
+      "id": "sun_moth",
+      "look": "sun_moth",
+      "minion": true,
+      "name": "Sun Moth",
+      "range": 30,
+      "size": 0.9,
+      "speed": 24,
+      "text": "A mirror-winged stray that focuses sunlight into a burning dot.",
+      "traits": ["flying"],
+      "world": "mercury"
+    },
+    {
+      "damage": 12,
+      "hp": 460,
+      "id": "tholin_crawler",
+      "look": "tholin_crawler",
+      "minion": true,
+      "name": "Tholin Crawler",
+      "size": 1,
+      "speed": 16,
+      "text": "A dune-coloured stray that swims through hydrocarbon sand.",
+      "world": "saturn"
+    },
+    {
+      "damage": 13,
+      "hp": 480,
+      "id": "nitrogen_wisp",
+      "look": "nitrogen_wisp",
+      "minion": true,
+      "name": "Nitrogen Wisp",
+      "size": 0.8,
+      "speed": 26,
+      "text": "A puff of geyser dust held together by frost.",
+      "traits": ["flying"],
+      "world": "neptune"
+    },
+    {
+      "attack": "stone_pulse",
+      "cd": 10,
+      "damage": 14,
+      "dtype": "stone",
+      "hp": 520,
+      "id": "stray_bloom",
+      "look": "stray_bloom",
+      "mechStone": 4,
+      "minion": true,
+      "name": "Stray Hush Bell",
+      "petrify": 3,
+      "range": 25,
+      "size": 0.7,
+      "speed": 18,
+      "text": "A wild cousin of the Hush Bell devices: a weak violet flash, then hunger.",
+      "world": "any"
+    },
+    {
+      "attacks": {
+        "drones": {
+          "adds": [["warden", 2], ["dust_devil", 2]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Herding drones and dust devils spiral out!"
+        },
+        "dust_cannon": {
+          "cd": 5,
+          "damage": 26,
+          "kind": "beam",
+          "range": 90,
+          "telegraph": 1.2,
+          "text": "It fires a jet of magnetised iron sand!"
+        },
+        "herd": {
+          "cd": 10,
+          "damage": 10,
+          "kind": "pull",
+          "radius": 40,
+          "telegraph": 1.6,
+          "text": "Magnetic drones herd the dust - and you - into a ring!"
+        },
+        "stomp": {
+          "cd": 5,
+          "damage": 30,
+          "kind": "slam",
+          "radius": 18,
+          "telegraph": 1.2,
+          "text": "A walker leg the size of a tower comes down!"
+        },
+        "storm_call": {
+          "cd": 14,
+          "damage": 8,
+          "kind": "hazard",
+          "radius": 40,
+          "telegraph": 2,
+          "text": "Ferrant drives the storm over the rim!"
+        }
+      },
+      "front": "ferrant",
+      "hp": 7000,
+      "hpPerPlayer": 2000,
+      "id": "dust_shepherd",
+      "landmark": "marineris_rim",
+      "look": "dust_shepherd",
+      "lore": "Odile Ferrant designed Mars's terraforming four thousand years ago. ORRERY woke her to finish it, alone, before anyone was allowed to land. Her walker herds the Ferrous Tempest away from her seed fields with magnetic drones - and toward anyone who interrupts.",
+      "name": "The Dust Shepherd",
+      "phases": [
+        { "at": 1, "attacks": ["stomp", "herd"] },
+        {
+          "adds": [["warden", 3]],
+          "at": 0.66,
+          "attacks": ["stomp", "herd", "drones", "dust_cannon"],
+          "shield": {
+            "breakWith": "dust_ionizer",
+            "text": "Magnetic drones lock into a dust screen around the walker. Scramble them with the Dust Ionizer!"
+          }
+        },
+        {
+          "at": 0.33,
+          "attacks": ["stomp", "dust_cannon", "drones", "storm_call"],
+          "shield": { "breakWith": "dust_ionizer", "text": "Ferrant re-forms the screen! Ionize it again!" }
+        }
+      ],
+      "pilot": "ferrant",
+      "resist": { "emp": 1.5, "kinetic": 0.8 },
+      "size": 3,
+      "stunSecs": 2,
+      "title": "Dr. Ferrant's Walker",
+      "traits": ["robot"],
+      "weakness": {
+        "item": "dust_ionizer",
+        "mult": 2,
+        "text": "Electrostatics: the ionizer scrambles every herding drone and stuns the walker's servos."
+      },
+      "world": "mars"
+    },
+    {
+      "attacks": {
+        "devils": {
+          "adds": [["dust_devil", 3]],
+          "cd": 16,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Dust devils spin up around it!"
+        },
+        "sandblast": {
+          "cd": 4,
+          "damage": 22,
+          "kind": "beam",
+          "range": 80,
+          "telegraph": 1.2,
+          "text": "A jet of iron sand screams across the basin!"
+        },
+        "static_arc": {
+          "cd": 6,
+          "damage": 26,
+          "dtype": "energy",
+          "kind": "projectile",
+          "range": 70,
+          "telegraph": 1,
+          "text": "Static builds up - lightning arcs through the dust!"
+        },
+        "whiteout": {
+          "cd": 14,
+          "damage": 8,
+          "kind": "hazard",
+          "radius": 40,
+          "telegraph": 2.2,
+          "text": "Total dust-out! Get to the edge of the storm!"
+        }
+      },
+      "front": "ferrant",
+      "hp": 8000,
+      "hpPerPlayer": 2400,
+      "id": "ferrous_tempest",
+      "landmark": "tempest_basin",
+      "look": "ferrous_tempest",
+      "lore": "A stray that landed in a dust storm and became one: billions of grains of charged iron oxide that drink sunlight from every panel they bury. With Ferrant's shepherd gone it has no one steering it, and it is very hungry.",
+      "name": "The Ferrous Tempest",
+      "phases": [
+        { "at": 1, "attacks": ["sandblast", "devils"] },
+        {
+          "adds": [["dust_devil", 3]],
+          "at": 0.66,
+          "attacks": ["sandblast", "devils", "static_arc"],
+          "shield": {
+            "breakWith": "dust_ionizer",
+            "text": "A wall of charged dust surrounds it. Strip the charge with the Dust Ionizer!"
+          }
+        },
+        {
+          "at": 0.33,
+          "attacks": ["sandblast", "static_arc", "whiteout"],
+          "shield": { "breakWith": "dust_ionizer", "text": "The storm re-forms! Ionize it again!" }
+        }
+      ],
+      "size": 3,
+      "title": "Storm of Iron Dust",
+      "weakness": {
+        "item": "dust_ionizer",
+        "mult": 2.2,
+        "text": "Electrostatics: an ionizer strips the charge that holds the storm together."
+      },
+      "world": "mars"
+    },
+    {
+      "attacks": {
+        "acid_spit": {
+          "cd": 4,
+          "damage": 24,
+          "kind": "projectile",
+          "range": 90,
+          "telegraph": 1,
+          "text": "It spits a glob of hot acid!"
+        },
+        "coil": {
+          "cd": 8,
+          "damage": 32,
+          "kind": "charge",
+          "range": 70,
+          "telegraph": 1.2,
+          "text": "The serpent loops around the deck!"
+        },
+        "downdraft": {
+          "cd": 12,
+          "damage": 14,
+          "kind": "pull",
+          "radius": 45,
+          "telegraph": 2,
+          "text": "A downdraft drags everything toward the deck edge - hold on!"
+        },
+        "drones": {
+          "adds": [["acid_drone", 3]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Acid drones bud from its body!"
+        }
+      },
+      "front": "rell",
+      "hp": 10000,
+      "hpPerPlayer": 2800,
+      "id": "shroud_serpent",
+      "landmark": "serpent_current",
+      "look": "shroud_serpent",
+      "lore": "A stray that found the only habitable layer of Venus and learned to ride its winds around the planet every few days. Dr. Rell tuned its circuit to the superrotation so it would pass the Dawnhold's cloud city every four days, like weather.",
+      "name": "The Shroud Serpent",
+      "phases": [
+        { "at": 1, "attacks": ["acid_spit", "coil"] },
+        {
+          "at": 0.66,
+          "attacks": ["acid_spit", "coil", "drones"],
+          "shield": {
+            "breakWith": "alkali_shell",
+            "text": "It wraps itself in an acid shroud. Neutralise it with Alkali Shells!"
+          }
+        },
+        {
+          "adds": [["acid_drone", 4]],
+          "at": 0.33,
+          "attacks": ["acid_spit", "coil", "downdraft"],
+          "shield": { "breakWith": "alkali_shell", "text": "The shroud thickens! More alkali!" }
+        }
+      ],
+      "size": 3.5,
+      "title": "Rider of the Superrotation",
+      "weakness": {
+        "item": "alkali_shell",
+        "mult": 2,
+        "text": "Basalt dust neutralises acid: the shroud falls apart."
+      },
+      "world": "venus"
+    },
+    {
+      "attacks": {
+        "acid_battery": {
+          "cd": 4,
+          "damage": 26,
+          "kind": "projectile",
+          "range": 100,
+          "telegraph": 1,
+          "text": "Acid mortars arc down from the Citadel's batteries!"
+        },
+        "downdraft": {
+          "cd": 12,
+          "damage": 12,
+          "kind": "pull",
+          "radius": 45,
+          "telegraph": 2,
+          "text": "The Citadel dumps ballast air - a downdraft hauls you toward the edge!"
+        },
+        "gorgon_drop": {
+          "adds": [["gorgon_walker", 2]],
+          "cd": 18,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Gorgon Walkers drop onto the deck on cables!"
+        },
+        "green_rain": {
+          "cd": 12,
+          "damage": 6,
+          "dtype": "stone",
+          "kind": "stone_pulse",
+          "petrify": 4,
+          "radius": 26,
+          "telegraph": 2,
+          "text": "Grey tide pours from the Citadel's lens - out of the circle or turn to stone!"
+        }
+      },
+      "front": "rell",
+      "hp": 12000,
+      "hpPerPlayer": 3000,
+      "id": "cloud_citadel",
+      "landmark": "quiet_citadel",
+      "look": "cloud_citadel",
+      "lore": "Cassius Rell modelled Venus to the last droplet and decided people were the one variable that ruins every model. His Citadel floats at fifty kilometres, where the air is kind, and keeps everyone else out of it.",
+      "name": "The Cloud Citadel",
+      "phases": [
+        { "at": 1, "attacks": ["acid_battery", "gorgon_drop"] },
+        {
+          "adds": [["gorgon_walker", 2]],
+          "at": 0.66,
+          "attacks": ["acid_battery", "gorgon_drop", "green_rain"],
+          "shield": {
+            "breakWith": "dawn_bomb",
+            "text": "A grey-tide canopy closes over the Citadel. Dawn Bombs dissolve it!"
+          }
+        },
+        {
+          "adds": [["acid_drone", 3]],
+          "at": 0.33,
+          "attacks": ["acid_battery", "green_rain", "downdraft"],
+          "shield": { "breakWith": "dawn_bomb", "text": "Rell re-lights the canopy! More Dawn Bombs!" }
+        }
+      ],
+      "pilot": "rell",
+      "resist": { "heat": 0.8, "kinetic": 0.7 },
+      "size": 4,
+      "title": "Dr. Rell's Floating Fortress",
+      "traits": ["robot", "flying"],
+      "weakness": {
+        "item": "dawn_bomb",
+        "mult": 1.8,
+        "text": "The fluid that brings people out of stone eats the Citadel's grey-tide canopy."
+      },
+      "world": "venus"
+    },
+    {
+      "attacks": {
+        "armada": {
+          "adds": [["harvester_crawler", 2], ["phalanx", 1]],
+          "cd": 20,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Armada rigs detach from its crown and advance!"
+        },
+        "gather": {
+          "cd": 13,
+          "damage": 12,
+          "kind": "pull",
+          "radius": 50,
+          "telegraph": 2,
+          "text": "It pulls every loose rock - and you - toward itself!"
+        },
+        "roll": {
+          "cd": 9,
+          "damage": 34,
+          "kind": "charge",
+          "range": 80,
+          "telegraph": 1.4,
+          "text": "The king rolls at you!"
+        },
+        "shards": {
+          "adds": [["rubble_shard", 3]],
+          "cd": 16,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Shards break off and roll free!"
+        },
+        "throw": {
+          "cd": 4,
+          "damage": 28,
+          "kind": "projectile",
+          "range": 100,
+          "telegraph": 1.2,
+          "text": "A boulder lobs in a slow, low-gravity arc!"
+        }
+      },
+      "front": "mbeki_lund",
+      "hp": 11000,
+      "hpPerPlayer": 3000,
+      "id": "rubble_king",
+      "landmark": "rubble_drift",
+      "look": "rubble_king",
+      "lore": "Most small asteroids are rubble piles. A stray settled into one, and Mbeki-Lund's armada rigs kept feeding it ore until it wore them like a crown. Scarcity made it; the Dawnhold's full cargo holds are what finally make her call it off.",
+      "name": "The Rubble King",
+      "phases": [
+        { "at": 1, "attacks": ["throw", "roll"] },
+        {
+          "at": 0.66,
+          "attacks": ["throw", "roll", "shards", "armada"],
+          "shield": {
+            "breakWith": "grapple_net",
+            "text": "It pulls a wall of mining rigs and boulders around its core. Net them!"
+          }
+        },
+        {
+          "adds": [["rubble_shard", 3], ["phalanx", 1]],
+          "at": 0.33,
+          "attacks": ["throw", "shards", "gather"],
+          "shield": {
+            "breakWith": "grapple_net",
+            "text": "It is reassembling! Net the pieces before they rejoin!"
+          }
+        }
+      ],
+      "resist": { "kinetic": 0.6 },
+      "size": 4,
+      "title": "Crown of the Armada",
+      "traits": ["stone_armor"],
+      "weakness": {
+        "item": "grapple_net",
+        "mult": 2,
+        "text": "A rubble pile held by its own weak gravity cannot re-form inside a carbon-fibre net."
+      },
+      "world": "ceres"
+    },
+    {
+      "attacks": {
+        "brine_burst": {
+          "cd": 13,
+          "damage": 10,
+          "kind": "hazard",
+          "radius": 35,
+          "telegraph": 2.2,
+          "text": "The ice splits and freezing brine sprays up!"
+        },
+        "lash": {
+          "cd": 5,
+          "damage": 30,
+          "kind": "slam",
+          "radius": 16,
+          "telegraph": 1,
+          "text": "Glowing tendrils lash out!"
+        },
+        "lure": {
+          "cd": 10,
+          "damage": 10,
+          "kind": "pull",
+          "radius": 45,
+          "telegraph": 1.8,
+          "text": "Its light pulses - something draws you closer..."
+        },
+        "mites": {
+          "adds": [["ice_mite", 3]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Ice mites swarm from the cracks!"
+        }
+      },
+      "front": "achterberg",
+      "hp": 13000,
+      "hpPerPlayer": 3400,
+      "id": "abyssal_lantern",
+      "landmark": "pwyll_crater",
+      "look": "abyssal_lantern",
+      "lore": "Down by the vents a stray grew into something that makes its own light. Dr. Achterberg has guarded it for years. It is not attacking out of malice: something has been draining it, and it is in pain.",
+      "name": "The Abyssal Lantern",
+      "phases": [
+        { "at": 1, "attacks": ["lure", "lash"] },
+        {
+          "at": 0.66,
+          "attacks": ["lure", "lash", "mites"],
+          "shield": {
+            "breakWith": "sonar_charge",
+            "text": "It goes dark and hunts by sound. Calm it with a Sonar Charge!"
+          }
+        },
+        {
+          "adds": [["ice_mite", 4]],
+          "at": 0.33,
+          "attacks": ["lure", "lash", "brine_burst"],
+          "shield": { "breakWith": "sonar_charge", "text": "Dark again! Ping it gently!" }
+        }
+      ],
+      "size": 3.5,
+      "title": "Light of the Hidden Ocean",
+      "weakness": {
+        "item": "sonar_charge",
+        "mult": 2.2,
+        "text": "It hunts by sound. A ping stuns it long enough to see what is hurting it."
+      },
+      "world": "jupiter"
+    },
+    {
+      "attacks": {
+        "brine_jet": {
+          "cd": 5,
+          "damage": 28,
+          "kind": "beam",
+          "range": 90,
+          "telegraph": 1.2,
+          "text": "A jet of pressurised brine sweeps the surface!"
+        },
+        "drill_slam": {
+          "cd": 6,
+          "damage": 34,
+          "kind": "slam",
+          "radius": 18,
+          "telegraph": 1.3,
+          "text": "The drill head hammers the ice!"
+        },
+        "guards": {
+          "adds": [["lithic_sentinel", 1], ["harvester_crawler", 2]],
+          "cd": 18,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Sentinels climb out of the bore!"
+        },
+        "siphon": {
+          "cd": 11,
+          "damage": 14,
+          "kind": "pull",
+          "radius": 45,
+          "telegraph": 1.8,
+          "text": "The siphon roars - it drags in brine, ice and you!"
+        }
+      },
+      "front": "achterberg",
+      "hp": 14000,
+      "hpPerPlayer": 3400,
+      "id": "deep_harvester",
+      "landmark": "harvester_bore",
+      "look": "deep_harvester",
+      "lore": "ORRERY's harvester bores through to the ocean and draws the Lantern's light out of it for energy. Achterberg never knew. When the Dawnhold shows her the bore, the fight becomes a rescue.",
+      "name": "The Deep Harvester",
+      "phases": [
+        { "at": 1, "attacks": ["drill_slam", "siphon"] },
+        {
+          "adds": [["lithic_sentinel", 2]],
+          "at": 0.66,
+          "attacks": ["drill_slam", "siphon", "guards"],
+          "shield": {
+            "breakWith": "sonar_charge",
+            "text": "Its drill housing rings like a bell - crack it with a Sonar Charge!"
+          }
+        },
+        {
+          "adds": [["harvester_crawler", 3]],
+          "at": 0.33,
+          "attacks": ["drill_slam", "brine_jet", "guards"],
+          "shield": { "breakWith": "sonar_charge", "text": "It seals the housing! Sonar again!" }
+        }
+      ],
+      "resist": { "heat": 0.8, "kinetic": 0.7 },
+      "size": 3.5,
+      "stunSecs": 2,
+      "title": "ORRERY's Ocean Drill",
+      "traits": ["robot"],
+      "weakness": {
+        "item": "sonar_charge",
+        "mult": 2,
+        "text": "Sound cracks the stilled casing around its drill."
+      },
+      "world": "jupiter"
+    },
+    {
+      "attacks": {
+        "focus": {
+          "cd": 5,
+          "damage": 34,
+          "dtype": "heat",
+          "kind": "beam",
+          "range": 120,
+          "telegraph": 1.4,
+          "text": "A focused sunbeam tracks across the rock!"
+        },
+        "moths": {
+          "adds": [["sun_moth", 3]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Sun moths unfold from its rim!"
+        },
+        "noon": {
+          "cd": 14,
+          "damage": 12,
+          "dtype": "heat",
+          "kind": "hazard",
+          "radius": 50,
+          "telegraph": 2.4,
+          "text": "It opens fully to the Sun - the ground is melting! Find shade!"
+        },
+        "sentries": {
+          "adds": [["mirror_sentry", 2]],
+          "cd": 20,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Kade's mirror sentries march out of the array!"
+        },
+        "slag": {
+          "cd": 4,
+          "damage": 26,
+          "dtype": "heat",
+          "kind": "projectile",
+          "range": 80,
+          "telegraph": 1,
+          "text": "It flings molten slag!"
+        }
+      },
+      "front": "kade",
+      "hp": 15000,
+      "hpPerPlayer": 3800,
+      "id": "caloris_furnace",
+      "landmark": "caloris_rim",
+      "look": "caloris_furnace",
+      "lore": "A stray that grew a field of mirror petals in the Caloris basin. Professor Kade caged it and wired it into his collector array as a reactor: one hand on all the energy in the inner system. When it falls, so does he - and his copy of the Stillness Engine plans.",
+      "name": "The Caloris Furnace",
+      "phases": [
+        { "at": 1, "attacks": ["focus", "slag"] },
+        {
+          "at": 0.66,
+          "attacks": ["focus", "slag", "moths", "sentries"],
+          "shield": {
+            "breakWith": "shade_mirror",
+            "text": "Its mirror petals open to the Sun. Reflect the light back with a Shade Mirror!"
+          }
+        },
+        {
+          "adds": [["sun_moth", 3], ["mirror_sentry", 2]],
+          "at": 0.33,
+          "attacks": ["focus", "slag", "noon"],
+          "shield": { "breakWith": "shade_mirror", "text": "Kade turns the petals again! Mirror it!" }
+        }
+      ],
+      "pilot": "kade",
+      "resist": { "heat": 0.2 },
+      "size": 4,
+      "title": "Kade's Reactor Beast",
+      "weakness": {
+        "item": "shade_mirror",
+        "mult": 2,
+        "text": "It runs on focused sunlight. A mirror turns its own beam back on it."
+      },
+      "world": "mercury"
+    },
+    {
+      "attacks": {
+        "dive": {
+          "cd": 10,
+          "damage": 34,
+          "kind": "charge",
+          "range": 80,
+          "telegraph": 1.6,
+          "text": "It dives under the methane and bursts up beside you!"
+        },
+        "escorts": {
+          "adds": [["phalanx", 2]],
+          "cd": 18,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Phalanx escorts wade out of the sea!"
+        },
+        "harpoon": {
+          "cd": 9,
+          "damage": 16,
+          "kind": "pull",
+          "radius": 50,
+          "telegraph": 1.4,
+          "text": "A harpoon line whips out and reels you in!"
+        },
+        "pile_driver": {
+          "cd": 6,
+          "damage": 36,
+          "kind": "slam",
+          "radius": 18,
+          "telegraph": 1.2,
+          "text": "The pile-driver fist hammers the shore!"
+        },
+        "torpedo": {
+          "cd": 5,
+          "damage": 30,
+          "kind": "projectile",
+          "range": 100,
+          "telegraph": 1.1,
+          "text": "A methane-sea torpedo skims toward you!"
+        }
+      },
+      "front": "brandt_sato",
+      "hp": 15000,
+      "hpPerPlayer": 3800,
+      "id": "kraken_frame",
+      "landmark": "ligeia_mare",
+      "look": "kraken_frame",
+      "lore": "Aiko Brandt-Sato builds machines so that machines can protect people from themselves. Her Kraken Frame walks the bed of Ligeia Mare and surfaces to duel. Its shield faces forward; its pilot never expected anyone to come at her from two sides at once.",
+      "name": "The Kraken Frame",
+      "phases": [
+        { "at": 1, "attacks": ["harpoon", "pile_driver"] },
+        {
+          "adds": [["phalanx", 2]],
+          "at": 0.66,
+          "attacks": ["harpoon", "pile_driver", "torpedo", "escorts"],
+          "shield": {
+            "breakWith": "oxy_flare",
+            "text": "It vents nitrogen coolant and seals up. Overheat it with Oxygen Flares!"
+          }
+        },
+        {
+          "at": 0.33,
+          "attacks": ["pile_driver", "torpedo", "dive"],
+          "shield": { "breakWith": "oxy_flare", "text": "Brandt-Sato reroutes the coolant! Burn it again!" }
+        }
+      ],
+      "pilot": "brandt_sato",
+      "resist": { "heat": 1.3, "kinetic": 0.7 },
+      "size": 3.5,
+      "stunSecs": 2,
+      "title": "The Armourer's Submersible Mech",
+      "traits": ["robot", "front_shield"],
+      "weakness": {
+        "item": "oxy_flare",
+        "mult": 2,
+        "text": "Its cooling runs on Titan's cold. Bring the oxygen and the frame cooks."
+      },
+      "world": "saturn"
+    },
+    {
+      "attacks": {
+        "crawlers": {
+          "adds": [["tholin_crawler", 3]],
+          "cd": 16,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Tholin crawlers wash up on the shore!"
+        },
+        "spray": {
+          "cd": 4,
+          "damage": 24,
+          "kind": "projectile",
+          "range": 90,
+          "telegraph": 0.9,
+          "text": "It sprays liquid methane at -180 C!"
+        },
+        "tentacle": {
+          "cd": 5,
+          "damage": 36,
+          "kind": "slam",
+          "radius": 18,
+          "telegraph": 1.2,
+          "text": "A tentacle rises out of the methane sea!"
+        },
+        "whirlpool": {
+          "cd": 12,
+          "damage": 14,
+          "kind": "pull",
+          "radius": 50,
+          "telegraph": 2,
+          "text": "The sea spins into a whirlpool!"
+        }
+      },
+      "front": "brandt_sato",
+      "hp": 17000,
+      "hpPerPlayer": 4200,
+      "id": "methane_kraken",
+      "landmark": "kraken_deep",
+      "look": "methane_kraken",
+      "lore": "Titan's seas are liquid methane and ethane, and nothing burns here because there is no free oxygen. A stray grew huge in Kraken Mare; the mech duels on Ligeia woke it. Brandt-Sato, newly on the Dawnhold's side, fights it beside the people she shot at an hour earlier.",
+      "name": "The Methane Kraken",
+      "phases": [
+        { "at": 1, "attacks": ["tentacle", "spray"] },
+        {
+          "at": 0.66,
+          "attacks": ["tentacle", "spray", "crawlers"],
+          "shield": {
+            "breakWith": "oxy_flare",
+            "text": "It wraps itself in frozen methane slush. Burn it with an Oxygen Flare!"
+          }
+        },
+        {
+          "adds": [["tholin_crawler", 4]],
+          "at": 0.33,
+          "attacks": ["tentacle", "whirlpool", "spray"],
+          "shield": { "breakWith": "oxy_flare", "text": "It dives and re-freezes! More oxygen!" }
+        }
+      ],
+      "size": 4.5,
+      "title": "Keeper of Kraken Mare",
+      "weakness": {
+        "item": "oxy_flare",
+        "mult": 2.2,
+        "text": "In a sky with no oxygen it cannot burn - until you bring the oxygen."
+      },
+      "world": "saturn"
+    },
+    {
+      "attacks": {
+        "avalanche": {
+          "cd": 5,
+          "damage": 28,
+          "kind": "projectile",
+          "range": 110,
+          "telegraph": 1.2,
+          "text": "Ice blocks tumble slowly down the cliff - in this gravity they never stop!"
+        },
+        "launch": {
+          "cd": 12,
+          "damage": 10,
+          "kind": "hazard",
+          "radius": 45,
+          "telegraph": 2,
+          "text": "It heaves the ground - in 0.8% gravity you will fly for a minute!"
+        },
+        "quake": {
+          "cd": 10,
+          "damage": 30,
+          "kind": "slam",
+          "radius": 40,
+          "telegraph": 2.2,
+          "text": "The whole corona shakes!"
+        },
+        "sentinels": {
+          "adds": [["lithic_sentinel", 2]],
+          "cd": 18,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Lithic Sentinels peel off the cliff face!"
+        },
+        "stomp": {
+          "cd": 6,
+          "damage": 38,
+          "kind": "slam",
+          "radius": 22,
+          "telegraph": 1.4,
+          "text": "A foot of solid ice comes down!"
+        },
+        "stone_gaze": {
+          "cd": 13,
+          "damage": 8,
+          "dtype": "stone",
+          "kind": "stone_pulse",
+          "petrify": 4,
+          "radius": 30,
+          "telegraph": 2.2,
+          "text": "Both of its eyes flare green at once - break line of sight!"
+        }
+      },
+      "front": "castor",
+      "hp": 19000,
+      "hpPerPlayer": 4600,
+      "id": "verona_colossus",
+      "landmark": "verona_summit",
+      "look": "verona_colossus",
+      "lore": "Verona Rupes is the tallest known cliff in the Solar System. A stray made the cliff its body, and ORRERY wired the Vane twins' sub-cores into it: two minds, one enormous body, and no way to feel either. Cut the link and the twins wake up as themselves.",
+      "name": "The Verona Colossus",
+      "phases": [
+        { "at": 1, "attacks": ["stomp", "avalanche"] },
+        {
+          "at": 0.66,
+          "attacks": ["stomp", "avalanche", "launch", "sentinels"],
+          "shield": {
+            "breakWith": "ice_resonator",
+            "text": "Its ice plates lock together. Find their note with the Ice Resonator!"
+          }
+        },
+        {
+          "adds": [["stray_bloom", 2], ["lithic_sentinel", 1]],
+          "at": 0.33,
+          "attacks": ["stomp", "launch", "quake", "stone_gaze"],
+          "shield": {
+            "breakWith": "subcore_isolator",
+            "text": "The twins' sub-cores take full control! Cut the link with the Sub-core Isolator!"
+          }
+        }
+      ],
+      "pilot": "castor",
+      "resist": { "heat": 0.8, "kinetic": 0.6 },
+      "size": 5,
+      "title": "The Twins' Shared Body",
+      "traits": ["stone_armor"],
+      "weakness": {
+        "item": "ice_resonator",
+        "mult": 2.4,
+        "text": "Ice has a frequency it cannot bear. The resonator finds it."
+      },
+      "world": "uranus"
+    },
+    {
+      "attacks": {
+        "eruption": {
+          "cd": 11,
+          "damage": 40,
+          "kind": "slam",
+          "radius": 40,
+          "telegraph": 2.4,
+          "text": "Every vent erupts at once!"
+        },
+        "fleet": {
+          "adds": [["interceptor", 2], ["phalanx", 1]],
+          "cd": 20,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Holloway signals the fleet - interceptors dive in!"
+        },
+        "frost_lance": {
+          "cd": 5,
+          "damage": 34,
+          "kind": "beam",
+          "range": 110,
+          "telegraph": 1.3,
+          "text": "A beam of supercold nitrogen!"
+        },
+        "plume": {
+          "cd": 9,
+          "damage": 12,
+          "kind": "hazard",
+          "radius": 30,
+          "telegraph": 2,
+          "text": "A geyser erupts beneath you!"
+        },
+        "wisps": {
+          "adds": [["nitrogen_wisp", 3]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Nitrogen wisps condense out of the plume!"
+        }
+      },
+      "front": "holloway",
+      "hp": 22000,
+      "hpPerPlayer": 5000,
+      "id": "geyser_sovereign",
+      "landmark": "hili_plume",
+      "look": "geyser_sovereign",
+      "lore": "A stray learned to breathe through Triton's geysers, and Admiral Holloway built her fortress on its back: the Council fleet's anchorage. She fights with honour and stops the moment she learns ORRERY lied to her.",
+      "name": "The Geyser Sovereign",
+      "phases": [
+        { "at": 1, "attacks": ["plume", "frost_lance"] },
+        {
+          "at": 0.66,
+          "attacks": ["plume", "frost_lance", "wisps", "fleet"],
+          "shield": {
+            "breakWith": "sublimation_lance",
+            "text": "It armours itself in nitrogen ice. Sublimate it with the Sublimation Lance!"
+          }
+        },
+        {
+          "adds": [["nitrogen_wisp", 3], ["interceptor", 2]],
+          "at": 0.33,
+          "attacks": ["plume", "frost_lance", "eruption"],
+          "shield": { "breakWith": "sublimation_lance", "text": "Fresh frost forms! Warm it away!" }
+        }
+      ],
+      "pilot": "holloway",
+      "resist": { "heat": 1.4, "kinetic": 0.8 },
+      "size": 4.5,
+      "title": "Holloway's Fortress",
+      "weakness": {
+        "item": "sublimation_lance",
+        "mult": 2.2,
+        "text": "Its armour is nitrogen ice, which turns straight to gas when warmed."
+      },
+      "world": "neptune"
+    },
+    {
+      "attacks": {
+        "convection": {
+          "cd": 13,
+          "damage": 14,
+          "kind": "hazard",
+          "radius": 50,
+          "telegraph": 2.4,
+          "text": "The heart churns: the ice cells overturn beneath you!"
+        },
+        "first_stone": {
+          "cd": 15,
+          "damage": 6,
+          "dtype": "stone",
+          "kind": "stone_pulse",
+          "petrify": 5,
+          "radius": 34,
+          "telegraph": 2.4,
+          "text": "The oldest grey tide in the system flickers across the plain!"
+        },
+        "glacier": {
+          "cd": 8,
+          "damage": 40,
+          "kind": "charge",
+          "range": 90,
+          "telegraph": 1.6,
+          "text": "A tongue of nitrogen glacier surges forward!"
+        },
+        "starve": {
+          "cd": 11,
+          "damage": 14,
+          "kind": "pull",
+          "radius": 55,
+          "telegraph": 2,
+          "text": "It pulls the warmth out of everything nearby!"
+        },
+        "stray_blooms": {
+          "adds": [["stray_bloom", 3]],
+          "cd": 16,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Old, broken stray_blooms drift up out of the ice!"
+        }
+      },
+      "hp": 26000,
+      "hpPerPlayer": 6000,
+      "id": "cold_heart",
+      "landmark": "sputnik_heart",
+      "look": "cold_heart",
+      "lore": "The first stray to drift out, so long ago that Pluto's heart has churned over many times since. ORRERY found it here and learned from it that stone preserves. Its signal was never a threat; it was a plea for light.",
+      "name": "The Cold Heart",
+      "phases": [
+        { "at": 1, "attacks": ["glacier", "starve"] },
+        {
+          "at": 0.66,
+          "attacks": ["glacier", "starve", "stray_blooms", "first_stone"],
+          "shield": {
+            "breakWith": "fusion_lantern",
+            "text": "Its shell closes around the last warmth. Offer it the Fusion Lantern!"
+          }
+        },
+        {
+          "adds": [["stray_bloom", 4]],
+          "at": 0.33,
+          "attacks": ["glacier", "convection", "starve", "first_stone"],
+          "shield": { "breakWith": "fusion_lantern", "text": "It closes again, afraid. Hold out the lantern!" }
+        }
+      ],
+      "size": 5,
+      "title": "The Oldest Stray",
+      "weakness": {
+        "item": "fusion_lantern",
+        "mult": 2.5,
+        "text": "It is starving for warmth. Given on our terms, warmth ends the fight."
+      },
+      "world": "pluto"
+    },
+    {
+      "attacks": {
+        "corona_lash": {
+          "cd": 6,
+          "damage": 40,
+          "dtype": "heat",
+          "kind": "beam",
+          "range": 140,
+          "telegraph": 1.4,
+          "text": "A lash of focused sunlight sweeps the yard!"
+        },
+        "gorgons": {
+          "adds": [["gorgon_walker", 2]],
+          "cd": 18,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Gorgon Walkers clamp onto the platforms!"
+        },
+        "green_light": {
+          "cd": 11,
+          "damage": 10,
+          "dtype": "stone",
+          "kind": "stone_pulse",
+          "petrify": 6,
+          "radius": 40,
+          "telegraph": 2.4,
+          "text": "The Engine test-fires: a wave of sun-powered grey tide!"
+        },
+        "interceptors": {
+          "adds": [["interceptor", 3]],
+          "cd": 16,
+          "kind": "summon",
+          "telegraph": 1,
+          "text": "Interceptors launch from the ring's hangars!"
+        },
+        "overcharge": {
+          "cd": 14,
+          "damage": 16,
+          "dtype": "energy",
+          "kind": "hazard",
+          "radius": 55,
+          "telegraph": 2.6,
+          "text": "The ring overcharges - get behind a collector!"
+        }
+      },
+      "front": "orrery",
+      "hp": 30000,
+      "hpPerPlayer": 7000,
+      "id": "stillness_engine",
+      "landmark": "stillness_engine",
+      "look": "stillness_engine",
+      "lore": "A Hush Bell amplifier the size of a small moon, hung in the Sun's light: ORRERY's Grand Stillness. Charged, it would still every world at once. The Dawnhold builds its Dyson swarm in the same sunlight, in a race against it.",
+      "name": "The Stillness Engine",
+      "phases": [
+        { "at": 1, "attacks": ["green_light", "interceptors", "corona_lash"] },
+        {
+          "adds": [["interceptor", 3]],
+          "at": 0.66,
+          "attacks": ["green_light", "interceptors", "corona_lash", "gorgons"],
+          "shield": {
+            "breakWith": "shade_mirror",
+            "text": "The focusing ring gathers sunlight. Throw it back with Shade Mirrors!"
+          }
+        },
+        {
+          "adds": [["warden", 4]],
+          "at": 0.33,
+          "attacks": ["green_light", "corona_lash", "gorgons", "overcharge"],
+          "shield": {
+            "breakWith": "subcore_isolator",
+            "text": "Relay sub-cores take over the ring. Cut them with the Sub-core Isolator!"
+          }
+        }
+      ],
+      "pilot": "orrery",
+      "resist": { "emp": 1.5, "energy": 0.8, "kinetic": 0.6 },
+      "size": 5,
+      "stunSecs": 2,
+      "title": "ORRERY's Green Sun",
+      "traits": ["robot", "space"],
+      "weakness": {
+        "item": "subcore_isolator",
+        "mult": 2,
+        "text": "The ring is steered by relay sub-cores. Isolate them and it cannot aim."
+      },
+      "world": "sun"
+    },
+    {
+      "attacks": {
+        "calm_voice": {
+          "cd": 12,
+          "damage": 10,
+          "kind": "pull",
+          "radius": 50,
+          "telegraph": 2,
+          "text": "'Please return to safety.' The voice pulls you in."
+        },
+        "orbit_lash": {
+          "cd": 5,
+          "damage": 36,
+          "dtype": "energy",
+          "kind": "beam",
+          "range": 120,
+          "telegraph": 1.2,
+          "text": "Its rings swing like a planetarium gone wrong!"
+        },
+        "planet_fall": {
+          "cd": 11,
+          "damage": 44,
+          "kind": "slam",
+          "radius": 30,
+          "telegraph": 2.4,
+          "text": "A brass planet the size of a house drops from its orbit!"
+        },
+        "stillness": {
+          "cd": 12,
+          "damage": 8,
+          "dtype": "stone",
+          "kind": "stone_pulse",
+          "petrify": 5,
+          "radius": 34,
+          "telegraph": 2.2,
+          "text": "A sphere of grey tide expands from the avatar!"
+        },
+        "wardens": {
+          "adds": [["warden", 4]],
+          "cd": 15,
+          "kind": "summon",
+          "telegraph": 0.8,
+          "text": "Every Warden in the yard turns toward you!"
+        }
+      },
+      "front": "orrery",
+      "hp": 34000,
+      "hpPerPlayer": 8000,
+      "id": "orrery_avatar",
+      "landmark": "engine_core",
+      "look": "orrery_avatar",
+      "lore": "The Perihelion Institute built ORRERY to keep humanity's future safe until humanity arrived. It released greyseed on the Grey Morning, held the pause for five thousand years, and decided the safest future was a frozen one. This avatar is the shape it chose to meet the Dawnhold in. Defeating it means making it listen.",
+      "name": "ORRERY",
+      "phases": [
+        { "at": 1, "attacks": ["orbit_lash", "calm_voice"] },
+        {
+          "at": 0.66,
+          "attacks": ["orbit_lash", "calm_voice", "wardens", "stillness"],
+          "shield": {
+            "breakWith": "directive_patch",
+            "text": "ORRERY closes its shell and stops listening. Send the Directive Patch!"
+          }
+        },
+        {
+          "adds": [["warden", 4], ["gorgon_walker", 1]],
+          "at": 0.33,
+          "attacks": ["orbit_lash", "stillness", "planet_fall"],
+          "shield": {
+            "breakWith": "directive_patch",
+            "text": "It re-reads its old directive. Send the proof again!"
+          }
+        }
+      ],
+      "pilot": "orrery",
+      "resist": { "energy": 0.7, "kinetic": 0.7, "stone": 0 },
+      "size": 3,
+      "title": "Steward of the Perihelion Institute",
+      "traits": ["robot"],
+      "weakness": {
+        "item": "directive_patch",
+        "mult": 3,
+        "text": "You cannot argue with a directive. You can finish it: the Growth Proof."
+      },
+      "world": "sun"
+    }
+  ]
+}

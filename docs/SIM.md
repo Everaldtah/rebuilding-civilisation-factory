@@ -1,0 +1,335 @@
+# The simulation (src/sim)
+
+A deterministic, headless factory simulation of the source game's rules (Services/Factory, Research, Crafting,
+Kingdom, World, Story, People and Shared/TechLogic, Modifiers in the Roblox edition repo (local path in `.rc-source`)). No DOM, no wall clock, no
+`Math.random`: the same world and the same commands always give the same state (`tests/headless.test.ts` guards this).
+All rules read the exported data in `data/` (see `data/SCHEMA.md`); nothing is hard-coded per building except where
+the source does so by id (water wheel, expedition camp, clinic, watchtower, storehouse).
+
+## Quick start
+
+```ts
+import {
+  createWorld, step, stepSeconds, place, setRecipe, startResearch, craft, gather,
+  renderSnapshot, techView, drainEvents, saveToJson, loadFromJson, apply,
+} from './src/sim';
+
+const w = createWorld({ seed: 41 });                 // generated island + storehouse, story at chapter 1.1
+const tree = w.state.nodes.find((n) => n.kind === 'tree')!;
+gather(w, tree.id);                                  // +1 wood in the backpack
+craft(w, 'rope', 2);                                 // queued; ingredients taken now
+stepSeconds(w, 5);                                   // 25 ticks at SIM_HZ = 5
+apply(w, { type: 'place', id: 'research_bench', cx: 40, cz: 50, rot: 0 });
+startResearch(w, 'stone_tools');
+const snap = renderSnapshot(w);                      // { tick, hz, belts, arms, buildings }
+const events = drainEvents(w);                       // notifications, tech / chapter / build events
+const save = saveToJson(w); const again = loadFromJson(save);
+```
+
+## Time
+
+One `step(w)` is one tick of `1 / Config.SIM_HZ` s (SIM_HZ = 5, so 0.2 s). Each tick runs, in this order (the
+source's Factory order, then the other services):
+
+1. day clock and thunderstorms (`step.ts stepEnv`)
+2. rebuild belt topology / power networks if anything was placed, removed or rotated
+3. power: generators burn fuel, every network computes `sat = min(1, gen / use)` from last tick's demand
+4. every building in placement order: machines, extractors, labs, unloaders, inserters, specials, hubs
+5. belts, splitters and undergrounds from the end of each line backwards (`rt.beltOrder`)
+6. production stats (12 buckets x 5 s), the hand-craft queue, node regrowth, character XP (every 10 s)
+7. the story check (once a second; it also runs on every relevant event)
+
+## Modules
+
+| file | what |
+| --- | --- |
+| `src/sim/index.ts` | the public API (everything below is re-exported) |
+| `create.ts` | `createWorld(opts)`, `serialize`, `deserialize`, `saveToJson`, `loadFromJson` |
+| `step.ts` | `step(w, n = 1)`, `stepSeconds(w, s)` |
+| `commands.ts` | the `Command` union and `apply(w, cmd)`; `storePut`, `storeTake`, `movePlayer`, `setDifficulty`; `debug` helpers |
+| `buildings.ts` | `canPlace`, `place`, `remove`, `rotate`, `setRecipe`, `setFilter`, `setLimit`, `upgrade`, `upgradeCost`, `insert`, `take`, `accepts`, `recipeUnlocked`, `countBuilt` |
+| `logistics.ts` | belts, splitters, undergrounds, unloaders, inserters, pushing outputs onto belts |
+| `power.ts` | power networks (poles, generators, consumers), fuel burn, brown-out |
+| `production.ts` | machines, extractors, labs, specials, the Stock Governor |
+| `research.ts` | `startResearch` (Research.choose), `unqueueResearch`, `techState`, `techUnits`, `revealedTechs`, `missingFor`, `experiment`, `discover` |
+| `crafting.ts` | `craft`, `cancelCraft`, `gather`, `fillWater`, node regrowth |
+| `people.ts` | `recruit`, `buyChar` / `charPrice` / `buyBlock` (the Shop), `assign` (characters / villagers to buildings), `releaseAway`, XP and levels, `bonusAt`, actives (`useAbility`, `abilityBlock`) |
+| `story.ts` | story tracks, chapters, objectives, `completeObjective`; cutscene events (`playCine`, `discoveryShort`) |
+| `guide.ts` | the Guide (read-only): `nextStep`, `plan`, `findTarget`, `whereText`, `findLabel`, science lines (`lineState`, `currentLine`, `factorySummary`), `guideOn`, `talkLine` |
+| `mods.ts` | modifiers: techs + characters (passive, perks by level, synergies) + difficulty; `workerBonus`, `levelMult` |
+| `inventory.ts` | the storehouse store per world, the backpack (slots, stacks, overflow to the store) |
+| `views.ts` | read-only views (below) |
+| `map.ts` | `mapFromAscii`, `generateMap`, `DEFAULT_LEGEND` |
+| `world.ts` | `World`, runtime caches, `CreateWorldOptions`, `DEFAULT_SETTINGS` |
+| `db.ts` | `buildDb(data)`: indexed data (Maps by id, tech tiers / depths); `footprint(def, rot)` |
+| `types.ts` | `WorldState` and everything in it (the save format), `SimEvent`, `Result` |
+| `rng.ts` | seeded mulberry32 whose state lives in `WorldState.rng` |
+
+## API
+
+### Creating a world
+
+```ts
+createWorld(opts?: CreateWorldOptions): World
+interface CreateWorldOptions {
+  data?: GameData;                 // default: data/*.json
+  map?: string[] | MapSpec;        // ASCII rows (see DEFAULT_LEGEND) or a MapSpec
+  generate?: GenerateOptions;      // or the seeded island generator (the default when no map is given)
+  seed?: number;                   // RNG seed (and the generator's)
+  difficulty?: string;             // 'easy' | 'medium' (default) | 'hard'
+  settings?: Partial<SimSettings>;
+  storehouse?: [number, number] | false;  // where the storehouse goes (default: the map's '@' or its centre)
+  bag?: Counts; store?: Counts; arc?: number;
+}
+```
+
+A `World` is `{ state: WorldState, db: GameDb, rt: Runtime, events: SimEvent[] }`. `state` is plain JSON and is the
+whole save; `rt` holds caches rebuilt from it (grid index, belt order, power networks, modifier cache, stats).
+
+ASCII legend (`DEFAULT_LEGEND`): `.` ground, `~` water, `F` water with fish, `T` forest with a tree node, `f` forest,
+`,` brush with a fiber node, `b` brush, `R` rock node, `S I L M U O` stone / iron sand / salt / malachite / sulfur /
+crude oil deposits, `c s h g e u m i a G w n` clay, sand, shells, grapes, berries, sulfur, malachite, iron sand, salt,
+guano, wolframite and cotton nodes, `@` the storehouse anchor.
+
+### Commands
+
+Every command returns `Result<T> = { ok: true, value } | { ok: false, error }` with the source's player-facing
+error text. As functions or as `apply(w, cmd)` with:
+
+```ts
+type Command =
+  | { type: 'place'; id; cx; cz; rot }           // takes the building item from the backpack
+  | { type: 'remove'; uid }                      // refunds building + contents to the backpack
+  | { type: 'rotate'; uid }                      // square footprints only (as the source)
+  | { type: 'setRecipe'; uid; recipe | null } | { type: 'setFilter'; uid; item | null }
+  | { type: 'setLimit'; uid; n | null; item? }   // Stock Governor (needs the stock_governor flag)
+  | { type: 'upgrade'; uid }                     // cost = the building's recipe x current level
+  | { type: 'insert'; uid; item?; n? } | { type: 'take'; uid; only? }
+  | { type: 'startResearch'; tech } | { type: 'unqueueResearch'; tech }
+  | { type: 'craft'; recipe; n? } | { type: 'cancelCraft'; index }
+  | { type: 'gather'; node } | { type: 'fillWater'; cx?; cz? } | { type: 'experiment'; a; b }
+  | { type: 'storePut'; item; n } | { type: 'storeTake'; item; n }
+  | { type: 'assign'; who /* character id | 'villager' */; uid | null }
+  | { type: 'buyChar'; id }                      // the Shop: Sols, once the character's `shop.after` chapter is done
+  | { type: 'ability'; id }                      // a recruited character's active
+  | { type: 'movePlayer'; x; z } | { type: 'setDifficulty'; id }
+  | { type: 'completeObjective'; chapter; index };
+```
+
+`debug` (tests / sandbox only): `give`, `addToStore`, `putOnBelt`, `research` (complete a tech), `recruit`,
+`setArc`.
+
+### Views (read-only, fresh objects)
+
+| view | returns |
+| --- | --- |
+| `renderSnapshot(w)` | `{ tick, hz, belts: BeltItemView[], arms: ArmView[], buildings: BuildingView[] }` |
+| `beltItems(w)` | every item on a belt-like cell: `{ tok, item, uid, x, z, progress }`; `x/z` are continuous cell coordinates (entry edge -> centre -> exit edge, curving when it came in from the side) and `tok` is stable while the item travels, so a renderer can match it between two ticks and interpolate |
+| `inserterArms(w)` | `{ uid, cx, cz, rot, reach, holding?, tok?, progress, angle (0 = pick-up side, PI = drop side), handX, handZ, sinceDrop?, ticks }` |
+| `buildingViews(w)` | id, kind, cell, rotated footprint, level, status, note, recipe, filter, worker, progress 0..1, powered |
+| `machineInfo(w, uid)` | the building panel: inventories, power need / satisfaction, upgrade cost, limit, inserter source / target |
+| `techView(w)` | done, progress, current, queue, revealed, per-tech state (`complete researching available locked hidden`), units at this difficulty, cost multiplier, research rate over the last 30 s, labs working |
+| `storyView(w)` | arc, tracks, done chapters, flags, active chapters with objective progress |
+| `storeView`, `bagView`, `craftView`, `statsView`, `powerView`, `charsView`, `modsView`, `nodesView`, `cellInfo`, `previewPlace`, `buildingCenter`, `techMissing` | as named |
+| `drainEvents(w)` | `SimEvent[]` since the last call: `notify`, `tech`, `discover`, `chapter`, `recruit` (`how`: story / shop / debug), `craft_done`, `build`, `remove`, `gather`, `storm`, `cine` (a cutscene to show), `level` (a character levelled up), `ability` |
+
+Statuses: `idle working no_input blocked no_power no_worker limited`; `note` adds `tier_too_low` (lab kits above its
+tier) and `waiting_storm` (lightning recipes).
+
+### Save / load
+
+`saveToJson(w)` writes `{ format: 'rc-factory-save', version: 1, state }`. `loadFromJson(json)` rebuilds the runtime
+caches. Transient values (belt item progress, power satisfaction, fuel burn, machine progress, RNG state) are saved,
+so a loaded world continues tick-for-tick identically to the original (`tests/save.test.ts`). Buildings whose id no
+longer exists in the data are dropped on load.
+
+## Rules implemented (from the source)
+
+- **Grid**: 1 cell = `Config.CELL` (4) studs. `rot` 0..3 faces +Z, +X, -Z, -X. A footprint `[w, d]` swaps on odd
+  rotations. Placement checks: home world only, inside the map, free cells, not on water, `needs` (below), the
+  building item in the backpack.
+- **`needs`** (read from cell tags): `forest` = 3+ forest cells within 28 studs; `brush` = 2+ brush cells within
+  24 studs; `water` = water within 14 studs; `deposit:<item>` / `deposit:any` = the deposit under the footprint (an
+  extractor with no `out` produces the deposit under it, e.g. the mining drill).
+- **Belts**: one item per cell; it moves on when it has waited `ticks` (log 3, iron 2, fast 1; unloader 1), so a
+  full line delivers `SIM_HZ / ticks` items/s (1.67, 2.5, 5). Lines step from the end backwards, so a full
+  compressed line moves as one. A belt never pushes into a belt facing back at it; heavy items never ride belts.
+  Splitters round-robin over forward / left / right, or with a filter send the filtered item forward and the rest
+  left / right. Undergrounds teleport to the next exit with the same rotation within `reach + 1` cells. Machines and
+  extractors push outputs onto adjacent belts that don't face into them, round-robin.
+- **Inserters**: pick from the cell `reach` behind, drop into the cell `reach` ahead; only pick what the target
+  accepts (a machine's recipe inputs up to `max(2 x need, 4)`, a lab's kits up to its tier, 10 of each, a fuelled
+  generator's fuel up to 10, a chest's capacity, belts, the storehouse). One swing takes `ticks` (scaled by power
+  satisfaction for powered ones) plus one tick to pick up. From the storehouse they take what the target needs, or
+  the filter item (a chest in front needs a filter).
+- **Unloaders**: `rate x (1 + 0.25 (level - 1))` items/s out of a chest, or out of the storehouse (filter required).
+- **Machines**: a recipe whose `cats` share one with the machine's, unlocked by research. Inputs are checked when a
+  craft starts and consumed when it completes; blocked when an output reaches `max(3 n, 10)`. Speed =
+  `speed x levelMult x (1 + mods.machine + workerBonus) x powerSat`, `levelMult = 1 + 0.25 (level - 1)`.
+- **Extractors**: `rate x (1 + mods.extract + workerBonus) x powerSat` items/s, blocked at 20 output.
+- **Power**: poles (`reach`, `supply`) and generators (reach 4, supply 3) join networks by reach; a consumer joins the
+  first node whose supply area covers its footprint. Demand is the power of consumers that wanted to work last tick;
+  `sat = min(1, gen / use)` scales every consumer (brown-out), 0 = `no_power`. Fuelled generators burn `fuel kJ /
+  gen` seconds per item, slower under light load (`load = use / gen`, at least 5%). Output scales with
+  `1 + mods.power`, level and worker bonus.
+- **Labs / research**: one tech at a time; choosing a tech queues its unresearched prerequisites (ordered by
+  dependency depth). A lab loads one of each kit per unit (its own buffer first, then the store; `allWorlds` labs any
+  world's store), refuses techs above its tier or belonging to another named lab, and adds units at
+  `speed x levelMult x (1 + mods.research + mods.research_<DISC> + discBonus + workerBonus + camera 0.1 +
+  computer 0.25) x powerSat / cost.t`. A tech needs `max(1, ceil(cost.n x difficulty.research))` units. Techs are
+  revealed up to the current arc (or early by an owned character in `by`), with their ancestors; `chars` and `disc_`
+  must also be met. Completing a tech applies its recipes, mods and flags.
+- **Experiments**: two items at a lab (any lab on the map unless `enforceReach`) make a discovery.
+- **Hand crafting**: `hand` recipes only; ingredients taken when queued (backpack, then the store when near it);
+  time `recipe.time / (1 + mods.craft)`; science kits go straight to the store, everything else to the backpack
+  (overflow to the store).
+- **Gathering**: one gather gives `1 + tool tier + floor(mods.gather)` plus the fraction as a chance; node tool
+  rules from `config._source.NODE_TOOL`; node size `NODE_AMOUNT x difficulty.nodeMult`; empty nodes regrow after
+  `difficulty.respawn` s. First pick of an item is a discovery.
+- **Characters**: recruited characters add their passive, perks by level (`LEVEL_XP`), and synergies when every
+  member is recruited and assigned to a building; characters away in the story add nothing. Assigned to a building with `worker`, they add
+  `facilities[facility]` (else 0.05) x `(1 + 0.15 (level - 1))`; a villager adds 0.1. Assigned characters gain 10 XP
+  every 10 s while their building works.
+- **Story**: tracks of chapters; `gather` / `craft` objectives count events, `research` / `build` / `have` /
+  `experiment` / `discover` / `assign` read the state. Completing a chapter applies flags, Sols and item rewards,
+  recruits, and starts the next chapter; the arc follows the furthest chapter started. Other tracks open when their
+  `requires` are met.
+- **Difficulty**: research cost multiplier, mods, node sizes, respawn time. Changing it rescales nodes and completes
+  research that is already paid for (as `Research.recheck`).
+- **Storms**: every `STORM_EVERY` s for `STORM_LENGTH` s; lightning recipes only run during one.
+
+## People (characters)
+
+- **Recruiting**: chapters recruit (`recruit`, `recruitStart`, a `revive` objective) as the source's Services/Story;
+  the Shop (`buyChar`) sells characters whose `shop` is an object for `RARITY[rarity].sols x (1 - shop mod)` Sols,
+  once `shop.after` is done (`buyBlock` gives the refusal text: "Not for sale", "Available after chapter 3.6", "Needs
+  N Sols"). Characters a chapter sends `away` can't be assigned and leave their building; `unaway` / the next
+  chapter brings them back (`releaseAway`).
+- **Assignment** (`assign`): to a building with a `worker` slot; one person per building, a person in one place.
+  The bonus is `workerBonus`: the character's `facilities[def.facility]` (else 0.05) x `levelMult` (1 + 0.15 per level
+  above 1); a villager gives 0.1. `bonusAt(w, id, buildingId)` is the number the roster shows. Synergies count only
+  when every member is recruited, assigned and not away.
+- **XP**: 10 every 10 s while the building they work at is `working`; levels by the source's XP table (`charLevel`)
+  (`level` event); perks apply by level.
+- **Actives** (`ability`): the boosts that act on the factory run (timed `boosts` on the state, added to the
+  modifiers: research / machine / extract / gather speed; Perfect Stitch = the next hand crafts are instant; Field
+  Notes and Debug = research units added to the current technology; cooldown `active.cd`). Combat and travel actives answer "Not available in this version yet".
+
+## The Guide (src/sim/guide.ts)
+
+A port of the source's Client/UI/Guide.luau resolver, headless and read-only (it never changes the world; the UI
+dispatches the do-its). `guideOn(w, mode)` follows the difficulty (`difficulty.guide`: Easy and Medium on, Hard off)
+unless the player forces it.
+
+- `nextStep(w, at)` is the first open objective of the main track (then side tracks): title with progress, how, what
+  to mark (`find`), which panel helps, a one-click `act` and, for an objective that needs items, a `plan`.
+- `plan(w, item, n)` expands the item's tree deepest first: tools a hand-gather needs, gathers (with where the
+  material grows), technologies to research, buildings to place, Storehouse takes (Insert uses the backpack only),
+  crafts already in the hand queue ("Crafting 2 Rope": wait, don't gather again), finished products waiting in a
+  machine ("Take 2 X from the Kiln"), a machine already making it ("The Kiln is making 2 X"), and the craft or machine
+  step. What the backpack and the Storehouse hold counts once.
+- Acts: `craft`, `research`, `place`, `open`, `machine` (set the recipe + Insert), `take`, `assign`, `experiment`,
+  `storeTake`.
+- `findTarget(w, find, at)` picks the nearest node / deposit / building / water edge deterministically (distance, then
+  id); a low node with a tree on one of the two cells south of it (its crown covers it in the oblique view,
+  `hiddenByTree`) counts 14 cells further, so a visible one is marked when there is one, and a node or shore the
+  player cannot walk to (no cell of their own land region within gathering reach, `landRegion`: 4-neighbour flood
+  fill of non-water cells, cached in `rt.land` since tiles never change) only when nothing reachable is left. `whereText` turns it into
+  "Wood: 7 cells west (marked).". The game also lets the marked node win the mouse hover on its own cell.
+- Science walkthroughs: `lineState(w, line)` evaluates a `GuideLine`'s `done` checks (tech / built / has / made /
+  feeding) and `currentLine(w)` is the first line of the player's arc with an open step.
+- Story texts written for the Roblox controls ("Hold the prompt on X", "press E") are rewritten for this edition's
+  mouse controls (`editionText`).
+
+`tests/guide.test.ts` resolves a step for every arc 1-2 main objective, checks plan order, the do-its, deterministic
+targets and difficulty rules, and runs `tests/guidebot.ts`: a bot that does only what the Guide says (its act, else
+walk to and gather the marked target) from a new game; it reaches chapter 2.1 (the end of arc 1) on seed 41 in about
+1360 sim seconds, identically on two runs.
+
+## Characters in the world (src/game/crowd.ts, not the sim)
+
+People walk the map in the **game layer** (`src/game/crowd.ts`), not in the sim. Assigned characters walk to their
+building's work spot (front edge first) and play their work animation there; recruited, unassigned ones and up to 12
+villagers idle around the Storehouse. Paths are 8-way A* on the cell grid (no corner cutting, ties broken by f, then h,
+then insertion order), so they are deterministic for the same world, and the crowd ticks with the sim's fixed steps.
+
+Why not the sim: walking is presentation. In the source, characters never walk to work either (assignment is a
+relation and the bonus applies at once), so moving them in the sim would change nothing it computes, cost CPU per
+tick, and add pathing state to every save. The crowd rebuilds from `state.chars` / `state.buildings` at any time (it is
+not saved), never writes to the world, and is covered by `tests/crowd.test.ts` (paths around walls, determinism,
+unreachable goals, same history gives the same positions).
+
+## Workers (the wave-1 decision)
+
+`settings.workers`:
+
+- **`'optional'` (default)**: nothing needs a worker. Every building runs unstaffed at its base speed; a character or
+  villager assigned to a building with a `worker` slot adds the source's bonus (above). This keeps wave 1 playable
+  without characters walking the map.
+- **`'required'`**: the source's rule: the crank generator (any non-fuelled worker generator except the water wheel)
+  and the worker-run specials (expedition camp, clinic, watchtower) stop with `no_worker` until someone is assigned.
+
+Characters exist as data and state (`state.chars`: xp, assignment, recruited); their bodies walk in the game layer
+(above), so `'required'` is a rule on the assignment, not on someone arriving.
+
+## Deliberate deviations from the source
+
+1. **Workers optional by default** (above). `workers: 'required'` restores the source.
+2. **Reach is not enforced by default** (`enforceReach: false`): the source checks a 70-stud build reach, the
+   interact range for gathering and 24 studs for experiments. With it on, the same distances are checked against
+   `state.player.x/z` (cells; move with `movePlayer`).
+3. **The storehouse is always near** (`storeAlwaysNear: true`): the source lets you use the store anywhere in the
+   same region; a wave-1 map is one region. With it off, `Config.STORE_RANGE` from the storehouse applies.
+4. **Objectives the sim can't observe** (reach a landmark, revive, deliver, defeat, travel, wake, launch, land, route,
+   botbuild, deconstruct, project) complete when their chapter starts (`externalObjectives: 'auto'`; a `revive`
+   recruits the character, a `wake` adds villagers). `'manual'` leaves them to `completeObjective`.
+5. **Deterministic order**: buildings step in placement order, and wherever the source iterated a Luau hash table
+   (fuel items, output round-robin, characters, tracks, stores) the sim iterates sorted keys. The source's order there
+   is unspecified, so behaviour within a tick can differ in ties; throughput is unchanged.
+6. **Seeded RNG** in the state (mulberry32) instead of `math.random`; storms and expedition finds are drawn from it,
+   and storms are scheduled on the tick counter, not `os.clock()`.
+7. **Terrain is cell tags**, not Roblox terrain and instances: `needs` counts tagged cells (forest / brush / water /
+   deposit) instead of trees and bushes around the site, and there is no ground-height or slope check.
+8. **Maps**: one home world (`Config.WORLD` = earth) on a grid from ASCII or from an original seeded island
+   generator, not the source's hand-built regions and WorldGen landmarks. Node amounts and tool rules are the
+   source's. Easy's extra nodes (`difficulty.EXTRA`) are not spawned.
+9. **Saves keep transient values** (belt progress, power satisfaction, fuel burn, machine / lab progress) so a load
+   continues identically; the source resets some of them on load. Render-only fields were added to buildings:
+   `tok` (stable item token), `from` (entry side), `tele` (came through an underground), `dropAt` (inserter drop
+   tick).
+10. **Gathering is instant** per command (the source's `GATHER_HOLD` is a client prompt hold).
+11. **Experiments use up only the first item** (`a`), as the source does; kept on purpose and noted here.
+12. **`tier_too_low` / `waiting_storm`** are a `note` on an `idle` status rather than separate statuses.
+13. **The story check** runs once a second and on every counted event, instead of on the source's service signals.
+14. **Cutscenes are text**: the sim emits `cine` for a chapter's intro / outro and discovery shorts (marked in
+    `story.seen`); the UI plays their say / caption / title beats as a dialogue box. No camera rigs, actors or voice;
+    the UI emits typed audio hooks (`GameApi` `audio` event) where sound would go.
+15. **Actives**: only the ones that act on the factory are implemented (above); the rest refuse.
+
+## Not simulated in wave 1 (data kept, extension points marked in code)
+
+- **Drones, Drone Hubs, Roboports, construction / terraform bots** (`hub`, `tbay`): they draw power and show
+  `working` / `no_power`; no drones fly (`step.ts`, `Services/Logistics` in the source).
+- **Space**: other worlds, platforms, projects (`platform`, `project` kinds refuse placement with "Not available in
+  this version"), rockets, voyages, the Dyson swarm (power receivers produce their nominal output), solar off Earth.
+  `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
+- **Combat, survival and sailing**: hunger, HP, food, raids, bosses, turrets, mechs, the clinic and watchtower
+  (they only report a status).
+- **Economy**: Sols are earned from chapters and buy Shop characters; no market, Robux products or paid boosts.
+- **Landmarks, regions, statues**: chapter objectives on them are external (deviation 4).
+- **Multiplayer permissions** (`Config.PERMS`): one player.
+
+## Tests
+
+`npm test` (vitest, headless): belts (`tests/belts.test.ts`: throughput per tier equals `SIM_HZ / ticks`, travel
+time, item tokens / positions, unloaders, splitters, undergrounds, extractors), inserters (`inserters.test.ts`:
+chest -> inserter -> workbench -> inserter -> chest, swing timing and arm angle, belt pick-up of accepted items only,
+storehouse sources and filters, lab and generator limits), power (`power.test.ts`: unpowered, poles + fuelled engine,
+fuel lasting `kJ / gen / load`, brown-out scaling, removal, required workers), research (`research.test.ts`: kits from
+the store, units and timing, unlocks, prerequisite queue, two labs, hidden / locked / discoveries, tier limits,
+difficulty recheck), save / load (`save.test.ts`: round trip and identical continuation), the arc 1 start scenario
+(`scenario.test.ts`: empty generated map -> gather -> rope -> Research Bench -> Primitive Notes -> Stone Tools, story
+chapters 1.1 and 1.2, determinism), placement / terrain / crafting / manual objectives (`placement.test.ts`), the
+headless guard (`headless.test.ts`), people (`people.test.ts`: bonuses by facility and level, villagers, refusals,
+synergies, the Shop, away chapters, XP and levels, actives, cutscene events), the Guide (`guide.test.ts`, above) and
+the crowd's pathing (`crowd.test.ts`).

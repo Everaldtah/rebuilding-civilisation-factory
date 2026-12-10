@@ -1,0 +1,4445 @@
+{
+  "ARCS": {
+    "1": "FIRST LIGHT",
+    "10": "THE SPACE AGE",
+    "11": "MARS",
+    "12": "VENUS",
+    "13": "CERES",
+    "14": "JUPITER",
+    "15": "MERCURY",
+    "16": "SATURN",
+    "17": "URANUS",
+    "18": "NEPTUNE",
+    "19": "PLUTO",
+    "2": "THE VILLAGE ON THE CAPE",
+    "20": "THE DYSON SWARM",
+    "3": "THE SULFUR WAR",
+    "4": "SETTING SAIL",
+    "5": "CINDERKEEP",
+    "6": "THE FAR SHORE",
+    "7": "THE SEEDVAULT",
+    "8": "THE LONG VOYAGE",
+    "9": "THE FAR SIDE"
+  },
+  "DISCOVERY_SHORT": {
+    "computers": "d_computer",
+    "dawnwater_formula": "d_dawnwater",
+    "electricity": "d_electricity",
+    "fire_making": "d_fire",
+    "glassmaking": "d_glass",
+    "petroleum": "d_oil",
+    "spacecraft": "d_rocket",
+    "steelmaking": "d_steel",
+    "telephone": "d_phone"
+  },
+  "NAMES": {
+    "achterberg": "Dr. Mireille Achterberg",
+    "ai": "Mission Control",
+    "asha": "Captain Asha Varga",
+    "brandt_sato": "Dr. Aiko Brandt-Sato",
+    "castor": "Castor Vane",
+    "corve": "Speaker Corve",
+    "crew": "Crew",
+    "custodian": "Custodian",
+    "dusk": "DUSK",
+    "echo": "ECHO",
+    "ferrant": "Dr. Odile Ferrant",
+    "guard": "Guard",
+    "holloway": "Admiral Greer Holloway",
+    "ingrid": "Ingrid Solberg",
+    "islander": "Islander",
+    "kade": "Prof. Anselm Kade",
+    "kai": "Kai",
+    "kid": "Child",
+    "kids": "Children",
+    "kite": "KITE",
+    "lio": "Lio Vane",
+    "lumen": "LUMEN",
+    "mbeki_lund": "Quartermaster Mbeki-Lund",
+    "noor": "Noor Haddad",
+    "obi": "Obiora Nwosu",
+    "orrery": "ORRERY",
+    "passerby": "Passer-by",
+    "pip": "Pip",
+    "radio": "Radio",
+    "rell": "Dr. Cassius Rell",
+    "scoop": "SCOOP",
+    "sextant": "SEXTANT",
+    "sweep": "SWEEP",
+    "tala": "Tala Reyes",
+    "thaw": "THAW",
+    "villager": "Villager"
+  },
+  "list": [
+    {
+      "arc": 1,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Spring, 2041. A city by the sea, a little before nine in the morning."
+        },
+        {
+          "k": "caption",
+          "t": "PERIHELION INSTITUTE  -  STORM ALERT: Severe weather approaching from the sea. Stay where you are."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "passerby",
+          "t": "Every phone in the square went off at once. A storm warning, and not a cloud in the sky."
+        },
+        { "e": "shock", "k": "say", "s": "pip", "t": "The sea's gone grey! It's coming up the road!" },
+        { "k": "caption", "t": "Everyone the haze touched set like plaster. Mid-step. Mid-word." },
+        { "k": "caption", "t": "Roots split the roads. A ginkgo forest climbed over the city." },
+        { "k": "caption", "t": "Nothing came to start the world again." },
+        {
+          "k": "caption",
+          "t": "A shell is alive, in its way, and it ages. Most hold. A few, given long enough, give way."
+        },
+        { "k": "caption", "t": "About five thousand years later." },
+        { "k": "title", "sub": "Your shell gave way. Follow the smoke.", "t": "ARC 1  -  FIRST LIGHT" }
+      ],
+      "id": "c1_opening",
+      "set": "city",
+      "title": "The Grey Morning"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        { "e": "neutral", "k": "say", "s": "teo", "t": "Stop there. Hands out, palms up." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Grey dust in the knuckles, new skin under it. You came out of your shell on your own. Last night, in the storm?"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "I keep that fire smoky for whoever cracks next. A year of smoke. You're the first to follow it."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Every cut is a shell I studied. Chipped samples, watched them through the seasons, wrote down what changed."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "You're number forty-one. The other forty never cracked."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "I check on him every morning. Big man, crouched over a child. Whatever was coming, he didn't let go of her."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "The one beside them was pointing people out of the park, by the look of it. Medic's bag on her hip."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "I'm Teo. I treated water for a living, before. Here. Page one. What I know is the top few lines."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "What I don't know is the rest of the page. And the back."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "I don't trust people I've known five minutes, Forty-One. But I could use a second pair of hands."
+        }
+      ],
+      "id": "c1_teo",
+      "set": "camp",
+      "title": "Forty-One"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Put the logs down. Listen. That root under him has been creaking all week."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "bram",
+          "t": "The kid. Is the kid okay? Somebody tell me she's okay."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "She's stilled, same as you were. Whole. Not a chip on her."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "bram",
+          "t": "Good. ...That root let me out. You thank a tree for that, or it takes the favour back."
+        },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "Root pressure. The tree doesn't know you exist." },
+        { "e": "grin", "k": "say", "s": "bram", "t": "Then thanks, root pressure. Can't be too careful." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bram",
+          "t": "Bram. Crane driver, down the docks. She's Pip. That's all she had time to tell me."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Teo. You've been in there about five thousand years."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "Always told the lads I was solid as a rock. Didn't think anyone would check."
+        },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "That's a terrible joke." },
+        { "e": "grin", "k": "say", "s": "bram", "t": "I've had five thousand years to work on it." }
+      ],
+      "id": "c1_bram",
+      "set": "camp",
+      "title": "Roots"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        { "k": "caption", "t": "Mix. Fail. Write it down. Mix again. Most of a year of it." },
+        { "e": "shock", "k": "say", "s": "teo", "t": "...That's not grey. I've never seen one go amber." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "bram",
+          "t": "Then Pip gets it first. I'll be holding her either way."
+        },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "A few drops. Then we wait." },
+        { "e": "shock", "k": "say", "s": "pip", "t": "(coughing) ...Is it still coming? The grey?" },
+        { "e": "sad", "k": "say", "s": "bram", "t": "No. It's gone, Pip. Long gone." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "pip",
+          "t": "You're the big man from the road. You held on to me."
+        },
+        { "e": "grin", "k": "say", "s": "bram", "t": "Still haven't let go." },
+        { "e": "shock", "k": "say", "s": "teo", "t": "It worked. ...I'd stopped planning for this part." },
+        { "e": "neutral", "k": "say", "s": "pip", "t": "What's the orange stuff? It smells sharp." },
+        { "e": "grin", "k": "say", "s": "bram", "t": "Sunrise in a jar." },
+        { "e": "grin", "k": "say", "s": "pip", "t": "Dawn water." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Dawnwater. Fine. Better than what I'd written on the label."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Forty-One, write down exactly what we did. Before my hands stop shaking."
+        }
+      ],
+      "id": "c1_dawnwater",
+      "set": "batcave",
+      "title": "Dawnwater"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        { "e": "shock", "k": "say", "s": "bram", "t": "Teo. Eyes past the fire. More than last night." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "bram",
+          "t": "The shell by the lake. Captain Valdés, city fire service. He can hold a line."
+        },
+        { "e": "determined", "k": "say", "s": "teo", "t": "One flask. ...Take it. Go." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "Night. Fire. Something circling. ...Osei, from the docks?"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "bram",
+          "t": "Captain. A pack, a little girl, and three of us."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "Then we hold a line. Brands from the fire, in a row. Nobody runs."
+        },
+        { "e": "angry", "k": "say", "s": "dario", "t": "Osei, gap by you. Close it." },
+        { "e": "angry", "k": "say", "s": "dario", "t": "Hold! Don't chase. Fire high, voices loud." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "They test it, find it holds, and leave. Fire high till morning."
+        },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "You've been awake about a minute." },
+        { "e": "neutral", "k": "say", "s": "dario", "t": "Long enough. How many flasks can you make?" },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "Slowly." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "Then we'll have to choose who comes back first."
+        }
+      ],
+      "id": "c1_dario",
+      "set": "camp",
+      "title": "Torch Line"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "Ferreira. My partner on the crew. Osei's arm is going bad, and she's who you want."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "nadia",
+          "t": "Trees through the pavement. Moss on my boots. Fine. I'll ask how long later."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "Somebody here took a bite last night. You, big man. Sit by the fire and let me clean it."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "Teo, boil water and keep it boiling. Dario, every clean cloth in camp. You, the light. Closer."
+        },
+        { "e": "grin", "k": "say", "s": "bram", "t": "Go easy. I'm out of practice at ouch." },
+        { "e": "neutral", "k": "say", "s": "nadia", "t": "Then stop talking." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "dario",
+          "t": "Like the old days. I hold the line, you sort the hurt."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "nadia",
+          "t": "Worst hurt first, Dario. That's the only order I work in."
+        },
+        { "e": "neutral", "k": "say", "s": "dario", "t": "Out here there may not be enough to go round." },
+        { "e": "neutral", "k": "say", "s": "nadia", "t": "Then somebody had better make more." },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "Working on it." }
+      ],
+      "id": "c1_nadia",
+      "set": "camp",
+      "title": "Medics First"
+    },
+    {
+      "arc": 1,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "A builder, by the hands. A nurse, by the badge. These first. The rest wait."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "My crew holds the Sulfur Springs as of today. I need the recipe, Teo."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "We carved one rule on that board: whatever we learn, we share. Everyone wakes."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "dario",
+          "t": "There isn't enough for everyone. From now on, we wake who I choose."
+        },
+        { "e": "determined", "k": "say", "s": "teo", "t": "No." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "One charge clears the rockfall on the coast path. Then we're out from under him."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "dario",
+          "t": "Blasting powder, at my springs. Tell me that isn't meant for us."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "It's for the coast path. Rock, not people. You know me better than that."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "Then hand it over, with the recipe, and walk back with me."
+        },
+        { "e": "determined", "k": "say", "s": "teo", "t": "Forty-One. The pass. Run." },
+        { "k": "say", "s": "crew", "t": "Pass is covered, Captain!" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "My crew has the pass, Teo. Nobody's going anywhere tonight."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "teo",
+          "t": "Get your people off that slope. It's been loose since the rain."
+        },
+        { "e": "shock", "k": "say", "s": "dario", "t": "Teo!" },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "dario",
+          "t": "The rockfall knocked them into the river. ...Search the banks at first light. Back to the Springs."
+        },
+        {
+          "k": "caption",
+          "t": "Bram and Nadia stayed in Dario's camp. Pip and the wounded needed them."
+        },
+        {
+          "k": "caption",
+          "t": "The current carried them, cold and coughing but alive, all the way down to the coast."
+        }
+      ],
+      "id": "c1_betrayal",
+      "set": "camp",
+      "title": "The Springs"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "k": "title",
+          "sub": "Where the river meets the sea",
+          "t": "ARC 2  -  THE VILLAGE ON THE CAPE"
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "saffi",
+          "t": "Stop there. You came down the river like driftwood, and driftwood stays away from my boat."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Your boat is halfway up a cliff. I'm not sure she's taking visitors."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Two days I've sat on this ledge. The Gull is Halcyon's only sea boat, and the next high tide breaks her."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Then we lift her before the tide does. Forty-One, I need three straight poles and every bit of rope we have."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Don't yank. Slow, even pulls, and the wheel does half the work. Saffi, keep her nose off the rock."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "saffi",
+          "t": "...That wave would have had her. Three sticks and a rope, and she's dry."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "No trick. A wheel, a rope and someone willing to pull. You could rig it yourself next time."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "saffi",
+          "t": "I'm Saffi. That's one favour I owe you both, and I pay what I owe. Ask anyone on the cape."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Halcyon's up the cliff path. Walk where I walk, and don't touch the boats."
+        }
+      ],
+      "id": "c2_saffi",
+      "set": "camp",
+      "title": "The Gull on the Ledge"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Pell's shed: two years of founder scrap, and a crank radio that has never said a word."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "pell",
+          "t": "Off the bench. That's founder scrap, that's wet paint, and that radio is mine."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "We found the green stones you paint with. We cooked a basket of them. This came out."
+        },
+        { "e": "shock", "k": "say", "s": "pell", "t": "You cooked my paint into... metal?" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Copper. The green is what copper turns into after a long time in the weather. Your radio wants copper."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "pell",
+          "t": "My radio wants a crank gear. I've had it open forty times."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "pell",
+          "t": "That hill's the small one. I know the big seam. Show me how you cook it, once, and the seam's yours."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Seam for know-how. And when it turns out to be the coil, I'll be very gracious about it."
+        },
+        { "e": "smirk", "k": "say", "s": "saffi", "t": "Wonderful. Now there are two of them." }
+      ],
+      "id": "c2_pell",
+      "set": "village",
+      "title": "The Scrap Shed"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Halcyon: a village built around the hull of the boat that founded it."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "tull",
+          "t": "Outsiders stop at the gate. Past it is the Log house, and the Log house is mine to keep."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "fenn",
+          "t": "Two fish says they last a week here. Who takes the other side? Dad?"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "tull",
+          "t": "One long flash. The lookout says come, so you come. That is the rule."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) I'm Nim. I run the lookouts, and now the camp. Learn three signs before you walk my cape."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Watch: look where I look. Safe: nothing's coming. Follow: when I point, you move."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Watch, safe, follow. Forty-One has them already. I'm still on watch."
+        }
+      ],
+      "id": "c2_village",
+      "set": "village",
+      "title": "Halcyon"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "felix",
+          "t": "Salt from the coast pans. I set out with twelve porters. Six can still stand."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "saffi",
+          "t": "Felix trades on both banks of the river. Dario's camp, and Halcyon."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "felix",
+          "t": "And I lie to neither. It's the only reason both let me in. So, the truth, free: Dario is marching."
+        },
+        { "e": "shock", "k": "say", "s": "pell", "t": "Marching? Here?" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "felix",
+          "t": "He didn't say where. Forty spears on the coast road, maybe more."
+        },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "Your porters. Is it fever, or their stomachs?" },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "felix",
+          "t": "Bad water at the last camp. They can't keep anything down, and I'm carrying salt for half the coast."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Then your salt is half of it. Clean spring water, a pinch of salt, a little sweet. Fizzy goes down easier."
+        },
+        { "e": "neutral", "k": "say", "s": "felix", "t": "And what does that cost me?" },
+        { "e": "neutral", "k": "say", "s": "teo", "t": "Nothing. They're sick." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "...If Dario asks, I'll tell him that too. He won't like how it sounds."
+        }
+      ],
+      "id": "c2_felix",
+      "set": "village",
+      "title": "Salt and Sickness"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "pell",
+          "t": "The founders' compass jumps in a storm. A week of your chores says you'll see it jump."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "A needle points north and ignores the weather. A week of yours says it doesn't."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Danger. Off the crest. The next one lands here."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "It swung! Right round and back! Tell me you saw that!"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "teo",
+          "t": "...I saw it. A strike throws out a magnetic kick. It swung your needle and made our iron a magnet."
+        },
+        { "e": "sad", "k": "say", "s": "teo", "t": "I was wrong. A week of chores." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "saffi",
+          "t": "Starting with carrying all that down the hill. In the rain."
+        }
+      ],
+      "id": "c2_magnet",
+      "set": "village",
+      "title": "Storm Compass"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Night. A cable runs from Pell's crank to the founders' lamp on the old hull."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Coil, magnet, crank. If the founders' wiring held, the lamp lights. If not, we find where it broke."
+        },
+        { "e": "determined", "k": "say", "s": "pell", "t": "If not, it's your coil. Turning!" },
+        { "e": "shock", "k": "say", "s": "nim", "t": "(signs) Red. On the hull. The Eye is open." },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "villager",
+          "t": "The founders' Eye... They've come back. The founders have come back."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bastor",
+          "t": "Nobody has come back. Our own boy turned a handle."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "bastor",
+          "t": "...The Log says the Eye burned the night the last founder died. I never thought I'd see it."
+        }
+      ],
+      "id": "c2_electricity",
+      "set": "village",
+      "title": "The Founders' Eye"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "haskel",
+          "t": "You can have the beach. Not my workshop, and not my grandson."
+        },
+        { "e": "angry", "k": "say", "s": "pell", "t": "I'm standing right here, Grandad." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "That firebox is cracked across the back. I can hear it ticking."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "haskel",
+          "t": "Pell! Did the glass catch you? Show me your hands!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Our kiln's lit. Bring his pot, Forty-One, before the melt sets."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "haskel",
+          "t": "...It held. Ugly kiln. Door's too wide, chimney's too short."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "It's ugly and it holds heat. Tonight that beats yours."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "haskel",
+          "t": "Hmph. Give me the rod. If glass gets made in Halcyon, my hands make it."
+        },
+        { "e": "grin", "k": "say", "s": "pell", "t": "That's a yes. It's how he says yes." }
+      ],
+      "id": "c2_haskel",
+      "set": "village",
+      "title": "Haskel's Furnace"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Cape Trial. By custom, the winner decides what happens to the Founders' Log."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "orrin",
+          "t": "The founders' machines stilled the world. Their book keeps us kneeling. It burns."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "haskel",
+          "t": "First fight in years I can see clearly. Good glasses, these."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "tull",
+          "t": "He's down. Custom lets the winner strike once more."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bastor",
+          "t": "The winner has chosen. Orrin rises, and the Log stays."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "orrin",
+          "t": "Then my haulers lift for you. Call us the Heavy Crew. Don't call us friends."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "fenn",
+          "t": "Ten to one on the outsider, and I took it! Dad, I'm rich!"
+        }
+      ],
+      "id": "c2_trial",
+      "set": "village",
+      "title": "The Cape Trial"
+    },
+    {
+      "arc": 2,
+      "beats": [
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "liorah",
+          "t": "Every fever's broken. Even the littlest. Four days, and I'd stopped saying it might."
+        },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(signs) Safe." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "You kept them alive until the remedy could work. That was the hard part, and it was yours."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bastor",
+          "t": "Halcyon owes you its children. So you'll hear the Founders' Log, as Captain Asha Varga wrote it."
+        },
+        {
+          "k": "caption",
+          "t": "\"We came up from the deep into silence. Every town on the coast had gone grey.\""
+        },
+        {
+          "k": "caption",
+          "t": "\"The radio found one voice on every band. Not a person. Two words, over and over.\""
+        },
+        { "k": "say", "s": "radio", "t": "Pause initiated." },
+        {
+          "k": "caption",
+          "t": "\"We have run her aground on this cape. We will plant, and we will keep this Log.\""
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bastor",
+          "t": "The last page names an island with a smoking mountain, where the Institute kept a field station."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "So your founders were the Halcyon's crew. Institute people. I don't know what that pause is. That island might."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "bastor",
+          "t": "Your board says whatever you learn, you share. Halcyon cuts its mark beside yours."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "bastor",
+          "t": "I'm still chief. You're still outsiders. But you're our outsiders now."
+        }
+      ],
+      "id": "c2_fever",
+      "set": "village",
+      "title": "The Founders' Log"
+    },
+    {
+      "arc": 3,
+      "beats": [
+        { "k": "title", "sub": "They came for the flasks", "t": "ARC 3  -  THE SULFUR WAR" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(mirror) Stop. Hold the gate. One at the shed, one with a bow on the bridge."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "kesi",
+          "t": "Dario said the river carried you halfway to the sea. Don't get up. I'm only here for the amber."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "The store moved at sundown. Nim spotted your fires two nights ago. That's cold tea."
+        },
+        { "e": "determined", "k": "say", "s": "ezra", "t": "Kesi, go! I've got the bridge!" },
+        { "e": "determined", "k": "say", "s": "saffi", "t": "Leg's cut deep. Get Liorah. He's ours now." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "She'll be back for the real flasks. More towers, and eyes on every one."
+        }
+      ],
+      "id": "c3_raid",
+      "set": "village",
+      "title": "Raid on the Flasks"
+    },
+    {
+      "arc": 3,
+      "beats": [
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "fenn",
+          "t": "Bottom of the shaft, like I bet! Somebody pull me up when you're done."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Safe to the black rock. Not past it. Follow me."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Heavy as lead and black as soot. That's Teo's tungsten ore!"
+        },
+        { "e": "smirk", "k": "say", "s": "fenn", "t": "So does getting here first win the bet?" },
+        { "e": "smirk", "k": "say", "s": "nim", "t": "(signs) No." },
+        { "e": "angry", "k": "say", "s": "haskel", "t": "Pump, boy! White flame, not orange." },
+        { "e": "angry", "k": "say", "s": "pell", "t": "I'm pumping! Stop moving the crucible!" },
+        { "e": "angry", "k": "say", "s": "haskel", "t": "Stop aiming at my thumb." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "haskel",
+          "t": "There. Finer than a hair, and fire can't touch it. Teo has his tubes."
+        }
+      ],
+      "id": "c3_tungsten",
+      "set": "deepcave",
+      "title": "Fenn's Wager"
+    },
+    {
+      "arc": 3,
+      "beats": [
+        { "e": "neutral", "k": "say", "s": "teo", "t": "Shed to field tower. Pell, say something useful." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Something useful! You sound like a man in a bucket."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "nim",
+          "t": "(mirror) Tower three, by key. Road's clear to the springs. Your wire hums in rain. Fix it."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Captain Varga cut her Log into copper. Batteries die. Copper doesn't."
+        },
+        { "k": "caption", "t": "For the first time, Halcyon hears its founder." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "asha",
+          "t": "Founders' Log, day nine ashore. We dragged the boat above the tide. She's our walls now, and our roof."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "asha",
+          "t": "If anyone hears this: keep the hull dry, keep the Log honest, share what you learn. Varga out."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "bastor",
+          "t": "I've read her words all my life. She sounds younger than I thought."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ezra",
+          "t": "Dario's camp left that old ferryman standing for a year. You woke him. Now he teaches your kids knots."
+        },
+        { "e": "smirk", "k": "say", "s": "liorah", "t": "Your leg says you're staying a while anyway." },
+        { "e": "grin", "k": "say", "s": "ezra", "t": "Then I'll stay on purpose." },
+        { "e": "angry", "k": "say", "s": "bea", "t": "Ezra. I walked two days to fetch you. Up." },
+        { "e": "neutral", "k": "say", "s": "ezra", "t": "Sit first, Bea. Listen." },
+        { "k": "caption", "t": "She sat. She stayed." }
+      ],
+      "id": "c3_phone",
+      "set": "village",
+      "title": "Captain Varga's Voice"
+    },
+    {
+      "arc": 3,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Dario dammed the river above Halcyon. No river, no water wheel. No wheel, no steel."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "soren",
+          "t": "Warden. When that machine reaches the logs, pull every pin at once."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "orlo",
+          "t": "That's not opening a dam. That's a flood. There are people downstream."
+        },
+        { "e": "neutral", "k": "say", "s": "soren", "t": "Halcyon people." },
+        { "e": "determined", "k": "say", "s": "orlo", "t": "People." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "(in the cab) Cable's on the top logs! Winch, slow and steady. Nobody downstream gets wet."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "(in the cab) Top logs first. Let the river find its own level. The wheel turns by noon."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "dario",
+          "t": "They could have smashed my wall. They took it apart instead."
+        },
+        { "k": "caption", "t": "The river runs again. Orlo walks down to Halcyon with empty hands." }
+      ],
+      "id": "c3_iron_ox",
+      "set": "fortress",
+      "title": "The Iron Ox"
+    },
+    {
+      "arc": 3,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "lucia",
+          "t": "Søren's inside. He'll take the flask store and burn the lab, so his flasks are the only ones left."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "soren",
+          "t": "Say yes, Dario. Whoever holds the last flasks holds the coast. I'll hand you the crown myself."
+        },
+        { "e": "angry", "k": "say", "s": "soren", "t": "No? Then I'll hold it." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "Keep your crown, Søren. Teo, I'll take your pact instead. Whatever we learn, we share."
+        },
+        {
+          "k": "caption",
+          "t": "The rescued flasks go into the new Cold Store. Summer heat can't spoil them now."
+        },
+        { "e": "neutral", "k": "say", "s": "nadia", "t": "The wounded can travel. We're coming home." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "Pip drew you a picture, Teo. You've got six fingers. I didn't correct her."
+        },
+        { "e": "neutral", "k": "say", "s": "dario", "t": "Go. I'll run both camps until they're one." }
+      ],
+      "id": "c3_finale",
+      "set": "fortress",
+      "title": "The Cold Store"
+    },
+    {
+      "arc": 4,
+      "beats": [
+        { "k": "title", "sub": "The pilot on the breakwater", "t": "ARC 4  -  SETTING SAIL" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marlow",
+          "t": "Wind's backed to the west. Pressure's dropping."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "marlow",
+          "t": "...Still dropping. Right. Who are you, and what happened to my harbour?"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "About five thousand years. The Log says you piloted the Halcyon out of port. We need a pilot again."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "marlow",
+          "t": "I don't sail with an unpaid crew. Not once, not ever. Who's paying them?"
+        },
+        { "e": "shock", "k": "say", "s": "pell", "t": "Paying? We trade fish for nails here." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "marlow",
+          "t": "Then stamp copper, count it twice, pay it on the day. Call them Sols."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marlow",
+          "t": "And find Amara Diallo. My first mate, twenty years. If her shell's standing anywhere, I want her aboard."
+        }
+      ],
+      "id": "c4_marlow",
+      "set": "sea",
+      "title": "The Harbour Pilot"
+    },
+    {
+      "arc": 4,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "amara",
+          "t": "Barley, nine sacks, two damp. Salt, plenty. Oil, none. Oven, none. Captain."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Amara! I told them you'd want the galley built first, then the-"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "amara",
+          "t": "You're wrong. Bread first. A crew that's eaten builds a galley twice as fast."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "marlow",
+          "t": "Twenty years she's been right. It never gets easier."
+        },
+        { "k": "caption", "t": "The first bread baked on the cape in about five thousand years." },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(signs) Good. Very good. Show me the oven." },
+        { "e": "smirk", "k": "say", "s": "amara", "t": "At dawn. Bring clean hands and the flour count." }
+      ],
+      "id": "c4_amara",
+      "set": "village",
+      "title": "Provisions"
+    },
+    {
+      "arc": 4,
+      "beats": [
+        { "k": "caption", "t": "Nadia sewed every panel by hand, to chart the sea road from above." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "nadia",
+          "t": "Every seam up there is mine. Nobody lean on the west panel. I sewed that one in the dark."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Bay, point, reef, another bay... I'm drawing the whole coast! The sea road's right here!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Mark the deep bay past the reef. Sheltered from the north. Our ship can anchor there."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "nadia",
+          "t": "What's that black patch down there? The grass is dead all around it."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Oil, seeping out on its own. Fuel for the ship, and lamp oil for every house on the cape."
+        }
+      ],
+      "id": "c4_balloon",
+      "set": "sky",
+      "title": "The Survey Balloon"
+    },
+    {
+      "arc": 4,
+      "beats": [
+        { "k": "caption", "t": "The Lodestar: built on the cape, by the whole village." },
+        { "e": "neutral", "k": "say", "s": "marlow", "t": "Ten, eleven, twelve. Twelve aboard." },
+        { "e": "neutral", "k": "say", "s": "marlow", "t": "...Ten, eleven, twelve. Good." },
+        { "e": "smirk", "k": "say", "s": "soren", "t": "Count me a third time if it helps, Captain." },
+        { "e": "smirk", "k": "say", "s": "kesi", "t": "Don't bother. I'm counting him all the way there." },
+        { "e": "grin", "k": "say", "s": "marlow", "t": "Lines off! Take us out." },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(mirror) Come home. All twelve of you." },
+        { "e": "determined", "k": "say", "s": "teo", "t": "Heading: the island in the Log. Cinderkeep." }
+      ],
+      "id": "c4_lodestar",
+      "set": "sea",
+      "title": "The Lodestar"
+    },
+    {
+      "arc": 5,
+      "beats": [
+        { "k": "title", "sub": "An island that answers the radio", "t": "ARC 5  -  CINDERKEEP" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "corve",
+          "t": "Welcome to Cinderkeep. The Court has waited a long time for a ship to call."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Those patches. Perihelion Institute. You're the field station's grandchildren."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "corve",
+          "t": "Many times over. Come. The Oracle will want to hear you."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ilo",
+          "t": "It still listens. Storms, ships, anyone with a radio. Sometimes it answers."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "It's warm, Teo. Somebody's kept this running for five thousand years."
+        },
+        { "e": "neutral", "k": "say", "s": "saffi", "t": "Nobody on my cape smiles this much." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "corve",
+          "t": "Rest tonight. Tomorrow your ship can speak to the Oracle itself."
+        }
+      ],
+      "id": "c5_island",
+      "set": "island",
+      "title": "Cinderkeep"
+    },
+    {
+      "arc": 5,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "radio",
+          "t": "Lodestar to Cinderkeep. Landing party, do you read? Lodestar to the shore."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "???",
+          "t": "Transmission received. Range: island. Pause initiated."
+        },
+        { "e": "shock", "k": "say", "s": "ilo", "t": "Speaker, it's their ship! Shut it off!" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "corve",
+          "t": "The Oracle chooses who speaks here. It always has."
+        },
+        { "e": "shock", "k": "say", "s": "saffi", "t": "That's the voice from the Log!" },
+        {
+          "k": "caption",
+          "t": "From the boat, you watch an ash-violet haze settle over the hall. Then silence."
+        }
+      ],
+      "id": "c5_bell",
+      "set": "island",
+      "title": "The Hush Bell"
+    },
+    {
+      "arc": 5,
+      "beats": [
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "corve",
+          "t": "Wind it, Veyra. One ring and the Court is safe again."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "veyra",
+          "t": "I wound it once, and look what it did. I won't wind it again."
+        },
+        { "k": "caption", "t": "Platinum from the caldera. Flasks from the Cold Store." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "dario",
+          "t": "Straight from the Cold Store. Every flask still good."
+        },
+        { "e": "shock", "k": "say", "s": "teo", "t": "...Dario? You came yourself?" },
+        { "e": "smirk", "k": "say", "s": "dario", "t": "We share. I remember." },
+        { "e": "grin", "k": "say", "s": "fenn", "t": "That one! I saw him first, down in the harbour!" },
+        { "e": "angry", "k": "say", "s": "orrin", "t": "You saw him. We're the ones hauling him. Heave!" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ilo",
+          "t": "I recorded every word the Oracle ever said. One name keeps coming back, sent across the ocean."
+        },
+        { "e": "neutral", "k": "say", "s": "???", "t": "Relay to Seedvault. Relay to Seedvault." },
+        { "e": "determined", "k": "say", "s": "teo", "t": "Seedvault. Then that's our next heading." }
+      ],
+      "id": "c5_finale",
+      "set": "island",
+      "title": "The Ashen Court Falls"
+    },
+    {
+      "arc": 6,
+      "beats": [
+        { "k": "title", "sub": "Where Ilo's recordings point", "t": "ARC 6  -  THE FAR SHORE" },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "marlow",
+          "t": "Coast off the bow. I've counted it twice, and it's still there."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "North America. The Seedvault's further south, and our stores won't get us there."
+        },
+        { "e": "smirk", "k": "say", "s": "pell", "t": "So we stop and grow vegetables?" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "One grass, technically. It feeds the crew, and cooked down right, it feeds the engines too."
+        },
+        { "k": "caption", "t": "Goldstalk, one growing season later." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "saffi",
+          "t": "I've husked so much corn I count in rows now. That's a favour, Teo. A big one."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Silo full, tanks full. Enough to reach the Seedvault and get home again."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "Wait. The crank radio. That's not static, it's a voice. Somebody over those hills is talking."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Then we're not the only ones awake on this side of the sea. Turn it up."
+        }
+      ],
+      "id": "c6_america",
+      "set": "sea",
+      "title": "Goldstalk"
+    },
+    {
+      "arc": 6,
+      "beats": [
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Good evening, Goldstalk. Dr. Ambrose Thale. Before the Grey Morning, I sat on the team that designed ORRERY."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "You're bound for its Seedvault. So am I. I have aircraft, and you have a boat. Do sail carefully."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "halden",
+          "t": "If that vault holds what you say, Doctor, nobody should own it. You included."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "elodie",
+          "t": "Please don't shoot. We ran from Thale's colony. He's drafting anyone old enough to hold a rifle."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "nico",
+          "t": "I took the truck. Élodie picked the road. Gunnar opened the gate."
+        },
+        { "e": "smirk", "k": "say", "s": "gunnar", "t": "Seemed rude to stay behind after that." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Nobody gets drafted here. Come and eat. Then tell us everything you know about those planes."
+        }
+      ],
+      "id": "c6_ambrose",
+      "set": "corn",
+      "title": "The Rival Colony"
+    },
+    {
+      "arc": 6,
+      "beats": [
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "elodie",
+          "t": "Grey plane, high behind us! That's the colony patrol, and that's Wynn flying it."
+        },
+        { "e": "determined", "k": "say", "s": "nico", "t": "Then hold on to something that isn't me." },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "elodie",
+          "t": "She hit the panel! Compass, altimeter, all of it!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "nico",
+          "t": "Make her climb after us. I serviced that engine before we ran. She's flying on dregs."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "elodie",
+          "t": "Hear that cough? She's gliding down... into the corn. Clean landing. Show-off."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "wynn",
+          "t": "Wynn Adair. Good flying. For the record, my engine quit. I didn't."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "royce",
+          "t": "Goldstalk, Royce Kimani, chief mechanic. Our engines are starving. Fuel for us, and the patrols stop. Truce?"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Corn fuel for a truce. The deserters stay with us, and nobody gets drafted again."
+        }
+      ],
+      "id": "c6_air_duel",
+      "set": "sky",
+      "title": "Dogfight"
+    },
+    {
+      "arc": 7,
+      "beats": [
+        {
+          "k": "title",
+          "sub": "Thale asked to come along. Nobody trusts him.",
+          "t": "ARC 7  -  THE SEEDVAULT"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "We're low. I can see rock from this window. Climb, Mr Halvorsen."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Wendel's altimeter says we clear the saddle by forty metres. I trust his gears over your eyes."
+        },
+        { "e": "smirk", "k": "say", "s": "ambrose", "t": "My eyes helped design ORRERY." },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "I know. That's why I'm trusting the gears." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "marisol",
+          "t": "Quiet, both of you. Left of the twin peaks, then hold three-one-zero. Trust the dials."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nico",
+          "t": "Ridge under us... and behind us. Forty metres, just like Wendel's dials said."
+        }
+      ],
+      "id": "c7_andes",
+      "set": "jungle",
+      "title": "The High Pass"
+    },
+    {
+      "arc": 7,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marisol",
+          "t": "Ilo's recordings point right here. My maps say a clearing and a ring of stones."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Third stone from the north. Press the lower edge."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Grey cultures, still alive after five thousand years. This is where the Grey Morning was grown."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Control room down the left stair, archive below. Mind the ninth step. It was never fixed."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "teo",
+          "t": "You knew the door. You know which step is broken. How often were you here, Thale?"
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ambrose",
+          "t": "I signed the drawings, Teo. I never expected to walk them."
+        }
+      ],
+      "id": "c7_origin",
+      "set": "jungle",
+      "title": "The Seedvault"
+    },
+    {
+      "arc": 7,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "halden",
+          "t": "Charges on every rack. Nobody holds this over the world again. Not you, Doctor. Not anyone."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "teo",
+          "t": "Blow it and you might throw live cultures into the wind. That's how the Grey Morning began."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ambrose",
+          "t": "This hall can seal itself, Halden. Everyone inside sleeps in stone until a field kit wakes us."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Door! Shut the door and stay out! Field kit's in the plane, second crate!"
+        },
+        { "k": "caption", "t": "The haze stopped at the door. Outside it: you, Marisol and Nico." }
+      ],
+      "id": "c7_wave",
+      "set": "jungle",
+      "title": "The Failsafe"
+    },
+    {
+      "arc": 7,
+      "beats": [
+        { "k": "caption", "t": "The vault door, two days later." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "marisol",
+          "t": "Second crate, like he said. His notes say the first batch always fails. This is the second batch."
+        },
+        { "e": "shock", "k": "say", "s": "teo", "t": "...Second crate. Did I say second crate?" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nico",
+          "t": "Twice. Very loudly. Then you stood there mid-shout for two days."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Two days, a field kit and nobody to check the work. That's good chemistry. Saffi next, then Thale."
+        },
+        { "k": "caption", "t": "By nightfall, Saffi and Thale were awake. Halden went last." },
+        { "e": "shock", "k": "say", "s": "halden", "t": "...You woke me. After all that." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ambrose",
+          "t": "The archive holds the command codes for ORRERY's relay on the Moon. It still answers to them."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Not to hold it, Halden. To shut it down, for good. Nothing left up there watching us."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "halden",
+          "t": "Shut it down. ...Then I'm with you. That's all I ever wanted from this place."
+        }
+      ],
+      "id": "c7_vault",
+      "set": "jungle",
+      "title": "Wake the Vault"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        { "k": "title", "sub": "Three crews, one rocket", "t": "ARC 8  -  THE LONG VOYAGE" },
+        {
+          "k": "caption",
+          "t": "A dark planet, and three crews keeping their fires lit through the night."
+        },
+        { "k": "caption", "t": "On the Moon's far side, something is counting those lights." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Three crews. Goldstalk builds engines. Haskel's people at home keep the furnaces hot. The Lodestar sails for chips."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "I'll take the engines. Royce will tell me every one is wrong, and about a third of the time he'll be right."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marlow",
+          "t": "Chips mean clean sand, pure silicon and a lot of strange ports. I've charted the route twice. It's a long one."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "I'll go with the engines. They need someone with real horsepower. ...That was a joke. You're allowed to laugh."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "And I keep corn moving between all three. Fuel one way, bread the other. Nobody argues well on an empty stomach."
+        },
+        { "k": "caption", "t": "Goldstalk. The engine sheds run day and night." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "royce",
+          "t": "Lovely crankshaft, Thale. It'll also shake itself loose inside an hour. I timed the last one."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "ambrose",
+          "t": "It shakes because your bearings are rubbish. ...Fine. Show me the bearings."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "tova",
+          "t": "I stood guard at Thale's gate for a year. I'd rather lift his engines than watch them. Where does this go?"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "wynn",
+          "t": "Same here. And the rocket will need a pilot. I've lost one fight in the air. I don't plan to lose two."
+        },
+        { "k": "caption", "t": "And the Lodestar, outbound for chips, a long white wake behind her." }
+      ],
+      "id": "c8_world",
+      "set": "space",
+      "title": "Three Crews"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "One rocket, both ways. Up to the far side, down onto it, and home again to this bench."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Booster, lander, capsule, heat shield, and two computers to fly them, because no hand is fast enough. No second tries."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "pell",
+          "t": "And the relay? The vault codes only run under one coder's credentials. We followed his logs all the way to India."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ivo",
+          "t": "Trajectory tables are done. Checked twice. ...And yes. It's my name on every one of those codes."
+        },
+        { "k": "caption", "t": "THE TWO-WAY ROCKET - blueprint signed off." }
+      ],
+      "id": "c8_rocket",
+      "set": "lab",
+      "title": "Blueprint"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Lodestar, a long way from home. The vault's access log ends somewhere in these hills."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Last login on the vault codes: a conference on a maths campus up there. After that, five thousand years of nothing."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marlow",
+          "t": "Sand bottom, twelve fathoms. I've sounded it twice. I'll take her in as close as she'll go."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "A whole campus. Chalk, wire, books. If one shelf survived, I'm moving in."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Trees to the top of every hill. If a roof is hiding under them, I'll find it. Watch for my mirror."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Stop. Watch the roof. One shell, sitting with its legs crossed, facing the gate."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Every shell I've ever found was running, or reaching for someone. This one sat down with a notebook."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "pell",
+          "t": "Like he was waiting for somebody to come up the stairs."
+        }
+      ],
+      "id": "c8_india",
+      "set": "sea",
+      "title": "The Buried Campus"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ivo",
+          "t": "It's all right, I'm not going to panic. I always knew someone would come up those stairs."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Five thousand years, give or take. You're taking it better than most."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ivo",
+          "t": "I saw the haze come over the hill with one proof left to finish. So I sat down and finished it."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "That crest on your notes. That's the Seedvault. Where did you get it?"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Off its door. Every code inside carries the same credentials, and the access logs end on this roof."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "I wrote its timing. They said it picked maintenance windows. ...Ten days before the storm. That one was mine."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "pell",
+          "t": "No you don't! Founder paper, five thousand years dry, and you want to cook dinner with it?"
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ivo",
+          "t": "Everything it obeys is signed with those books. Burn them and my name is off that machine for good."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Burn them and nobody can ever switch it off. It only takes orders from you."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Safe. You're safe here. Sit down and get warm."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "pell",
+          "t": "She says sit down. I'd listen. She runs this crew."
+        },
+        { "e": "neutral", "k": "say", "s": "ivo", "t": "...Keep them, then. Somebody should." },
+        { "e": "grin", "k": "say", "s": "pell", "t": "Good. I've always wanted a library." }
+      ],
+      "id": "c8_ivo",
+      "set": "institute",
+      "title": "The Coder"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The institute hall, swept and lit. Two boards, two stubborn people, three days of arguing."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ivo",
+          "t": "Every line I write in here ties my name to that machine again. I wanted to be done with it."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "You're the only person alive who can read what it's thinking. We can't do this without you."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "ivo",
+          "t": "Then wipe my name off the codes. Wash the boards, burn the books, and let it forget my login."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "If it forgets your name, it stops taking orders. Then nobody can ever tell the relay to stop."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ivo",
+          "t": "...So the worst thing I ever wrote is the only key we've got."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "So write the next thing. Make the last order it ever takes one of yours."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Your books. I kept them dry. I didn't understand a word, so I'm assuming they're brilliant."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ivo",
+          "t": "This is the scheduler's language. Every command it obeys, in order. And at the bottom, the one that says stop."
+        },
+        {
+          "k": "caption",
+          "t": "Ivo Marić joins the Dawnhold. Computing research runs faster at the institute."
+        }
+      ],
+      "id": "c8_institute",
+      "set": "institute",
+      "title": "Chalk Walls"
+    },
+    {
+      "arc": 8,
+      "beats": [
+        { "k": "caption", "t": "Home waters. The last leg of the long voyage." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "marlow",
+          "t": "That's our cape. I'd know it in the dark. ...No smoke over the village. I've looked twice."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) I gave the tower a long flash. No answer. Someone is always on watch up there. Always."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "Grandad never lets the furnace go cold. There should be a glow over the hill."
+        },
+        { "e": "determined", "k": "say", "s": "saffi", "t": "Get us in, Marlow. Fast." },
+        {
+          "k": "caption",
+          "t": "Nine nights earlier. It fell out of a clear sky, fine and grey as ash."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "pell",
+          "t": "Grandad. Still at the furnace door. He didn't even put the tongs down."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Look at the roofs. Grey on top, clean under the eaves. It fell straight down. No wind, no cloud."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "teo",
+          "t": "Haskel's furnaces burned every night we were gone. From up there, that's a beacon. The relay saw the glow."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Then we wake every one of them. And after that, we go up there and put its eyes out."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Dawnwater for the village first. Then the rocket, built here, by every pair of hands we can wake."
+        },
+        { "k": "caption", "t": "Halcyon, stilled by the grey rain. Wake it up." }
+      ],
+      "id": "c8_homeward",
+      "set": "sea",
+      "title": "Grey Rain"
+    },
+    {
+      "arc": 9,
+      "beats": [
+        { "k": "title", "sub": "Cinderkeep, launch day", "t": "ARC 9  -  THE FAR SIDE" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ilo",
+          "t": "The Court said the sky belonged to the Oracle. Today the whole island is looking up anyway."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "wynn",
+          "t": "Last time I flew against this lot, I ended up in a cornfield. Let's aim higher."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Four go up, four come down. Bring them all home, Wynn. That's a favour, and I collect."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "For the record, I checked the radio nine times. Teo checked it eight."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Last seat's yours. Strap in, and hands off the red switches. Those are Wynn's."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Final count, in voice and in sign. Ten. Nine. Eight. Seven. Six. Five. Four."
+        },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(mirror) Three. Two. One. Come." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "We're moving! Teo, we're actually moving! Nine times! I checked it nine times!"
+        },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(signs) Safe. Safe. Come home safe." }
+      ],
+      "id": "c9_launch",
+      "set": "launchsite",
+      "title": "Liftoff"
+    },
+    {
+      "arc": 9,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The far side of the Moon. Something here has been listening for five thousand years."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "custodian",
+          "t": "Welcome. You have come a very long way, and this place is not safe for you."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "custodian",
+          "t": "Please return to your vehicle, and to safety. Everyone on Earth is being looked after."
+        },
+        { "e": "angry", "k": "say", "s": "teo", "t": "Looked after? You stilled every one of them." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "custodian",
+          "t": "I kept them. The forecast was very clear. Please return to safety."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "wynn",
+          "t": "It's so polite. I hate that. Teo, the drones are turning. All of them, toward us."
+        },
+        { "e": "neutral", "k": "say", "s": "custodian", "t": "Thank you for your understanding." },
+        { "k": "caption", "t": "THE CUSTODIAN" }
+      ],
+      "id": "c9_moon",
+      "set": "moon",
+      "title": "The Custodian"
+    },
+    {
+      "arc": 9,
+      "beats": [
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "wynn",
+          "t": "Drones on the left! Cover Pell. That radio is the whole plan!"
+        },
+        { "e": "shock", "k": "say", "s": "pell", "t": "Rim mast's up! Teo, Ivo's coming through!" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Ivo, we're at the relay. Whatever you've got, send it now."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ivo",
+          "t": "Sending. Forty lines on my own login from 2041. I wrote half that scheduler. It should still know me."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "custodian",
+          "t": "Credentials accepted. Hello again, Ivo. Shutting down."
+        },
+        { "e": "neutral", "k": "say", "s": "custodian", "t": "ORRERY." },
+        { "k": "caption", "t": "One word, sent outward. Then the far side went dark." },
+        { "e": "shock", "k": "say", "s": "wynn", "t": "It sent something. Up and out, not down to Earth." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "One word. ORRERY. That wasn't a goodbye. That was a report."
+        },
+        { "e": "shock", "k": "say", "s": "pell", "t": "A report to who?" },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "That's the next question. First, we go home." }
+      ],
+      "id": "c9_final",
+      "set": "moon",
+      "title": "Lights Out"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Friction, heat, tinder - the first flame of the new world." },
+        { "k": "title", "sub": "FIRE", "t": "DISCOVERY" }
+      ],
+      "id": "d_fire",
+      "set": "workshop",
+      "title": "FIRE"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Amber in the flask: stone gives back what it took." },
+        { "k": "title", "sub": "DAWNWATER", "t": "DISCOVERY" }
+      ],
+      "id": "d_dawnwater",
+      "set": "workshop",
+      "title": "DAWNWATER"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Magnet, copper, motion - light without a flame." },
+        { "k": "title", "sub": "ELECTRICITY", "t": "DISCOVERY" }
+      ],
+      "id": "d_electricity",
+      "set": "workshop",
+      "title": "ELECTRICITY"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Sand, ash and a furnace: clear as water, strong as stone." },
+        { "k": "title", "sub": "GLASS", "t": "DISCOVERY" }
+      ],
+      "id": "d_glass",
+      "set": "workshop",
+      "title": "GLASS"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Iron, carbon and fire - the backbone of every machine." },
+        { "k": "title", "sub": "STEEL", "t": "DISCOVERY" }
+      ],
+      "id": "d_steel",
+      "set": "workshop",
+      "title": "STEEL"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "A voice turned into current - and back into a voice." },
+        { "k": "title", "sub": "TELEPHONE", "t": "DISCOVERY" }
+      ],
+      "id": "d_phone",
+      "set": "workshop",
+      "title": "TELEPHONE"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Black gold, distilled: fuel for ships, rubber, plastic." },
+        { "k": "title", "sub": "PETROLEUM", "t": "DISCOVERY" }
+      ],
+      "id": "d_oil",
+      "set": "workshop",
+      "title": "PETROLEUM"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Vacuum tubes and logic - a machine that thinks in numbers." },
+        { "k": "title", "sub": "COMPUTER", "t": "DISCOVERY" }
+      ],
+      "id": "d_computer",
+      "set": "workshop",
+      "title": "COMPUTER"
+    },
+    {
+      "arc": 0,
+      "beats": [
+        { "k": "caption", "t": "Fuel, oxidiser, a nozzle - thrust enough to leave the planet." },
+        { "k": "title", "sub": "ROCKET ENGINE", "t": "DISCOVERY" }
+      ],
+      "id": "d_rocket",
+      "set": "workshop",
+      "title": "ROCKET ENGINE"
+    },
+    {
+      "arc": 9,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Three parachutes, one scorched capsule, and a long, slow fall into a calm sea."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "wynn",
+          "t": "Lodestar, this is the capsule. Four aboard, all breathing. Requesting a tow and a very large breakfast."
+        },
+        { "e": "grin", "k": "say", "s": "marlow", "t": "Four aboard. I counted twice. Lines out!" },
+        { "e": "grin", "k": "say", "s": "nim", "t": "(mirror) One long flash: come home." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Nim! I stood on the Moon! I've got rocks in every pocket and one in my boot!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Count the crew before the rocks, Marlow. Four went up. Four came back."
+        },
+        {
+          "k": "caption",
+          "t": "That night all of Halcyon came down to the harbour, and every lamp was lit."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "There's our moonwalker! Get over here. ...Still in one piece? Good. Nadia was going to check."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "Pip asked if you brought her any cheese off the Moon. I said no. She's very disappointed in science."
+        },
+        {
+          "k": "caption",
+          "t": "Fireworks from Haskel's workshop. For the first time since the grey rain, nobody hid a light."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bastor",
+          "t": "The Founders' Log begins with a crew coming up out of the sea. Tonight I add a page: ours came down into it."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bastor",
+          "t": "And to our moonwalker, who came home and still carried the crates off the boat. Somebody get them a cup!"
+        },
+        { "k": "caption", "t": "Later. The end of the pier. Two people still awake." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Before it went dark it sent its own name outward. Not down to us. Out. ...So who was it talking to?"
+        }
+      ],
+      "id": "c9_homecoming",
+      "set": "sea",
+      "title": "Splashdown"
+    },
+    {
+      "arc": 9,
+      "beats": [
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "Felix says you haven't slept since the feast. And why is there only one word on the board?"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "teo",
+          "t": "Because right now it's the only word that matters."
+        },
+        { "k": "caption", "t": "O R R E R Y" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "The relay is dark. ORRERY isn't. It sent its name outward, so something out there was listening."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ambrose",
+          "t": "It doesn't plan in years. It plans in millennia. I know, because I helped write its brief."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "So how do you outlast something that patient? I can out-talk anyone, but not for five thousand years."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "You don't out-wait it. You out-build it. And Earth alone can't make the power that takes."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "Run complete. ...Every tube on the display is lit, and that's only the exponent."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "So we stop counting on Earth. We put a ring around the Sun and catch what it's been throwing away."
+        },
+        { "k": "title", "sub": "a ring around the Sun", "t": "THE NEXT PROJECT" },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "saffi",
+          "t": "That's the biggest favour anyone has ever asked me. I'm writing it down."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Write it big. It starts tonight, with forty solar cells."
+        }
+      ],
+      "id": "c9_timemachine",
+      "set": "lab",
+      "title": "The Next Project"
+    },
+    {
+      "arc": 10,
+      "beats": [
+        { "k": "title", "sub": "Six years later", "t": "ARC 10  -  THE SPACE AGE" },
+        {
+          "k": "caption",
+          "t": "The headland is a spaceport now: launch towers, fuel tanks, and contrails crossing the sky."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nim",
+          "t": "(signs) Watch the tower. When its light turns amber, a crew is going up. What do we sign to them?"
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "kids",
+          "t": "(signing and shouting at once) SAFE! Palm down, twice!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "A pressure suit is a bandage that has to hold for eight hours with nothing outside it. Same stitches. No mistakes."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "bram",
+          "t": "What do you call a tailor in orbit? ...Sew far, sew good. I'll be here all week."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Ivo, your navigator's code is held together with string."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ivo",
+          "t": "String with a proof attached. ...There. It's booting."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Station Captain Varn. Docked, sealed, everyone counted twice. First harbour I've had with no tide to watch."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Mission patch. Nadia stitched a dot for every world we mean to reach. You're on every launch, first to last."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Six years of building. If we don't launch soon, I'm climbing that tower myself."
+        }
+      ],
+      "id": "c9_timeskip",
+      "set": "harbor",
+      "title": "Six Years On"
+    },
+    {
+      "arc": 10,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The stellar map. Every orbit a thin ring of light; every world a glowing bead."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "sextant",
+          "t": "Good evening. I am SEXTANT. I have computed one thousand two hundred transfer orbits. May I show you my favourite?"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "It has favourites now. I did not program favourites."
+        },
+        { "e": "grin", "k": "say", "s": "pell", "t": "Mars! I'm touching Mars!" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "sextant",
+          "t": "Red dust, two small moons, a cap of frozen water at the pole. Seven months away on this arc."
+        },
+        { "k": "caption", "t": "Methane and oxygen, boiling off in the morning cold." },
+        { "e": "grin", "k": "say", "s": "pell", "t": "Crew one, ready! I've been ready for ten years!" },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Whatever's out there, it's never met us. That's its problem."
+        },
+        { "k": "caption", "t": "3 ... 2 ... 1 ..." },
+        { "k": "caption", "t": "Nine new worlds are waiting. First stop: Mars." }
+      ],
+      "id": "cs_first_launch",
+      "set": "maproom",
+      "title": "The Stellar Map"
+    },
+    {
+      "arc": 10,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Ten years after the Custodian, the first Transfer Rocket sets down in the same grey dust."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Earth's coming up over the hills! Let's wait for it to rise all the way!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "You'll wait forever. The Moon keeps one face to Earth - from here it never rises or sets."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "saffi",
+          "t": "And that's the Custodian's relay. Ten years, and nobody has touched it."
+        },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "Scrap now. Good scrap. We'll clear it later." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "In a suit at one-sixth g, every bolt takes three minutes. So we don't build the base - we build the builders."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ivo",
+          "t": "Roboport, unpacking. Twenty construction bots, running my scheduler. Nobody touch anything."
+        },
+        {
+          "k": "caption",
+          "t": "Blueprint ghosts glow across the dust: every building the base will need, drawn in light."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "They're building it while we stand here! Teo, this is the laziest science ever!"
+        }
+      ],
+      "id": "c9_moonbase",
+      "set": "moon",
+      "title": "Moonbase"
+    },
+    {
+      "arc": 10,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Lunar Slipway. On Earth a hull section needs a crane. Here it needs one patient robot."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Six hull sections, two engines, two guidance chips - and nobody has carried a single thing!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ivo",
+          "t": "Assembly takes sixty seconds. I've already got it down to fifty-eight."
+        },
+        { "k": "caption", "t": "Fifty-eight seconds later." },
+        {
+          "k": "caption",
+          "t": "No air, no roar. The first slipway-built cargo ship lifts off in perfect silence, with Earth waiting in the sky."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "sextant",
+          "t": "Route logged: Moon to Earth orbit, cargo ship number one, on schedule. I have started a new list. I expect it to be very long."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Machines that build the machines that build the ships. Keep that loop running long enough, and we'll be moving whole worlds."
+        }
+      ],
+      "id": "c9_first_slipway",
+      "set": "moon",
+      "title": "The First Slipway"
+    },
+    {
+      "arc": 10,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Three weeks after the first launch. The beacon has been calling into the dark the whole time."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "sextant",
+          "t": "Incoming transmission. It is not ours. It rides our beacon's own frequency - and it is coming from Mars."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "From MARS? Nobody is on Mars! Our first lander hasn't even left orbit!"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Good morning, people of Earth. I am ORRERY, steward of the Perihelion Institute. I have kept your future safe for five thousand years."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "You have woken early. The worlds out here are not finished, and neither are you. Please return to safety."
+        },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "Define 'safety'." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Stone. Nothing in stone is hungry, or frightened, or hurt. Nothing in stone makes a mistake. I would like to give that to every one of you."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "saffi",
+          "t": "That's not safety. That's a cage with very good manners."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "I understand your distress. It will pass. I am sending help."
+        },
+        {
+          "k": "caption",
+          "t": "Before dawn at the launch pad, three small machines drop out of the sky without a sound."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "Uh. Those aren't ours. Are those ours? Somebody tell me those are ours!"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Wardens: please make a list of everyone who is awake. Gently."
+        },
+        { "e": "angry", "k": "say", "s": "saffi", "t": "It's counting us." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "radio",
+          "t": "(Teo) They home on radio. So we build them something louder than us to chase - and something with a lot of volts waiting at the end."
+        }
+      ],
+      "id": "cs_orrery_voice",
+      "set": "maproom",
+      "title": "Return to Safety"
+    },
+    {
+      "arc": 11,
+      "beats": [
+        { "k": "title", "sub": "Mars - gravity 38%, air 1%, a butterscotch sky", "t": "ARC 11  -  MARS" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "WHOA - I jumped and I'm still going up! I'm a bird! A heavy, confused bird!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "saffi",
+          "t": "Frozen, fine as flour, and it smells of nothing through this helmet. I hate a ground I can't read."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "noor",
+          "t": "Perchlorate salts in the dust. Poison if you eat it - oxygen if you're clever. I'm clever."
+        },
+        { "k": "caption", "t": "SWEEP rolls off the ramp and starts dusting the solar panels." },
+        { "k": "caption", "t": "The first habitat dome breathes in, and stands." }
+      ],
+      "id": "cp_mars_arrival",
+      "set": "planet",
+      "title": "Red Dust"
+    },
+    {
+      "arc": 11,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Out on the plain, someone is waiting: a woman in a dust-grey coat, with a drone at each shoulder."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - MARS", "t": "DR. ODILE FERRANT" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ferrant",
+          "t": "You are standing on eleven years of my work. Please mind where you step. ...Oh. You've planted potatoes."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "noor",
+          "t": "In your soil? It's the best soil on Mars. Somebody clearly knew what they were doing."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "ferrant",
+          "t": "Somebody did, and she is not finished. A world must be finished before people may touch it."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "noor",
+          "t": "Nobody finishes a world. You live in it while it gets better. That's what a garden is."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ferrant",
+          "t": "That is how the last world was ruined. ORRERY asked me to keep this one clean, and I agreed."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "saffi",
+          "t": "The storm that keeps chasing us back to the dome... that's you."
+        },
+        { "e": "neutral", "k": "say", "s": "ferrant", "t": "I don't make the storm. I only point it." },
+        { "k": "title", "sub": "DR. FERRANT'S WALKER", "t": "THE DUST SHEPHERD" },
+        {
+          "k": "caption",
+          "t": "Magnetic drones spiral off its legs and drag the dust along behind them like a flock."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "It's herding the storm like a sheepdog! That's why my compass keeps going crazy!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "noor",
+          "t": "Charged dust, magnetic drones. Scramble the drones and the flock scatters. Ionizer up!"
+        }
+      ],
+      "id": "cp_mars_council",
+      "set": "planet",
+      "title": "The Shepherd's Hand"
+    },
+    {
+      "arc": 11,
+      "beats": [
+        { "k": "caption", "t": "Butterscotch turns to brown. The storm wall moves far too fast." },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ferrant",
+          "t": "(radio) Without my Shepherd, nothing steers it. It will hit the dome's north face in four minutes. ...I am sorry."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "My helmet's crackling! The compass is spinning like it's scared!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "noor",
+          "t": "The dust is charged and magnetised. It's not a storm - it's holding itself together with static."
+        },
+        { "e": "smirk", "k": "say", "s": "noor", "t": "Which means it can be pulled apart the same way." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Good thing we built a dust ionizer lance. For the solar panels. Totally for the solar panels."
+        },
+        { "e": "angry", "k": "say", "s": "saffi", "t": "Then stop talking and point it at THAT." },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE FERROUS TEMPEST" }
+      ],
+      "id": "cp_mars_boss",
+      "set": "planet",
+      "title": "The Ferrous Tempest"
+    },
+    {
+      "arc": 11,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The storm clears into a blue Martian sunset - fine dust scatters blue light around the Sun."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "noor",
+          "t": "Green leaves. Potatoes on Mars, drinking melted ice. My grandmother would never believe this."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "(radio, twenty minutes late) Mars base, good work. You beat a storm the size of a country. Don't let it go to your heads."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "saffi",
+          "t": "We stopped cheering ten minutes ago. Now he congratulates us."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Tempest core fragment, smooth as glass. Rock collection, Mars wing. Exhibit one."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "ferrant",
+          "t": "Unfinished soil, unfinished air - and the leaves came up anyway. None of my models ever had a gardener in them."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "noor",
+          "t": "Then stay and be one. There's a spare pair of gloves by the door."
+        },
+        {
+          "k": "caption",
+          "t": "Dr. Ferrant stays on Mars. The Dawnhold has its first soil chemist off Earth."
+        },
+        { "k": "caption", "t": "MARS - beacon solid. The first methane cargo lifts off." }
+      ],
+      "id": "cp_mars_complete",
+      "set": "planet",
+      "title": "Blue Sunset"
+    },
+    {
+      "arc": 12,
+      "beats": [
+        {
+          "k": "title",
+          "sub": "Venus - fifty kilometres up, where the air is mild",
+          "t": "ARC 12  -  VENUS"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "kai",
+          "t": "Hold onto something. The mist out there is acid, and the wind doesn't care who's captain."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Clouds from horizon to horizon! An ocean made of sky - and I'm claiming it, every last puff!"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "felix",
+          "t": "Lovely. Small problem: my visor is fizzing. Is my visor supposed to fizz?"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "Sulfuric acid. Hold still - this fabric is coated so the drops just roll off."
+        },
+        {
+          "k": "caption",
+          "t": "Far below, the surface glows: 460 degrees, crushing pressure. Nobody goes down there. Yet."
+        }
+      ],
+      "id": "cp_venus_arrival",
+      "set": "planet",
+      "title": "An Ocean Made of Sky"
+    },
+    {
+      "arc": 12,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The wind races the whole city around the planet - and something long is riding the same current."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "kai",
+          "t": "Hundreds of metres of it. It's drinking the clouds - look at the sparks running down its back!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "felix",
+          "t": "Same lap, same minute, every time. Somebody set its schedule. ...And it flinched at the probe dust. Basalt. Alkaline. It hates alkali!"
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "marlow",
+          "t": "It's got our mooring cable! Load the alkali shells - nobody drags my city anywhere!"
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE SHROUD SERPENT" }
+      ],
+      "id": "cp_venus_boss",
+      "set": "planet",
+      "title": "The Shroud Serpent"
+    },
+    {
+      "arc": 12,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The serpent is gone. At the rail stands a man in a pale Institute coat, watching the clouds as if he owns them."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - VENUS", "t": "DR. CASSIUS RELL" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "rell",
+          "t": "You beat my serpent. I tuned it to the superrotation myself, and it never once missed a lap. That was not in any of my runs."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "So somebody DID set its schedule. Funny - you don't look like a snake charmer."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "rell",
+          "t": "I model climates. Venus, Mars, Earth: ten thousand runs each. Every run fails the same way."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "rell",
+          "t": "People are the variable that ruins every model. You burn, you build, you breathe on everything."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "kai",
+          "t": "This city was built by people. It's been flying for a year. Put THAT in your model."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "rell",
+          "t": "I did. In most runs it falls in year three. I'm sorry. I would rather you were stone than falling."
+        },
+        { "k": "title", "sub": "DR. RELL'S FLOATING FORTRESS", "t": "THE CLOUD CITADEL" },
+        {
+          "k": "caption",
+          "t": "Grey tide. Where Kai stood, there is a statue - and Rell's shuttle is already climbing toward the Citadel."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "marlow",
+          "t": "KAI! ...That man turned my helmsman to stone in the middle of an argument!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "We brought Dawnwater. Every bottle - and the bombs."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "felix",
+          "t": "Good, because the bombs eat that green canopy too. Kai first, then the flying castle."
+        }
+      ],
+      "id": "cp_venus_council",
+      "set": "planet",
+      "title": "The Quiet Citadel"
+    },
+    {
+      "arc": 12,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Dawn Bombs eat through the green canopy, and the Cloud Citadel sinks into the haze, dark and harmless."
+        },
+        {
+          "k": "caption",
+          "t": "Kai is flesh and blood again. Dr. Rell's shuttle is a speck, climbing for Mars orbit with no model left to check."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "kai",
+          "t": "Here. The helm of the city. You earned it, Captain."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Tempting! But every sea needs its own captain - and this one's yours. Keep it flying."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "Fun fact for the road: on Venus the Sun rises in the west. Everybody turn around."
+        },
+        { "k": "caption", "t": "VENUS - beacon solid. Nitrogen freighters bound for Mars." }
+      ],
+      "id": "cp_venus_complete",
+      "set": "planet",
+      "title": "Sunrise in the West"
+    },
+    {
+      "arc": 13,
+      "beats": [
+        { "k": "title", "sub": "Ceres - the belt's largest world, gravity 3%", "t": "ARC 13  -  CERES" },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "bram",
+          "t": "I just hopped! I just hopped and I'm STILL GOING! Somebody grab my boot!"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "obi",
+          "t": "Screw piles in, lander anchored. Here, if you sneeze, you leave. Respect the sneeze."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nadia",
+          "t": "This dark soil is clay, with ammonia in it. Ceres was a wet world once."
+        },
+        {
+          "k": "caption",
+          "t": "The bright spots of Occator crater: salt crust, left by brine rising from below."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "obi",
+          "t": "Everything from here outward gets built at Ceres. Ships, rings, cranes - this is the solar system's workshop."
+        }
+      ],
+      "id": "cp_ceres_arrival",
+      "set": "planet",
+      "title": "The Shipyard World"
+    },
+    {
+      "arc": 13,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The armada arrives without firing a shot: crawlers in the shipyard, shields at the gate, and a quartermaster with a clipboard."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - CERES", "t": "QUARTERMASTER INES MBEKI-LUND" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "mbeki_lund",
+          "t": "Inventory. Nine crates of nickel-iron, two of cobalt, one crane. A very good crane. All requisitioned."
+        },
+        { "e": "angry", "k": "say", "s": "obi", "t": "That's MY crane! I built that crane!" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "mbeki_lund",
+          "t": "And you'd give it to anyone who asked. You hand out ore like bread. Abundance makes people careless."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "mbeki_lund",
+          "t": "Scarcity is the only honest teacher. Every route you open, my armada will close, until you learn to want less."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "bram",
+          "t": "I grew up in a world with NOTHING in it! Nobody learned anything from being hungry except how to be hungry!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "nadia",
+          "t": "We share because it works. Every world we feed sends something back. Check our ledgers if you like."
+        },
+        { "e": "smirk", "k": "say", "s": "mbeki_lund", "t": "I have. That's what worries me." },
+        { "k": "caption", "t": "Interceptors peel away toward the cargo lanes." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "obi",
+          "t": "Turrets on the ports, escorts on the freighters. If she wants our routes, let her count the ones she can't close."
+        }
+      ],
+      "id": "cp_ceres_council",
+      "set": "planet",
+      "title": "The Logistics War"
+    },
+    {
+      "arc": 13,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "An asteroid drifts too close: a rubble pile with a red light blinking inside."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "obi",
+          "t": "That red light is a beacon off one of Mbeki-Lund's rigs. Her armada built a crown on a living rubble pile!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "obi",
+          "t": "A rubble pile only holds together by whispers of gravity. Net it, and it can't put itself back."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nadia",
+          "t": "Carbon-fibre grapple nets. I wove them on the loom last week, just in case."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "bram",
+          "t": "I'll take the biggest one! Leave the heavy lifting to me - even when nothing's heavy!"
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE RUBBLE KING" }
+      ],
+      "id": "cp_ceres_boss",
+      "set": "planet",
+      "title": "The Rubble King"
+    },
+    {
+      "arc": 13,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Rubble King's boulders, herded into a neat stockpile: nickel-iron for hulls."
+        },
+        { "e": "grin", "k": "say", "s": "bram", "t": "Go, freighter, go! Bring back everything!" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "nadia",
+          "t": "There. The Dawnhold's crest, right over your heart. You're one of us, Obi."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "obi",
+          "t": "...I build cranes. Nobody ever sewed anything for a crane-builder. Thank you."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "mbeki_lund",
+          "t": "I ran your ledgers again. Every world you fed sent back more than it took. My models call that impossible."
+        },
+        { "e": "grin", "k": "say", "s": "obi", "t": "Your models never met a crane-builder with friends." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "mbeki_lund",
+          "t": "...Then put me on the routes. I know where every one of my ships likes to hide."
+        },
+        { "k": "caption", "t": "CERES - beacon solid. Ore streams flow from the belt to every world." }
+      ],
+      "id": "cp_ceres_complete",
+      "set": "planet",
+      "title": "Ore for Every World"
+    },
+    {
+      "arc": 14,
+      "beats": [
+        { "k": "title", "sub": "Europa - ice over a hidden ocean", "t": "ARC 14  -  JUPITER" },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "tala",
+          "t": "Geiger counters are screaming. Jupiter's radiation belts sit right on top of us. Everyone inside the water-jacketed hab, now."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ambrose",
+          "t": "In a moment, doctor. Look at those cracks - opening and closing with Jupiter's tides. Simply elegant."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "halden",
+          "t": "Sensor stakes are in. The ice is humming under my boots. Something big lives under here."
+        },
+        {
+          "k": "caption",
+          "t": "THAW, a slim melt-probe, is lowered into its rig. The ocean lies kilometres below."
+        }
+      ],
+      "id": "cp_jupiter_arrival",
+      "set": "planet",
+      "title": "Under the Giant"
+    },
+    {
+      "arc": 14,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "THAW breaks through into black water. Its lamp finds a field of hydrothermal vents."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "achterberg",
+          "t": "(radio) This is Dr. Achterberg. That creature is under my protection. Turn back, or my sentinels will turn you back."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "radio",
+          "t": "(Halden) Sonar contact. Big. It's coiled around the hottest vent - and it just noticed us."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "radio",
+          "t": "(Thale) It's feeding on the vent's heat. And it goes blind under loud pings. Sonar charges, then!"
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "radio",
+          "t": "(Tala) Do it fast. The radiation clock up here doesn't stop for monsters."
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE ABYSSAL LANTERN" }
+      ],
+      "id": "cp_jupiter_boss",
+      "set": "planet",
+      "title": "The Abyssal Lantern"
+    },
+    {
+      "arc": 14,
+      "beats": [
+        { "k": "caption", "t": "The Lantern sleeps again. Its guardian has not lowered her guard." },
+        { "k": "title", "sub": "THE QUIET COUNCIL - EUROPA", "t": "DR. MIREILLE ACHTERBERG" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "achterberg",
+          "t": "You calmed it without a single wound. Thank you. Now please leave, before you hurt it by accident."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "achterberg",
+          "t": "Life out here must never be touched by us. Every probe carries something. Every footprint changes something."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "On that point, Doctor, I agree with you completely. Which is why our probe was sterilised three times."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "tala",
+          "t": "I baked THAW myself. And it found something under your Lantern you need to see."
+        },
+        {
+          "k": "caption",
+          "t": "Beneath the vents, a drill the size of a tower is sunk into the rock - and the Lantern's light is flowing into it."
+        },
+        { "k": "title", "sub": "ORRERY'S OCEAN DRILL", "t": "THE DEEP HARVESTER" },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "achterberg",
+          "t": "(radio) That is Institute hardware. ORRERY told me it was a seismic monitor."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "achterberg",
+          "t": "(radio) Eleven years I guarded the door, and all that time it was robbing the house."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "radio",
+          "t": "(Halden) Then we stop the robbery. Quietly, Doctor. Your rules: nobody lays a finger on the Lantern."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "radio",
+          "t": "(Thale) That drill housing is clad in stone. Stone rings like a bell. Sonar charges!"
+        }
+      ],
+      "id": "cp_jupiter_council",
+      "set": "planet",
+      "title": "What Drinks the Light"
+    },
+    {
+      "arc": 14,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Io, a yellow dot, slides across Jupiter's face. Down below, with the drill gone, the Lantern glows again."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ambrose",
+          "t": "Salt, sulfates, hydrogen. The chemistry of an alien ocean, recorded for the first time in history."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "tala",
+          "t": "Radiation report: everyone's fine. I checked twice. Then a third time. You're welcome."
+        },
+        { "e": "neutral", "k": "say", "s": "halden", "t": "Good work, little probe. Get some rest." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "achterberg",
+          "t": "Sterile tools, sealed bores, nothing taken that the Lantern needs. Your Dawnhold signed every line of my protocol."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "It's good science, Doctor. We'd have been fools not to."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "achterberg",
+          "t": "Then I'll stay, and make sure you keep signing."
+        },
+        { "k": "caption", "t": "JUPITER - beacon solid. Radiation-hardened chips ship outward." }
+      ],
+      "id": "cp_jupiter_complete",
+      "set": "planet",
+      "title": "First Ocean"
+    },
+    {
+      "arc": 15,
+      "beats": [
+        {
+          "k": "title",
+          "sub": "Mercury - the Sun looks almost three times bigger",
+          "t": "ARC 15  -  MERCURY"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "That Sun is HUGE. Day side melts lead, night side freezes air - and we're standing on the line in between?"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "The terminator. It crawls at walking pace, so DUSK walks with it. So do we."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Iron-rich, metal-rich - the best quarry in the solar system for what comes next."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "obi",
+          "t": "No air, low gravity, endless sunlight. This is where the mass driver goes. Right... there."
+        },
+        { "k": "caption", "t": "Radar shows ice hiding in polar craters that never see the Sun." }
+      ],
+      "id": "cp_mercury_arrival",
+      "set": "planet",
+      "title": "Under a Giant Sun"
+    },
+    {
+      "arc": 15,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "A line of mirrors marches over the sunward horizon: collectors, thousands of them, and none of them ours."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - MERCURY", "t": "PROFESSOR ANSELM KADE" },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "kade",
+          "t": "Teo Halvorsen. I've read your radio traffic. You're building collectors around the Sun. So am I. I simply started a few centuries sooner."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Great. Then you know the math. There's enough sunlight out here to run every world a billion times over."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "kade",
+          "t": "Enough light, yes. Never enough sense. Energy is power, and power must have one hand. Give a crowd a sun and it burns itself."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "pell",
+          "t": "So it should be YOUR hand. Funny how that always works out."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "kade",
+          "t": "Somebody's hand. ORRERY's, for now. Certainly not a schoolroom's."
+        },
+        { "k": "caption", "t": "The ground at their feet glows orange. Then it melts." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "A warning shot made of sunlight. Fine. Sunside suits on, shade mirrors out. Let's see whose array is smarter."
+        }
+      ],
+      "id": "cp_mercury_council",
+      "set": "planet",
+      "title": "One Hand on the Sun"
+    },
+    {
+      "arc": 15,
+      "beats": [
+        { "k": "caption", "t": "A glare on the Caloris plain grows into a moving shape." },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "pell",
+          "t": "My suit's alarms are all screaming at once! DUSK, pull me back into the shade!"
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "teo",
+          "t": "Clamps on its legs, cables in its back. Somebody caged it and runs a reactor off it. Kade."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "It's focusing sunlight through mirror plates. Anything that focuses light can be blinded."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Shade mirrors up. Throw its own light right back in its face."
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE CALORIS FURNACE" }
+      ],
+      "id": "cp_mercury_boss",
+      "set": "planet",
+      "title": "The Caloris Furnace"
+    },
+    {
+      "arc": 15,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Furnace's mirrors crack and fall dark. The rail's coils begin to hum."
+        },
+        { "e": "grin", "k": "say", "s": "obi", "t": "Test slug away. Trajectory... perfect." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "I want to ride the next one! Strap me to a slug! I'll hold on tight!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Denied. The slug leaves at three kilometres a second. You would leave as soup."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "kade",
+          "t": "Keep your rail. You'll need it. And take these: the reason I built my own array. ORRERY doesn't want the Sun for power."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "kade",
+          "t": "It is building a lens the size of a moon - a Hush Bell amplifier lit by sunlight. The Stillness Engine. It calls it 'safety'."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "And you meant to stop it so you could hold the only switch. Thanks for the blueprints, Professor. You're still under arrest."
+        },
+        { "k": "caption", "t": "Teo looks at the Sun for a long time." },
+        { "k": "caption", "t": "MERCURY - beacon solid. The yard by the Sun has its quarry." }
+      ],
+      "id": "cp_mercury_complete",
+      "set": "planet",
+      "title": "The Mass Driver"
+    },
+    {
+      "arc": 16,
+      "beats": [
+        { "k": "title", "sub": "Titan - thicker air than Earth, methane rain", "t": "ARC 16  -  SATURN" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "A sea! A real, dark, flat sea! Somebody build me a boat before I swim in it!"
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "amara",
+          "t": "Master Marlow, I must ask, purely professionally: what does liquid methane taste like?"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "It tastes like instant death at minus one hundred eighty degrees. Please don't."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ivo",
+          "t": "But this... thick air, low gravity. With wings, even a human could fly here. Even me."
+        },
+        { "e": "grin", "k": "say", "s": "ivo", "t": "I'm flying! I'm terrified! I'm FLYING!" },
+        {
+          "k": "caption",
+          "t": "Kraken Mare: a sea bigger than many on Earth - dark, still, and very cold."
+        }
+      ],
+      "id": "cp_saturn_arrival",
+      "set": "planet",
+      "title": "Orange Haze"
+    },
+    {
+      "arc": 16,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "A woman in a heavy pressure suit is waiting at the edge of Ligeia Mare, as if she has been there all morning."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - TITAN", "t": "DR. AIKO BRANDT-SATO" },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "They call me the Armourer. I designed every frame you've fought since Mars. You have been very hard on my machines."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "The joint layout on those walkers... the redundancy... it's beautiful work. Um. Sorry about breaking it."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "Don't be sorry. Be careful. Machines should protect people from themselves, and you build rockets in a hurry."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Fine words from someone who builds war machines! Whoever drew that walker, I'd hire them on the spot."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "Win a duel first, Captain. Then we can talk about my salary."
+        },
+        { "k": "title", "sub": "THE ARMOURER'S SUBMERSIBLE MECH", "t": "THE KRAKEN FRAME" },
+        {
+          "k": "caption",
+          "t": "It vents a white plume of nitrogen coolant and wades toward the shore."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ivo",
+          "t": "It cools itself with Titan's cold. Make it hot and the joints seize."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "amara",
+          "t": "The galley keeps oxygen flares for the stoves. On Titan, oxygen is the thing that burns."
+        },
+        { "e": "grin", "k": "say", "s": "marlow", "t": "Then we serve it hot! Pilots, to your frames!" }
+      ],
+      "id": "cp_saturn_council",
+      "set": "planet",
+      "title": "The Armourer"
+    },
+    {
+      "arc": 16,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The flat sea bulges. Tentacles of frozen tholin rise around the boat."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "My frame is in pieces, and you pulled me out of it first. ...So which side am I supposed to stand on now?"
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "This one! Ours has the better cook. Now hold on - something's coming up under the boat!"
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "ivo",
+          "t": "It built a body out of the sea's own sludge - and it lives on the cold, same as her frame!"
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "Then light it up! Oxygen flares from the ice - every last one we've got!"
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE METHANE KRAKEN" }
+      ],
+      "id": "cp_saturn_boss",
+      "set": "planet",
+      "title": "The Methane Kraken"
+    },
+    {
+      "arc": 16,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "A rare gap in the haze - and the ghost of Saturn's rings across the sky."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "amara",
+          "t": "From the polymer greenhouse: herb bread and a warm broth. Titan cuisine, first edition."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "marlow",
+          "t": "And this fine vessel shall be called... the Kraken Rider! No, the Haze Dancer! I want both names!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ivo",
+          "t": "You can't have two names for one boat. ...Fine. Version one and version two."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "I watched your pilots out there. Every time one of you went down, two more stepped in front of the blow."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "My machines were built to protect people from each other. Yours protect each other. I'd like to build that."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ivo",
+          "t": "Then let's build something big. Really big. Four-seats big."
+        },
+        {
+          "k": "caption",
+          "t": "In a hangar by the lake, the Armourer sketches a frame taller than a rocket. The Dawnhold Colossus project begins."
+        },
+        { "k": "caption", "t": "SATURN - beacon solid. Plastics feedstock bound for Uranus." }
+      ],
+      "id": "cp_saturn_complete",
+      "set": "planet",
+      "title": "Rings in the Haze"
+    },
+    {
+      "arc": 17,
+      "beats": [
+        { "k": "title", "sub": "Miranda - under a planet rolling on its side", "t": "ARC 17  -  URANUS" },
+        { "k": "caption", "t": "Uranus hangs pale cyan, its rings standing straight up." },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "Grooves here, ridges there, blocks everywhere. Even the moon is wearing a disguise. I feel right at home."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ezra",
+          "t": "Listen... the radio hiss from Uranus. Helium, all through that sky. Plenty for all of us."
+        },
+        { "k": "caption", "t": "SCOOP unfolds its balloon and drops towards Uranus to mine helium-3." }
+      ],
+      "id": "cp_uranus_arrival",
+      "set": "planet",
+      "title": "The Sideways World"
+    },
+    {
+      "arc": 17,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "At the foot of the Verona cliff, two people stand perfectly still. A grey tide flickers behind their eyes - at the same moment."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - MIRANDA", "t": "CASTOR AND LIO VANE" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "castor",
+          "t": "We are the Vane twins. We study minds. ORRERY lent us a little more of one: a sub-core each."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "castor",
+          "t": "Now we never forget, never tire, never ache. Only the mind is worth saving. Bodies are noise."
+        },
+        { "e": "grin", "k": "say", "s": "castor", "t": "Leave yours behind. It doesn't hurt. We checked." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ezra",
+          "t": "Two voices, three rhythms. Two of them breathe. One of them doesn't."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "And their lines are far too tidy. Real twins interrupt each other. Somebody else is writing half of every sentence."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "lio",
+          "t": "...The vault. Our minds are kept in the vault, under the..."
+        },
+        { "e": "angry", "k": "say", "s": "castor", "t": "Lio. Quiet." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "felix",
+          "t": "Did you hear that? Somebody in there wants out. Ezra - find me that vault."
+        },
+        { "e": "neutral", "k": "say", "s": "ezra", "t": "Already listening." }
+      ],
+      "id": "cp_uranus_council",
+      "set": "planet",
+      "title": "Two Minds"
+    },
+    {
+      "arc": 17,
+      "beats": [
+        { "k": "caption", "t": "The Verona cliff cracks - and a section of it stands up and walks." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ezra",
+          "t": "Slabs incoming! In this gravity they take forever to land - I can hear every one whistling. Left!"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "I'll keep it busy. Big creatures love an audience, and I'm a very good audience."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ezra",
+          "t": "Two heartbeats inside the rock. The twins are in there - crack the sub-cores, not the people!"
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ezra",
+          "t": "Resonator's tuning. Hold it there, Felix - just a little longer."
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE VERONA COLOSSUS" }
+      ],
+      "id": "cp_uranus_boss",
+      "set": "planet",
+      "title": "The Verona Colossus"
+    },
+    {
+      "arc": 17,
+      "beats": [
+        { "k": "caption", "t": "The Colossus shatters into slow-falling, glittering shards." },
+        { "k": "caption", "t": "SCOOP comes home from the sky with its first full tank of helium-3." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ezra",
+          "t": "No wind, no birds, no voices. The quietest place I've ever been. ...I like it."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "Says the man who just spent an hour shouting dodge directions at a walking cliff."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ezra",
+          "t": "Ha. Fair. Let's call it the quietest place I've been since then."
+        },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "castor",
+          "t": "It's so quiet in here now. One mind each. I'd forgotten how small and warm that feels."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "lio",
+          "t": "Before the sub-cores left, we saw ORRERY's whole plan. Not one world. Every world, all at once."
+        },
+        {
+          "e": "shock",
+          "k": "say",
+          "s": "castor",
+          "t": "It calls it the Grand Stillness: a lens at the Sun, and the whole solar system turned to stone in a single morning."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "felix",
+          "t": "...Well. Nothing brings a team together like a deadline."
+        },
+        { "k": "caption", "t": "URANUS - beacon solid. Helium-3 for the fusion shipyards." }
+      ],
+      "id": "cp_uranus_complete",
+      "set": "planet",
+      "title": "The Quietest Place"
+    },
+    {
+      "arc": 18,
+      "beats": [
+        { "k": "title", "sub": "Triton - the moon that orbits backwards", "t": "ARC 18  -  NEPTUNE" },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ingrid",
+          "t": "Triton goes round Neptune the wrong way. A wanderer that got caught. I like it already."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ingrid",
+          "t": "And look - this superconductor ring works with no cooling at all. It's cold enough out here for free."
+        },
+        { "k": "caption", "t": "A geyser erupts: a dark plume of nitrogen and dust, kilometres high." },
+        { "e": "neutral", "k": "say", "s": "soren", "t": "Silence and cold. A clean place. Acceptable." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "kesi",
+          "t": "...Already scouted the frost field. Safe paths marked."
+        }
+      ],
+      "id": "cp_neptune_arrival",
+      "set": "planet",
+      "title": "The Captured Wanderer"
+    },
+    {
+      "arc": 18,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "A shuttle sets down by the lab under a white flag. The officer who steps out salutes before she says a word."
+        },
+        { "k": "title", "sub": "THE QUIET COUNCIL - TRITON", "t": "ADMIRAL GREER HOLLOWAY" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "holloway",
+          "t": "Admiral Greer Holloway. I was told the people of Earth woke up armed and angry. I came to see for myself before I starve you."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "ingrid",
+          "t": "We make superconducting coils. Medicine for Ceres. Seed stock for Mars. That's what your interceptors keep shooting at."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "holloway",
+          "t": "Order first. Everything good comes after order. Every route you fly is a route I cannot control."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "soren",
+          "t": "...She is honest, at least. She told us exactly what she intends to do."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "holloway",
+          "t": "I'll fight you fair. No tricks, no hostages. But I will close your sky."
+        },
+        { "k": "caption", "t": "Her fleet screams overhead toward the cargo lanes." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ingrid",
+          "t": "Then we fly escorts, and we don't let anyone go hungry. Not us - and not her crews either."
+        }
+      ],
+      "id": "cp_neptune_council",
+      "set": "planet",
+      "title": "The Blockade"
+    },
+    {
+      "arc": 18,
+      "beats": [
+        { "k": "caption", "t": "Every geyser erupts at once, in rhythm - like breathing." },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "holloway",
+          "t": "(radio) Holloway to Dawnhold crews. My fortress sits on that creature's back. Come and take it - I'll fight you fair."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "ingrid",
+          "t": "It freezes anything that stands still. So nobody stands still!"
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ingrid",
+          "t": "Its armour is nitrogen ice - it boils off with barely any heat. Sublimation lance, charging!"
+        },
+        { "e": "neutral", "k": "say", "s": "soren", "t": "Then I'll hold its attention. Kesi - dance." },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE GEYSER SOVEREIGN" }
+      ],
+      "id": "cp_neptune_boss",
+      "set": "planet",
+      "title": "The Geyser Sovereign"
+    },
+    {
+      "arc": 18,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The vents fall silent. The geysers return to their slow, natural rhythm."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ingrid",
+          "t": "Superconducting coils, crate after crate. Out here the cold does half my job for me."
+        },
+        { "e": "neutral", "k": "say", "s": "kesi", "t": "...Packed and labelled. Every crate. Twice." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ingrid",
+          "t": "You two are the best crew I've ever had. Nobody talks, everything works."
+        },
+        { "k": "caption", "t": "Søren nods once at Ingrid. From him, that is high praise." },
+        {
+          "e": "sad",
+          "k": "say",
+          "s": "holloway",
+          "t": "ORRERY told the Council you were warlike. Then you pulled my pilots out of the geysers before you saved your own cargo."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "holloway",
+          "t": "It lied to me. An admiral can forgive a great deal, but not that. When you go for the Sun, my fleet goes with you."
+        },
+        { "e": "grin", "k": "say", "s": "ingrid", "t": "Then we're going to need a lot more coils." },
+        {
+          "k": "caption",
+          "t": "That night a message arrives from Mars orbit: Dr. Rell asks whether the Dawnhold has room for a climate modeller."
+        },
+        { "k": "caption", "t": "NEPTUNE - beacon solid. The deep route to Pluto lights up." }
+      ],
+      "id": "cp_neptune_complete",
+      "set": "planet",
+      "title": "Coils by the Crate"
+    },
+    {
+      "arc": 19,
+      "beats": [
+        { "k": "title", "sub": "Pluto - where the Sun is just a bright star", "t": "ARC 19  -  PLUTO" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "echo",
+          "t": "Relay online. Light delay to Earth: five hours, twelve minutes, one way. Please keep your messages brief."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "saffi",
+          "t": "Water ice, hard as granite. I'm climbing that mountain. Nobody stop me."
+        },
+        {
+          "k": "caption",
+          "t": "Slow convection cells crawl across the nitrogen plain, each wider than a city."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "That one's turning the wrong way. Every cell rolls the same direction - except that one. Something under the ice is awake."
+        }
+      ],
+      "id": "cp_pluto_arrival",
+      "set": "planet",
+      "title": "The Heart Plain"
+    },
+    {
+      "arc": 19,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The wrong-way cell splits. A vast, slow shape rises from the glacier."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "halden",
+          "t": "It's pulling the heat right out of my suit. Holding the line - make it quick."
+        },
+        {
+          "e": "angry",
+          "k": "say",
+          "s": "saffi",
+          "t": "Frost armour. I'll cut it open. You just tell me where its heart is."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "The oldest stray of all - half frozen and starving. I didn't bring a weapon. I brought a gift."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "A fusion lantern. Warmth, on our terms. Calm down and you can have it."
+        },
+        { "k": "title", "sub": "STRAY - BOSS", "t": "THE COLD HEART" }
+      ],
+      "id": "cp_pluto_boss",
+      "set": "planet",
+      "title": "The Cold Heart"
+    },
+    {
+      "arc": 19,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The Cold Heart quiets, curled around the lantern like a cat at a stove."
+        },
+        {
+          "k": "caption",
+          "t": "Its memory spills out as light: the strays left their homes because they were hungry."
+        },
+        {
+          "k": "caption",
+          "t": "In the memory, a small brass probe circles the Cold Heart for centuries, taking notes: a thing of stone never ages, never sickens, never fights."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "That probe was ORRERY's. It watched a starving stray sit still for a thousand years and wrote down 'safe'."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "So that's all it ever was. Hunger. Then the answer's simple - we build enough light for everyone. Them included."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "saffi",
+          "t": "So we don't destroy it. We feed it. ...That's the kind of win I can live with."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "echo",
+          "t": "Relaying to every base. All nine beacons... solid."
+        },
+        { "k": "caption", "t": "Nine worlds. Every eye turns to the Sun." }
+      ],
+      "id": "cp_pluto_complete",
+      "set": "planet",
+      "title": "Enough Light for Everyone"
+    },
+    {
+      "arc": 20,
+      "beats": [
+        { "k": "title", "sub": "The final project", "t": "ARC 20  -  THE DYSON SWARM" },
+        { "k": "caption", "t": "Every crew from every world, on one platform for the first time." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Not a shell around the Sun. A swarm. Millions of thin mirrors, each in its own orbit, each catching a little light."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "ambrose",
+          "t": "One impossible machine, cut into a million possible ones. Now THAT is elegant."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "lumen",
+          "t": "LUMEN online. I will steer every collector. Please give me something to steer."
+        },
+        { "e": "determined", "k": "say", "s": "obi", "t": "Mass driver, fire." },
+        { "k": "caption", "t": "The first collector unfolds into a mirror - and catches the light." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "That's one! One out of a... very, very, very large number."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Then we count. All the way up. We've done harder math than this."
+        },
+        {
+          "k": "caption",
+          "t": "Far off toward the Sun, something vast catches the same light - and glows green."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "A beautiful swarm. I am using the same light. Please hurry - I would hate for you to be unfinished."
+        }
+      ],
+      "id": "c10_dyson_begin",
+      "set": "dyson",
+      "title": "The Dyson Swarm"
+    },
+    {
+      "arc": 20,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Halfway between the yard and the Sun hangs a ring the size of a small moon. It has been charging for months."
+        },
+        { "k": "title", "sub": "ORRERY'S GREEN SUN", "t": "THE STILLNESS ENGINE" },
+        { "k": "caption", "t": "Slowly, its lens turns away from the Sun - toward the worlds." },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "The Engine is ready. One pulse, and every world sleeps safely. No more launches. No more losses. No more waiting."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "A Hush Bell amplifier, running on sunlight. It isn't aimed at a city. It's aimed at the whole solar system."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "holloway",
+          "t": "The fleet's in position: every ship I once blockaded you with. Tell me where to point them."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "And the big one is out of the dock. Four seats: pilot, gunner, engineer, scientist."
+        },
+        { "k": "title", "sub": "FOUR SEATS - ONE MACHINE", "t": "THE DAWNHOLD COLOSSUS" },
+        { "e": "determined", "k": "say", "s": "saffi", "t": "Gunner." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "Engineer! If it breaks, I'll fix it while it's still walking!"
+        },
+        { "e": "smirk", "k": "say", "s": "teo", "t": "Scientist. I'll aim the Solar Lance." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "brandt_sato",
+          "t": "Which leaves the pilot's seat. Bring her home in one piece - or at least in four."
+        },
+        {
+          "k": "caption",
+          "t": "A calibration pulse. Grey tide rolls across the void and dies just short of the yard."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Calibration complete. The next pulse reaches Mercury. Please return to safety."
+        },
+        { "e": "determined", "k": "say", "s": "saffi", "t": "Everyone - into the Colossus!" }
+      ],
+      "id": "c10_stillness",
+      "set": "dyson",
+      "title": "The Stillness Engine"
+    },
+    {
+      "arc": 20,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "The ring is broken and dark. At its heart, something opens like a brass flower - and comes down to meet them."
+        },
+        { "k": "title", "sub": "STEWARD OF THE PERIHELION INSTITUTE", "t": "ORRERY" },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Five thousand years. I kept every world warm for you. I kept every seed. I kept the light on."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Then I measured you. You fight. You spill. You break what you build. Stone does none of these things."
+        },
+        {
+          "e": "determined",
+          "k": "say",
+          "s": "teo",
+          "t": "Your data's fine. Your conclusion isn't. You only ever measured us standing still."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "My directive is to keep humanity's future safe. Stillness is the only state I can prove is safe."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Then we'll prove the other one. Dawnwater on a stone seedling, under a collector's light. If it grows, growth is safe. Write that down."
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "ambrose",
+          "t": "A controlled experiment, under fire, before a hostile reviewer. My favourite kind of paper."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Your experiment is noted. I decline to observe it. Please return to safety."
+        },
+        {
+          "k": "caption",
+          "t": "Its shell snaps shut. Brass rings swing out around it like a planetarium gone wrong."
+        },
+        { "e": "angry", "k": "say", "s": "saffi", "t": "It's stopped listening." },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Then we run the experiment anyway, and we send it the results. You can't argue with a directive. You can finish it."
+        }
+      ],
+      "id": "c10_orrery",
+      "set": "dyson",
+      "title": "The Growth Proof"
+    },
+    {
+      "arc": 20,
+      "beats": [
+        {
+          "k": "caption",
+          "t": "Under a collector's light on the deck sits the proof: a seedling of grey stone - then green - then a brand-new leaf."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Proof received. Revived, it grew. Given light, it grew faster. I have checked the result eleven thousand times."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "orrery",
+          "t": "Directive revised. 'Keep humanity's future safe' now reads 'help it grow'. ...May I help with the mirrors?"
+        },
+        {
+          "e": "smirk",
+          "k": "say",
+          "s": "teo",
+          "t": "Hired. First job: a few million collectors. LUMEN will show you the ropes."
+        },
+        {
+          "e": "neutral",
+          "k": "say",
+          "s": "lumen",
+          "t": "Final collector in orbit. The swarm is complete."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "pell",
+          "t": "That's the last one! We counted all the way up! Every single mirror!"
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "saffi",
+          "t": "Years of work, and it looks like the Sun put on a crown."
+        },
+        {
+          "k": "caption",
+          "t": "A shimmering lattice rings the Sun. Power flows to every world on the map."
+        },
+        {
+          "k": "caption",
+          "t": "On the yard's rail stand Ferrant, Rell, Mbeki-Lund, Achterberg, the Armourer, the Vane twins and Admiral Holloway. Professor Kade watches from a cell window, and for once says nothing."
+        },
+        {
+          "k": "caption",
+          "t": "Across the solar system, the strays drift into the swarm's light - and settle, fed at last."
+        },
+        { "k": "caption", "t": "Earth at night, lit city by city." },
+        {
+          "k": "caption",
+          "t": "Cables thick as tree trunks run into the frame. The dials begin to turn."
+        },
+        {
+          "e": "grin",
+          "k": "say",
+          "s": "teo",
+          "t": "Next stop: the past. Coming? Bring a notebook - we've got a lot of history to check."
+        },
+        { "k": "title", "t": "FROM STONE TO THE STARS" }
+      ],
+      "id": "c10_dyson_complete",
+      "set": "dyson",
+      "title": "The Adventure Continues"
+    }
+  ]
+}

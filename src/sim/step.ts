@@ -1,0 +1,73 @@
+// One fixed simulation tick (1 / Config.SIM_HZ seconds), in the source's order: environment, power, every building in
+// placement order, then belts from the end of each line backwards, stats; then the player's crafting queue, node
+// regrowth, worker XP and the story.
+import { stepCrafting, stepNodes } from './crafting';
+import { rebuildTopo, stepBelt, stepInserter, stepUnloader } from './logistics';
+import { stepPower } from './power';
+import { stepExtractor, stepLab, stepMachine, stepSpecial } from './production';
+import { stepPeople } from './people';
+import { randInt } from './rng';
+import { stepStats } from './stats';
+import { storyCheck } from './story';
+import { def, emit, notify, setStatus, type World } from './world';
+
+/** Day clock and thunderstorms (World envLoop): storms every STORM_EVERY s for STORM_LENGTH s. */
+function stepEnv(w: World): void {
+  const cfg = w.db.data.config;
+  const env = w.state.env;
+  const before = env.clock;
+  env.clock = (env.clock + (w.db.dt * 24) / cfg.DAY_SECONDS) % 24;
+  if (env.clock < before) env.day += 1;
+  if (!w.state.settings.storms) {
+    env.storm = false;
+    return;
+  }
+  if (env.stormAt === 0) env.stormAt = w.state.tick + randInt(w.state, cfg.STORM_EVERY[0], cfg.STORM_EVERY[1]) * w.db.hz;
+  if (!env.storm && w.state.tick >= env.stormAt) {
+    env.storm = true;
+    env.stormAt = w.state.tick + cfg.STORM_LENGTH * w.db.hz;
+    notify(w, 'A thunderstorm rolls in. Lightning rods are live!', 'info');
+    emit(w, { type: 'storm', on: true });
+  } else if (env.storm && w.state.tick >= env.stormAt) {
+    env.storm = false;
+    env.stormAt = w.state.tick + randInt(w.state, cfg.STORM_EVERY[0], cfg.STORM_EVERY[1]) * w.db.hz;
+    emit(w, { type: 'storm', on: false });
+  }
+}
+
+function tick(w: World): void {
+  w.state.tick += 1;
+  stepEnv(w);
+  if (w.rt.topoDirty) rebuildTopo(w);
+  stepPower(w);
+  for (const b of w.state.buildings) {
+    const k = def(w, b).kind;
+    if (k === 'machine') stepMachine(w, b);
+    else if (k === 'extractor') stepExtractor(w, b);
+    else if (k === 'lab') stepLab(w, b);
+    else if (k === 'unloader') stepUnloader(w, b);
+    else if (k === 'inserter') stepInserter(w, b);
+    else if (k === 'special' || k === 'lamp') stepSpecial(w, b);
+    else if (k === 'hub' || k === 'tbay') {
+      // Drone Hubs / Roboports / Terraform Bays draw power; their drones and bots are a later wave (Services/Logistics)
+      b.wants = true;
+      setStatus(b, b.sat > 0 ? 'working' : 'no_power');
+    }
+  }
+  for (const b of w.rt.beltOrder) stepBelt(w, b);
+  stepStats(w);
+  stepCrafting(w);
+  stepNodes(w);
+  stepPeople(w);
+  if (w.state.tick % w.db.hz === 0) storyCheck(w);
+}
+
+/** Advances the world by n ticks (default 1). */
+export function step(w: World, n = 1): void {
+  for (let i = 0; i < n; i++) tick(w);
+}
+
+/** Advances the world by whole seconds (rounded down to ticks). */
+export function stepSeconds(w: World, seconds: number): void {
+  step(w, Math.floor(seconds * w.db.hz + 1e-9));
+}

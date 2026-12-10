@@ -1,0 +1,60 @@
+// World creation and save / load. A save is the WorldState as plain JSON; the runtime caches are rebuilt on load.
+import type { GameData } from '../data/types';
+import { placeAuto, register } from './buildings';
+import { buildDb } from './db';
+import { markModsDirty } from './mods';
+import { startStory } from './story';
+import type { WorldState } from './types';
+import {
+  defaultData, homeWorld, initialState, newRuntime, resolveMap, type CreateWorldOptions, type World,
+} from './world';
+
+/**
+ * A new world: the map (ASCII rows, a MapSpec, or the seeded generator), the Dawnhold storehouse at the camp (every
+ * Dawnhold owns one), and the main story track started at its first chapter.
+ */
+export function createWorld(opts: CreateWorldOptions = {}): World {
+  const db = buildDb(opts.data ?? defaultData);
+  const spec = resolveMap(opts);
+  const state = initialState(db, spec, opts);
+  const w: World = { state, db, rt: newRuntime(state), events: [] };
+  if (opts.storehouse !== false) {
+    const [cx, cz] = opts.storehouse ?? spec.storehouse ?? [Math.floor(spec.width / 2) - 1, Math.floor(spec.height / 2) - 1];
+    const r = placeAuto(w, homeWorld(w), 'storehouse', cx, cz, 0);
+    if (!r.ok) throw new Error(`createWorld: can't place the storehouse at ${cx},${cz}: ${r.error}`);
+  }
+  startStory(w);
+  return w;
+}
+
+export interface SaveFile {
+  format: 'rc-factory-save';
+  version: 1;
+  state: WorldState;
+}
+
+/** A deep copy of the state, ready for JSON.stringify. */
+export function serialize(w: World): SaveFile {
+  return { format: 'rc-factory-save', version: 1, state: JSON.parse(JSON.stringify(w.state)) as WorldState };
+}
+
+/** Rebuilds a world from a save (or a bare WorldState). Buildings whose id no longer exists are dropped. */
+export function deserialize(save: SaveFile | WorldState, data: GameData = defaultData): World {
+  const raw = 'format' in save ? save.state : save;
+  if (raw.version !== 1) throw new Error(`unsupported save version ${String(raw.version)}`);
+  const state = JSON.parse(JSON.stringify(raw)) as WorldState;
+  const db = buildDb(data);
+  state.buildings = state.buildings.filter((b) => db.buildings.has(b.id));
+  const w: World = { state, db, rt: newRuntime(state), events: [] };
+  for (const b of state.buildings) register(w, b);
+  markModsDirty(w);
+  return w;
+}
+
+export function saveToJson(w: World): string {
+  return JSON.stringify(serialize(w));
+}
+
+export function loadFromJson(json: string, data: GameData = defaultData): World {
+  return deserialize(JSON.parse(json) as SaveFile, data);
+}

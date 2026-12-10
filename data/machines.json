@@ -1,0 +1,1107 @@
+{
+  "AMMO": "coil_slug",
+  "MOD_KEYS": ["mech_hp", "mech_dmg"],
+  "buildings": [
+    {
+      "arc": 11,
+      "bay": { "regen": 0.02, "resupply": 60, "slots": 6 },
+      "cats": ["mechbay"],
+      "desc": "Builds machines from factory parts, deploys them onto its apron, repairs wrecks and rearms coil slugs from this world's store. Docked machines regain 2% integrity per second while the bay is powered.",
+      "facility": "factory",
+      "h": 14,
+      "id": "mech_bay",
+      "kind": "machine",
+      "name": "Mech Bay",
+      "power": 300,
+      "size": [6, 6],
+      "speed": 1,
+      "worker": true
+    },
+    {
+      "arc": 10,
+      "desc": "Arcs to the nearest robot and jumps to two more. Every third discharge is an EMP that stuns robots.",
+      "h": 16,
+      "id": "tesla_coil_tower",
+      "kind": "special",
+      "name": "Tesla Coil Tower",
+      "power": 80,
+      "size": [2, 2],
+      "turret": { "cd": 2, "chain": 3, "chainRange": 25, "damage": 30, "dtype": "energy", "range": 45, "stunEvery": 3 }
+    },
+    {
+      "arc": 10,
+      "desc": "Long range, slow and hard-hitting. Draws one coilgun slug per shot from this world's storehouse.",
+      "h": 9,
+      "id": "coilgun_turret",
+      "kind": "special",
+      "name": "Coilgun Turret",
+      "power": 60,
+      "size": [2, 2],
+      "turret": { "ammoItem": "coil_slug", "cd": 3, "damage": 90, "dtype": "kinetic", "radius": 4, "range": 110 }
+    },
+    {
+      "arc": 12,
+      "desc": "A 40-stud dome. People inside take 60% less damage until the dome has soaked 800; stone pulses break on it. Recharges on power.",
+      "h": 7,
+      "id": "shield_dome_generator",
+      "kind": "special",
+      "name": "Shield Dome Generator",
+      "power": 200,
+      "shield": { "absorb": 800, "mult": 0.4, "radius": 40, "regen": 40, "stonePulse": 150 },
+      "size": [3, 3]
+    },
+    {
+      "arc": 12,
+      "desc": "One shot: when a hostile steps within 9 studs it stuns every robot within 18. Rearms after 30 s using one battery from the store.",
+      "h": 1,
+      "id": "emp_mine",
+      "kind": "special",
+      "name": "EMP Mine",
+      "power": 0,
+      "size": [1, 1],
+      "turret": {
+        "cd": 0,
+        "damage": 40,
+        "dtype": "emp",
+        "oneShot": true,
+        "radius": 18,
+        "range": 9,
+        "rearm": 30,
+        "rearmItem": "battery"
+      }
+    },
+    {
+      "arc": 12,
+      "desc": "Pulses every hostile within 32 studs. Sonic damage cracks stone armour twice as hard.",
+      "h": 8,
+      "id": "sonic_emitter",
+      "kind": "special",
+      "name": "Sonic Emitter",
+      "power": 90,
+      "size": [2, 2],
+      "turret": { "area": true, "cd": 1.2, "damage": 24, "dtype": "sonic", "radius": 32, "range": 32 }
+    }
+  ],
+  "items": [
+    {
+      "arc": 10,
+      "cat": "component",
+      "color": "8f99a3",
+      "desc": "An iron slug with a copper driving band. Coil weapons fire it with magnets, not powder: mechs and turrets draw them from the storehouse.",
+      "id": "coil_slug",
+      "name": "Coilgun Slug",
+      "stack": 200,
+      "value": 3
+    },
+    {
+      "arc": 10,
+      "cat": "building",
+      "color": "7fd3ff",
+      "desc": "Arcs lightning through up to three robots at once; every third arc is an EMP that stuns them.",
+      "id": "tesla_coil_tower",
+      "name": "Tesla Coil Tower",
+      "place": "tesla_coil_tower",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 10,
+      "cat": "building",
+      "color": "8f99a3",
+      "desc": "A long-range magnetic gun that guards launch pads and cargo ports. Fires coilgun slugs from the storehouse.",
+      "id": "coilgun_turret",
+      "name": "Coilgun Turret",
+      "place": "coilgun_turret",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 11,
+      "cat": "building",
+      "color": "f5b041",
+      "desc": "Builds, deploys, repairs and rearms the Dawnhold's machines.",
+      "id": "mech_bay",
+      "name": "Mech Bay",
+      "place": "mech_bay",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 12,
+      "cat": "building",
+      "color": "4fc3f7",
+      "desc": "A plasma-window dome: people inside take 60% less damage and stone pulses break on it.",
+      "id": "shield_dome_generator",
+      "name": "Shield Dome Generator",
+      "place": "shield_dome_generator",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 12,
+      "cat": "building",
+      "color": "ffd166",
+      "desc": "Buried coil and capacitor. Stuns every robot within 18 studs, then rearms from a storehouse battery.",
+      "id": "emp_mine",
+      "name": "EMP Mine",
+      "place": "emp_mine",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 12,
+      "cat": "building",
+      "color": "b2ebf2",
+      "desc": "A tuned horn array. Its pulses crack stone armour twice as hard.",
+      "id": "sonic_emitter",
+      "name": "Sonic Emitter",
+      "place": "sonic_emitter",
+      "stack": 50,
+      "value": 20
+    },
+    {
+      "arc": 11,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "A titanium frame strapped over your suit. Hydraulic knees, a piston fist and backpack puffers: double jump, ground slam, and twice the carrying capacity. Built for Mars, useful everywhere.",
+      "id": "pathfinder_exo",
+      "name": "Pathfinder Exo",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 11,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "Six-wheeled, two-seat rover: a driver and a gunner on a ring-mounted coilgun. Fast across regions; the electrified bumper keeps small robots off the wheels.",
+      "id": "lancer_rover",
+      "name": "Lancer Rover",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 13,
+      "cat": "vehicle",
+      "color": "ffb74d",
+      "desc": "Six coil-armed hauler drones re-flashed for escort duty. Deployed, they follow you and focus whatever you last struck. 150 s of battery, then they fly home to the bay to recharge.",
+      "id": "hornet_swarm",
+      "name": "Hornet Swarm",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 14,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "Three storeys of nickel-steel and magnesium on two legs. A pile-driver fist, a chain coilgun and a stomp that cracks ice. Its knees were sized for Europa's low gravity: it climbs where rovers can't.",
+      "id": "atlas_frame",
+      "name": "Atlas Frame",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 15,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "A heavy, back-kneed mech with mirror-foil heat armour. Its plasma lance pierces a line of robots and its projected dome turns a fire team into a fortress.",
+      "id": "titan_ward",
+      "name": "Titan Ward",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 17,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "A four-legged carbon-fibre walker with winch lines. Built for Miranda's twenty-kilometre cliffs: it scales them, reels robots in, and tows wrecked machines back to the bay.",
+      "id": "grapple_strider",
+      "name": "Grapple Strider",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 18,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "A pressure-hulled walker that wades into geyser vents and under the nitrogen ice. Superconducting torpedo coils, a sonic ram for stone-armoured robots, and a sonar that sees through everything.",
+      "id": "tidebreaker",
+      "name": "Tidebreaker",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    },
+    {
+      "arc": 20,
+      "cat": "vehicle",
+      "color": "f5b041",
+      "desc": "The Dawnhold's answer to the Stillness Engine: an Atlas Frame and a Titan Ward rebuilt into one sixty-stud giant. Four stations - pilot, gunner, engineer, scientist - and every seat filled is another system online. The scientist aims the Solar Lance: a beam of focused Dyson light.",
+      "id": "kingdom_colossus",
+      "name": "Dawnhold Colossus",
+      "stack": 5,
+      "value": 0,
+      "vehicle": true
+    }
+  ],
+  "recipes": [
+    {
+      "cats": ["craft", "precision"],
+      "id": "coil_slug",
+      "ins": { "copper_wire": 1, "iron_ingot": 2 },
+      "out": { "coil_slug": 10 },
+      "time": 4
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "tesla_coil_tower",
+      "ins": { "battery": 8, "copper_wire": 60, "glass": 10, "magnet": 4, "steel_plate": 20 },
+      "out": { "tesla_coil_tower": 1 },
+      "time": 20
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "coilgun_turret",
+      "ins": { "bearing": 6, "copper_wire": 40, "electronic_circuit": 4, "magnet": 12, "steel_plate": 30 },
+      "out": { "coilgun_turret": 1 },
+      "time": 20
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "mech_bay",
+      "ins": { "computer": 2, "concrete_block": 60, "engine_part": 20, "rocket_alloy": 10, "steel_plate": 120 },
+      "out": { "mech_bay": 1 },
+      "time": 40
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "shield_dome_generator",
+      "ins": { "argon": 20, "battery": 10, "computer": 2, "copper_wire": 80, "magnet": 24, "steel_plate": 40 },
+      "out": { "shield_dome_generator": 1 },
+      "time": 40
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "emp_mine",
+      "ins": { "battery": 4, "copper_wire": 12, "electronic_circuit": 1, "magnet": 2 },
+      "out": { "emp_mine": 2 },
+      "time": 10
+    },
+    {
+      "cats": ["hand", "craft"],
+      "id": "sonic_emitter",
+      "ins": { "battery": 6, "copper_wire": 30, "magnet": 10, "sonar": 2, "steel_plate": 20 },
+      "out": { "sonic_emitter": 1 },
+      "time": 25
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "pathfinder_exo",
+      "ins": {
+        "battery": 12,
+        "bearing": 16,
+        "engine_part": 6,
+        "integrated_circuit": 4,
+        "mars_kit": 4,
+        "titanium": 10
+      },
+      "out": { "pathfinder_exo": 1 },
+      "time": 60
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "lancer_rover",
+      "ins": {
+        "battery": 20,
+        "computer": 1,
+        "engine_part": 12,
+        "magnet": 10,
+        "mars_kit": 6,
+        "methalox": 10,
+        "rocket_alloy": 10,
+        "rubber": 16,
+        "steel_plate": 40
+      },
+      "out": { "lancer_rover": 1 },
+      "time": 90
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "hornet_swarm",
+      "ins": {
+        "aluminium": 24,
+        "battery": 12,
+        "carbon_fiber": 6,
+        "ceres_kit": 6,
+        "integrated_circuit": 12,
+        "magnet": 12,
+        "nickel_steel": 12
+      },
+      "out": { "hornet_swarm": 1 },
+      "time": 90
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "atlas_frame",
+      "ins": {
+        "bearing": 40,
+        "computer": 4,
+        "engine_part": 30,
+        "jupiter_kit": 10,
+        "magnesium": 20,
+        "nickel_steel": 80,
+        "rad_hard_chip": 6,
+        "rocket_alloy": 30
+      },
+      "out": { "atlas_frame": 1 },
+      "time": 180
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "titan_ward",
+      "ins": {
+        "computer": 6,
+        "mercury_kit": 12,
+        "mirror_foil": 40,
+        "nickel_steel": 100,
+        "rad_hard_chip": 8,
+        "thin_film_pv": 30,
+        "tungsten": 40
+      },
+      "out": { "titan_ward": 1 },
+      "time": 220
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "grapple_strider",
+      "ins": {
+        "bearing": 60,
+        "carbon_fiber": 60,
+        "fusion_fuel": 4,
+        "nickel_steel": 80,
+        "polymer": 30,
+        "rad_hard_chip": 8,
+        "uranus_kit": 14
+      },
+      "out": { "grapple_strider": 1 },
+      "time": 240
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "tidebreaker",
+      "ins": {
+        "fusion_fuel": 6,
+        "neptune_kit": 16,
+        "nickel_steel": 120,
+        "polymer": 30,
+        "rad_hard_chip": 10,
+        "superconductor_coil": 20,
+        "water_shield": 10
+      },
+      "out": { "tidebreaker": 1 },
+      "time": 260
+    },
+    {
+      "cats": ["mechbay"],
+      "id": "kingdom_colossus",
+      "ins": {
+        "atlas_frame": 1,
+        "carbon_fiber": 120,
+        "computer": 20,
+        "dyson_collector": 4,
+        "fusion_fuel": 30,
+        "mercury_kit": 20,
+        "neptune_kit": 20,
+        "nickel_steel": 300,
+        "rad_hard_chip": 40,
+        "superconductor_coil": 80,
+        "titan_ward": 1
+      },
+      "out": { "kingdom_colossus": 1 },
+      "time": 600
+    }
+  ],
+  "techs": [
+    {
+      "arc": 10,
+      "cost": { "n": 260, "p": ["aerospace_kit", "orbital_kit"], "t": 7 },
+      "desc": "Magnets instead of gunpowder: a row of coils fired in sequence throws an iron slug. Tesla coils arc to ORRERY's Wardens and stun them. The Dawnhold's electricity roots, turned into a wall.",
+      "disc": "ELEC",
+      "id": "coil_weapons",
+      "name": "Coil Weapons",
+      "pre": ["orbital_kit", "magnetism", "electricity"],
+      "unlocks": { "recipes": ["coil_slug", "tesla_coil_tower", "coilgun_turret"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 360, "p": ["orbital_kit"], "t": 7 },
+      "desc": "Hydraulics and titanium let one person lift like ten: the Mech Bay and the Pathfinder Exo.",
+      "disc": "MARS",
+      "id": "powered_exoskeletons",
+      "name": "Powered Exoskeletons",
+      "pre": ["mars_surface_ops", "coil_weapons"],
+      "unlocks": { "recipes": ["mech_bay", "pathfinder_exo"] }
+    },
+    {
+      "arc": 11,
+      "cost": { "n": 440, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Six rocker-bogie wheels, a methalox drive and a coilgun ring: the Lancer Rover crosses a region in a minute.",
+      "disc": "MARS",
+      "id": "rover_chassis",
+      "name": "Rover Chassis",
+      "pre": ["powered_exoskeletons", "mars_kit"],
+      "unlocks": { "recipes": ["lancer_rover"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 560, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "An amber gel under a PTFE skin: Dawnwater, worn as armour. Stone pulses dissolve on contact, so every machine shrugs them off (retrofits the Exo and the Rover).",
+      "disc": "VENU",
+      "id": "anti_stone_cladding",
+      "name": "Anti-Stone Cladding",
+      "pre": ["venus_kit", "rover_chassis", "dawnwater_formula"],
+      "unlocks": { "flags": ["mech_cladding"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 480, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Dump a capacitor through a coil in one microsecond and every unshielded circuit nearby resets. Robots freeze; people don't notice.",
+      "disc": "ELEC",
+      "id": "emp_devices",
+      "name": "EMP Devices",
+      "pre": ["coil_weapons", "mars_kit"],
+      "unlocks": { "recipes": ["emp_mine"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 500, "p": ["orbital_kit", "mars_kit"], "t": 8 },
+      "desc": "Stone rings at its own frequency. Find it, and a horn array cracks the armour of ORRERY's Lithic Sentinels.",
+      "disc": "COMM",
+      "id": "acoustic_weapons",
+      "name": "Acoustic Weapons",
+      "pre": ["emp_devices", "sonar"],
+      "unlocks": { "recipes": ["sonic_emitter"] }
+    },
+    {
+      "arc": 12,
+      "cost": { "n": 600, "p": ["mars_kit", "venus_kit"], "t": 9 },
+      "desc": "A sheet of magnetically held argon plasma: a wall you can walk through that stops a pulse. The Shield Dome Generator.",
+      "disc": "VENU",
+      "id": "plasma_windows",
+      "name": "Plasma Window Domes",
+      "pre": ["venus_kit", "emp_devices"],
+      "unlocks": { "recipes": ["shield_dome_generator"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 600, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Six hauler drones that share one target list. The Hornet Swarm follows its owner and stings what they strike.",
+      "disc": "CERE",
+      "id": "swarm_robotics",
+      "name": "Swarm Robotics",
+      "pre": ["ceres_kit", "rover_chassis"],
+      "unlocks": { "recipes": ["hornet_swarm"] }
+    },
+    {
+      "arc": 13,
+      "cost": { "n": 640, "p": ["mars_kit", "ceres_kit"], "t": 9 },
+      "desc": "Asteroid steel plating for every machine: +20% integrity.",
+      "disc": "CERE",
+      "id": "mech_armour",
+      "name": "Nickel-Steel Armour",
+      "pre": ["swarm_robotics", "nickel_metallurgy"],
+      "unlocks": { "mods": { "mech_hp": 0.2 } }
+    },
+    {
+      "arc": 14,
+      "chars": ["haskel"],
+      "cost": { "n": 700, "p": ["ceres_kit", "jupiter_kit"], "t": 10 },
+      "desc": "Haskel scales his workshop up to three storeys: the Atlas Frame, a walking mech with a pile-driver fist.",
+      "disc": "JOVE",
+      "id": "heavy_frames",
+      "name": "Heavy Walking Frames",
+      "pre": ["jupiter_kit", "swarm_robotics"],
+      "unlocks": { "recipes": ["atlas_frame"] }
+    },
+    {
+      "arc": 15,
+      "cost": { "n": 780, "p": ["venus_kit", "mercury_kit"], "t": 11 },
+      "desc": "Mercury's sunlight charges a magnetic bottle of plasma: a lance that pierces a column of robots, and a projected dome. The Titan Ward.",
+      "disc": "MERC",
+      "id": "plasma_lances",
+      "name": "Plasma Lances",
+      "pre": ["mercury_kit", "heavy_frames", "plasma_windows"],
+      "unlocks": { "recipes": ["titan_ward"] }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 920, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "A D-He3 pellet in every machine: +15% integrity and +10% weapon damage.",
+      "disc": "URAN",
+      "id": "fusion_power_packs",
+      "name": "Fusion Power Packs",
+      "pre": ["fusion_power", "mech_armour"],
+      "unlocks": { "mods": { "mech_dmg": 0.1, "mech_hp": 0.15 } }
+    },
+    {
+      "arc": 17,
+      "cost": { "n": 940, "p": ["saturn_kit", "uranus_kit"], "t": 13 },
+      "desc": "Four legs and two winches for Verona Rupes: the Grapple Strider climbs cliffs and tows wrecks home.",
+      "disc": "URAN",
+      "id": "cliff_striders",
+      "name": "Cliff Striders",
+      "pre": ["uranus_kit", "heavy_frames"],
+      "unlocks": { "recipes": ["grapple_strider"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 1000, "p": ["uranus_kit", "neptune_kit"], "t": 14 },
+      "desc": "A pressure hull on legs: the Tidebreaker wades into geyser vents and walks under the nitrogen ice.",
+      "disc": "NEPT",
+      "id": "submersible_walkers",
+      "name": "Submersible Walkers",
+      "pre": ["neptune_kit", "cliff_striders"],
+      "unlocks": { "recipes": ["tidebreaker"] }
+    },
+    {
+      "arc": 18,
+      "cost": { "n": 1020, "p": ["uranus_kit", "neptune_kit"], "t": 14 },
+      "desc": "Triton-cold windings lose nothing: every machine weapon +20% damage.",
+      "disc": "NEPT",
+      "id": "superconducting_coils",
+      "name": "Superconducting Weapon Coils",
+      "pre": ["natural_superconductors", "coil_weapons"],
+      "unlocks": { "mods": { "mech_dmg": 0.2 } }
+    },
+    {
+      "arc": 20,
+      "by": ["brandt_sato"],
+      "chars": ["haskel"],
+      "cost": { "n": 1500, "p": ["mercury_kit", "uranus_kit", "neptune_kit"], "t": 15 },
+      "desc": "An Atlas Frame and a Titan Ward rebuilt into one sixty-stud giant with four stations. Its scientist can aim the Solar Lance once the swarm is online.",
+      "disc": "DYSN",
+      "id": "colossus_project",
+      "name": "The Colossus Project",
+      "pre": ["submersible_walkers", "plasma_lances", "statite_engineering"],
+      "unlocks": { "recipes": ["kingdom_colossus"] }
+    }
+  ],
+  "vehicles": [
+    {
+      "abilities": [
+        {
+          "cd": 0,
+          "desc": "Jump again in mid-air: two methalox puffers in the backpack.",
+          "id": "double_jump",
+          "kind": "double_jump",
+          "name": "Thruster Hop",
+          "seat": "pilot"
+        },
+        {
+          "cd": 8,
+          "damage": 60,
+          "desc": "In the air: drive both pistons down and hit everything around your landing.",
+          "dtype": "kinetic",
+          "id": "ground_slam",
+          "kind": "slam",
+          "name": "Ground Slam",
+          "radius": 14,
+          "seat": "pilot"
+        }
+      ],
+      "arc": 11,
+      "armor": 0.25,
+      "carry": 2,
+      "cladding": false,
+      "class": "exo",
+      "desc": "A titanium frame strapped over your suit. Hydraulic knees, a piston fist and backpack puffers: double jump, ground slam, and twice the carrying capacity. Built for Mars, useful everywhere.",
+      "hp": 600,
+      "id": "pathfinder_exo",
+      "jump": 9,
+      "look": "pathfinder_exo",
+      "name": "Pathfinder Exo",
+      "seats": ["pilot"],
+      "size": 3,
+      "speed": 24,
+      "turn": 120,
+      "weapons": [
+        {
+          "cd": 0.8,
+          "color": "ffd27a",
+          "damage": 22,
+          "dtype": "kinetic",
+          "id": "piston_fist",
+          "kind": "melee",
+          "name": "Piston Fist",
+          "radius": 7,
+          "range": 11,
+          "seat": "pilot"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "cd": 10,
+          "desc": "Burn the reserve tank: 80% faster for 3 seconds.",
+          "dur": 3,
+          "id": "boost",
+          "kind": "boost",
+          "mult": 1.8,
+          "name": "Methalox Boost",
+          "seat": "pilot"
+        }
+      ],
+      "arc": 11,
+      "armor": 0.3,
+      "cladding": false,
+      "class": "rover",
+      "desc": "Six-wheeled, two-seat rover: a driver and a gunner on a ring-mounted coilgun. Fast across regions; the electrified bumper keeps small robots off the wheels.",
+      "hp": 1400,
+      "id": "lancer_rover",
+      "jump": 0,
+      "look": "lancer_rover",
+      "mag": 120,
+      "name": "Lancer Rover",
+      "seats": ["pilot", "gunner"],
+      "size": 9,
+      "speed": 60,
+      "turn": 90,
+      "weapons": [
+        {
+          "ammo": 1,
+          "ammoItem": "coil_slug",
+          "cd": 1.5,
+          "color": "9fd8ff",
+          "damage": 60,
+          "dtype": "kinetic",
+          "id": "rover_coilgun",
+          "kind": "projectile",
+          "name": "Turret Coilgun",
+          "radius": 5,
+          "range": 140,
+          "seat": "gunner"
+        },
+        {
+          "cd": 2,
+          "color": "8ff0ff",
+          "damage": 30,
+          "dtype": "energy",
+          "id": "arc_bumper",
+          "kind": "melee",
+          "name": "Arc Bumper",
+          "radius": 9,
+          "range": 12,
+          "seat": "pilot"
+        }
+      ]
+    },
+    {
+      "abilities": [],
+      "arc": 13,
+      "armor": 0,
+      "battery": 150,
+      "cladding": true,
+      "class": "drone_swarm",
+      "desc": "Six coil-armed hauler drones re-flashed for escort duty. Deployed, they follow you and focus whatever you last struck. 150 s of battery, then they fly home to the bay to recharge.",
+      "drones": 6,
+      "hp": 900,
+      "id": "hornet_swarm",
+      "jump": 0,
+      "look": "hornet_swarm",
+      "name": "Hornet Swarm",
+      "recharge": 45,
+      "seats": [],
+      "size": 2,
+      "speed": 40,
+      "turn": 120,
+      "weapons": [
+        {
+          "cd": 1.2,
+          "color": "ffe08a",
+          "damage": 6,
+          "dtype": "kinetic",
+          "id": "micro_coil",
+          "kind": "projectile",
+          "name": "Micro Coil",
+          "radius": 0,
+          "range": 70,
+          "seat": "auto"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "cd": 10,
+          "damage": 120,
+          "desc": "Lift a foot and drop thirty tonnes: everything within 22 studs is hit.",
+          "dtype": "kinetic",
+          "id": "stomp",
+          "kind": "stomp",
+          "name": "Seismic Stomp",
+          "radius": 22,
+          "seat": "pilot"
+        }
+      ],
+      "arc": 14,
+      "armor": 0.35,
+      "cladding": true,
+      "class": "mech",
+      "desc": "Three storeys of nickel-steel and magnesium on two legs. A pile-driver fist, a chain coilgun and a stomp that cracks ice. Its knees were sized for Europa's low gravity: it climbs where rovers can't.",
+      "hp": 3000,
+      "id": "atlas_frame",
+      "jump": 12,
+      "kneeDir": 1,
+      "look": "atlas_frame",
+      "mag": 400,
+      "name": "Atlas Frame",
+      "seats": ["pilot"],
+      "size": 9,
+      "speed": 26,
+      "turn": 120,
+      "weapons": [
+        {
+          "cd": 2.4,
+          "color": "ffcf6a",
+          "damage": 70,
+          "dtype": "kinetic",
+          "id": "pile_driver",
+          "kind": "melee",
+          "name": "Pile-Driver Fist",
+          "radius": 10,
+          "range": 16,
+          "seat": "pilot"
+        },
+        {
+          "ammo": 1,
+          "ammoItem": "coil_slug",
+          "cd": 0.3,
+          "color": "9fd8ff",
+          "damage": 9,
+          "dtype": "kinetic",
+          "id": "chain_coilgun",
+          "kind": "projectile",
+          "name": "Chain Coilgun",
+          "radius": 3,
+          "range": 120,
+          "seat": "pilot"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "absorb": 1500,
+          "cd": 30,
+          "desc": "Project a magnetised plasma dome: allies inside take 70% less damage until it soaks 1,500.",
+          "dur": 12,
+          "id": "shield_dome",
+          "kind": "shield",
+          "mult": 0.3,
+          "name": "Ward Dome",
+          "radius": 30,
+          "seat": "pilot"
+        }
+      ],
+      "arc": 15,
+      "armor": 0.45,
+      "cladding": true,
+      "class": "mech",
+      "desc": "A heavy, back-kneed mech with mirror-foil heat armour. Its plasma lance pierces a line of robots and its projected dome turns a fire team into a fortress.",
+      "hp": 4200,
+      "id": "titan_ward",
+      "jump": 6,
+      "kneeDir": -1,
+      "look": "titan_ward",
+      "mag": 300,
+      "name": "Titan Ward",
+      "seats": ["pilot"],
+      "size": 11,
+      "speed": 20,
+      "turn": 80,
+      "weapons": [
+        {
+          "cd": 3,
+          "color": "ff9a4a",
+          "damage": 130,
+          "dtype": "heat",
+          "id": "plasma_lance",
+          "kind": "lance",
+          "name": "Plasma Lance",
+          "radius": 3.5,
+          "range": 90,
+          "seat": "pilot"
+        },
+        {
+          "ammo": 1,
+          "ammoItem": "coil_slug",
+          "cd": 0.9,
+          "color": "ffe7a0",
+          "damage": 24,
+          "dtype": "kinetic",
+          "id": "flak_coil",
+          "kind": "projectile",
+          "name": "Flak Coil",
+          "radius": 6,
+          "range": 100,
+          "seat": "pilot"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "cd": 6,
+          "desc": "Fire a line at a cliff and winch yourself up it; fire it at a wreck to tow it home for a cheap repair.",
+          "id": "grapple_pull",
+          "kind": "grapple",
+          "name": "Reel In",
+          "range": 140,
+          "seat": "pilot"
+        }
+      ],
+      "arc": 17,
+      "armor": 0.4,
+      "cladding": true,
+      "class": "strider",
+      "desc": "A four-legged carbon-fibre walker with winch lines. Built for Miranda's twenty-kilometre cliffs: it scales them, reels robots in, and tows wrecked machines back to the bay.",
+      "hp": 5000,
+      "id": "grapple_strider",
+      "jump": 18,
+      "look": "grapple_strider",
+      "mag": 400,
+      "name": "Grapple Strider",
+      "seats": ["pilot", "gunner"],
+      "size": 14,
+      "speed": 30,
+      "turn": 100,
+      "weapons": [
+        {
+          "cd": 4,
+          "color": "d8d0b8",
+          "damage": 60,
+          "dtype": "kinetic",
+          "id": "grapple_line",
+          "kind": "grapple",
+          "name": "Grapple Line",
+          "range": 130,
+          "seat": "pilot"
+        },
+        {
+          "arc": 70,
+          "cd": 3,
+          "color": "b2ebf2",
+          "damage": 70,
+          "dtype": "sonic",
+          "id": "stamp",
+          "kind": "cone",
+          "name": "Resonant Stamp",
+          "range": 18,
+          "seat": "pilot"
+        },
+        {
+          "ammo": 1,
+          "ammoItem": "coil_slug",
+          "cd": 0.6,
+          "color": "9fd8ff",
+          "damage": 34,
+          "dtype": "kinetic",
+          "id": "twin_coilgun",
+          "kind": "projectile",
+          "name": "Twin Coilgun",
+          "radius": 4,
+          "range": 130,
+          "seat": "gunner"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "cd": 20,
+          "desc": "A deep ping through ice and nitrogen: every enemy within 350 studs is marked for 30 s.",
+          "id": "sonar_ping",
+          "kind": "sonar",
+          "name": "Sonar Ping",
+          "radius": 350,
+          "seat": "pilot"
+        },
+        {
+          "cd": 4,
+          "desc": "Seal the hatches and sink: 60% less damage and slower, until you surface.",
+          "id": "dive",
+          "kind": "dive",
+          "mult": 0.4,
+          "name": "Dive",
+          "seat": "pilot"
+        }
+      ],
+      "arc": 18,
+      "armor": 0.4,
+      "cladding": true,
+      "class": "walker_sub",
+      "desc": "A pressure-hulled walker that wades into geyser vents and under the nitrogen ice. Superconducting torpedo coils, a sonic ram for stone-armoured robots, and a sonar that sees through everything.",
+      "hp": 6000,
+      "id": "tidebreaker",
+      "jump": 10,
+      "kneeDir": -1,
+      "look": "tidebreaker",
+      "mag": 300,
+      "name": "Tidebreaker",
+      "seats": ["pilot", "gunner"],
+      "size": 12,
+      "speed": 24,
+      "turn": 90,
+      "weapons": [
+        {
+          "ammo": 2,
+          "ammoItem": "coil_slug",
+          "cd": 2.2,
+          "color": "7fd3ff",
+          "damage": 80,
+          "dtype": "kinetic",
+          "id": "torpedo_coil",
+          "kind": "projectile",
+          "name": "Torpedo Coil",
+          "radius": 10,
+          "range": 150,
+          "seat": "pilot"
+        },
+        {
+          "arc": 60,
+          "cd": 2.5,
+          "color": "b2ebf2",
+          "damage": 60,
+          "dtype": "sonic",
+          "id": "sonic_ram",
+          "kind": "cone",
+          "name": "Sonic Ram",
+          "range": 20,
+          "seat": "pilot"
+        },
+        {
+          "cd": 0.7,
+          "color": "ffb070",
+          "damage": 30,
+          "dtype": "heat",
+          "id": "vent_flak",
+          "kind": "projectile",
+          "name": "Vent Flak",
+          "radius": 5,
+          "range": 110,
+          "seat": "gunner"
+        }
+      ]
+    },
+    {
+      "abilities": [
+        {
+          "cd": 20,
+          "desc": "Weld crews in the hull: restore 12% of the Colossus's integrity over 6 s.",
+          "dur": 6,
+          "heal": 0.12,
+          "id": "repair",
+          "kind": "repair",
+          "name": "Field Repair",
+          "seat": "engineer"
+        },
+        {
+          "absorb": 6000,
+          "cd": 40,
+          "desc": "A 60-stud plasma dome over everyone near the Colossus.",
+          "dur": 10,
+          "id": "aegis",
+          "kind": "shield",
+          "mult": 0.3,
+          "name": "Aegis Dome",
+          "radius": 60,
+          "seat": "engineer"
+        },
+        {
+          "cd": 30,
+          "desc": "Spectrometers find the seams: every Colossus weapon deals 50% more damage for 15 s.",
+          "dur": 15,
+          "id": "scan",
+          "kind": "scan",
+          "mult": 1.5,
+          "name": "Weak-Point Scan",
+          "seat": "scientist"
+        }
+      ],
+      "arc": 20,
+      "armor": 0.5,
+      "cladding": true,
+      "class": "colossus",
+      "desc": "The Dawnhold's answer to the Stillness Engine: an Atlas Frame and a Titan Ward rebuilt into one sixty-stud giant. Four stations - pilot, gunner, engineer, scientist - and every seat filled is another system online. The scientist aims the Solar Lance: a beam of focused Dyson light.",
+      "hp": 20000,
+      "id": "kingdom_colossus",
+      "jump": 8,
+      "kneeDir": 1,
+      "look": "kingdom_colossus",
+      "mag": 600,
+      "name": "Dawnhold Colossus",
+      "seats": ["pilot", "gunner", "engineer", "scientist"],
+      "size": 22,
+      "speed": 22,
+      "turn": 60,
+      "weapons": [
+        {
+          "cd": 3,
+          "color": "ffd27a",
+          "damage": 200,
+          "dtype": "kinetic",
+          "id": "colossus_stomp",
+          "kind": "melee",
+          "name": "Titan Step",
+          "radius": 24,
+          "range": 26,
+          "seat": "pilot"
+        },
+        {
+          "ammo": 4,
+          "ammoItem": "coil_slug",
+          "cd": 2.5,
+          "color": "9fd8ff",
+          "damage": 260,
+          "dtype": "kinetic",
+          "id": "main_cannon",
+          "kind": "projectile",
+          "name": "Main Coil Cannon",
+          "radius": 14,
+          "range": 220,
+          "seat": "gunner"
+        },
+        {
+          "cd": 6,
+          "color": "8fe9ff",
+          "damage": 40,
+          "dtype": "emp",
+          "id": "point_defence",
+          "kind": "emp",
+          "name": "EMP Point Defence",
+          "radius": 40,
+          "range": 40,
+          "seat": "engineer"
+        },
+        {
+          "cd": 12,
+          "color": "ffe066",
+          "damage": 900,
+          "dtype": "energy",
+          "id": "solar_lance",
+          "kind": "lance",
+          "name": "Solar Lance",
+          "needsSun": true,
+          "radius": 6,
+          "range": 400,
+          "seat": "scientist"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3946 @@
+{
+  "ACTIONS": [
+    {
+      "id": "move",
+      "key": "WASD",
+      "name": "Move, look and jump",
+      "steps": [
+        "W A S D (or the left stick) walks; Space jumps.",
+        "Hold the right mouse button and drag to turn the camera; the wheel zooms."
+      ],
+      "tip": "Lost? The gold Guide marker points at what your next step needs."
+    },
+    {
+      "id": "gather",
+      "key": "E",
+      "name": "Gather wood, stone, fibre and food",
+      "steps": [
+        "Walk up to a tree, a rock, tall grass or a bush until its prompt appears.",
+        "Hold E (or tap the prompt) until the bar fills: the items land in your backpack.",
+        "Carry a Stone Axe for trees and a Stone Pickaxe for rocks: each gives one more item per swing, and it appears in your hand while you work.",
+        "An emptied node grows back after a while."
+      ],
+      "tip": "Stone Tools (then Iron Tools) make every gather give more."
+    },
+    {
+      "id": "eat",
+      "key": "I",
+      "name": "Eat, drink and heal",
+      "steps": [
+        "Watch the hunger bar: when it runs out you lose health.",
+        "Open the Bag (I), click a food or a medicine and press Use.",
+        "Cook raw meat and fish on a Campfire for more food."
+      ],
+      "tip": "Berries are the first food: bushes grow around the camp."
+    },
+    {
+      "id": "craft",
+      "key": "C",
+      "name": "Craft by hand",
+      "steps": [
+        "Open Crafting (C) and click a recipe: the right side lists what it needs and how many you have.",
+        "Press Craft (x1, x5...): ingredients come from your backpack, plus the Storehouse when you stand near it.",
+        "Crafts run one after another in the queue at the bottom; things you make go to your backpack."
+      ],
+      "tip": "Science kits you craft by hand skip the backpack: they go straight to research."
+    },
+    {
+      "id": "place",
+      "key": "B",
+      "name": "Place a building",
+      "steps": [
+        "Craft the building first (it goes to your backpack).",
+        "Open Build (B) and pick it: a ghost follows your mouse.",
+        "R rotates it, click places it. Belts: drag to lay a whole line. X is the remove tool, Esc stops."
+      ],
+      "tip": "Green ghost = OK, red = blocked: read the bar at the bottom for why."
+    },
+    {
+      "id": "machine",
+      "key": "Click",
+      "name": "Run a machine",
+      "steps": [
+        "Click a building to open its panel.",
+        "Pick a recipe on the left: the machine makes it by itself while it has the ingredients.",
+        "Feed it: a belt pointing into it, an inserter, or Insert from bag. Empty it: a belt or inserter leading away, or Take outputs."
+      ],
+      "tip": "The status line says what is missing: input, power, a worker, or room for output."
+    },
+    {
+      "id": "belts",
+      "key": "B",
+      "name": "Move items on belts",
+      "steps": [
+        "Build (B) > Log Roller Belt and drag a line; the arrows show the way items go.",
+        "A belt that points into a building delivers into it. A machine puts what it makes onto any belt leading away from it.",
+        "Splitters share items between belts, undergrounds hop under 4 cells, unloaders pull a chosen item out of the Storehouse or a chest."
+      ],
+      "tip": "Iron Belts (Arc 3) and Express Belts (Arc 4) carry items faster."
+    },
+    {
+      "id": "inserters",
+      "key": "B",
+      "name": "Load machines with inserters",
+      "steps": [
+        "Research Woodworking, craft a Wooden Inserter and place it between two things, arrow pointing at where items should go.",
+        "It picks from the cell behind it (a belt, chest, Storehouse or machine output) and drops into the cell in front (a machine, lab, chest, generator or belt).",
+        "It only picks what the front can use. Click it to set a filter (only that item)."
+      ],
+      "tip": "Iron and Long Inserters (Arc 3) are faster or reach 2 cells; Express Inserters (Arc 4) are the fastest. They need power."
+    },
+    {
+      "id": "store",
+      "key": "E",
+      "name": "Use the Storehouse",
+      "steps": [
+        "Walk up to the Dawnhold Storehouse and press E: every science kit and material in your backpack goes in (tools and food stay).",
+        "Or open the Bag (I) next to it: Store / Take on any item, or Deposit for everything.",
+        "Crafting and building near it use what it holds; belts pointing into it deposit too."
+      ],
+      "tip": "Research Field Telephone later: a Radio Tower lets you use the store from anywhere in the region."
+    },
+    {
+      "id": "research",
+      "key": "T",
+      "name": "Research a technology",
+      "steps": [
+        "Place a Research Bench (Crafting: 10 Wood, 10 Stone, 2 Rope).",
+        "Make science kits: Primitive Notes by hand (1 Wood + 1 Stone) go straight to research.",
+        "Tech Tree (T): click a glowing technology and press Research. Its missing prerequisites queue up first.",
+        "Labs use one of each kit per unit, from inside them first, then from the Storehouse.",
+        "From Arc 2 on, most technologies also cost a discipline pack (Foundry Pack for metallurgy, Mechanics Pack for mechanical, and so on): see Science packs below."
+      ],
+      "tip": "The Research Bench takes Primitive Notes and Chemistry Sets; Electric Kits and later need a Science Lab (Teo's Laboratory, 40 kW). Feed labs with belts or inserters to research by itself."
+    },
+    {
+      "id": "packs",
+      "key": "T",
+      "name": "Science packs for every field",
+      "steps": [
+        "Each field of the Tech Tree has its own pack: Fieldcraft (survival), Harvest (agriculture), Reagent (chemistry), Remedy (medicine), Foundry (metallurgy), Mechanics (mechanical) and Current (electrical).",
+        "And: Haulage (transport), Industry, Theory (advanced research), Signal (communications), Logic (computing) and Flight (aerospace).",
+        "One early technology of the field unlocks its pack: Fire for Fieldcraft, Farming for Harvest, Copper Smelting for Foundry, Pulleys for Mechanics, and so on.",
+        "The Guide's science list shows each pack, what it is made from and every technology it researches.",
+        "After that, later technologies of the field cost one pack per research unit on top of their tier kits (and need a fifth fewer units). The Tech Tree shows the pack's icon on each technology.",
+        "Make packs by hand (C), or set a Workbench or an Assembler to the pack and belt its ingredients in.",
+        "Get them to a lab: a belt or an inserter into the lab, a belt into the Storehouse (labs draw from it), or let a Drone Hub or a Roboport's logistic bots fly them in.",
+        "Every lab takes every pack. A lab that is missing a pack shows it in red in its panel."
+      ],
+      "tip": "Research Laboratory Practice I to V (Advanced): each one makes every lab 20% faster."
+    },
+    {
+      "id": "bots",
+      "key": "B",
+      "name": "Let drones and bots feed your factory",
+      "steps": [
+        "Research Logistics Drones (Arc 8) and build a Drone Hub next to a powered pole: its 8 drones work in a 24-cell range.",
+        "Drones fill nearby machines' inputs and generators' fuel from the Storehouse, carry products back, and bring a lab the kits and packs its current research needs.",
+        "Roboports (after the Moon) do the same with Logistic Bots over a bigger, joinable network, and their Construction Bots build ghosts.",
+        "A hub or Roboport with no power moves nothing: check the power line in its panel."
+      ],
+      "tip": "Belts are still faster for one busy line; drones and bots are best for many small deliveries, like a row of labs."
+    },
+    {
+      "id": "experiment",
+      "key": "Click",
+      "name": "Experiment for discoveries",
+      "steps": [
+        "Stand next to a Research Bench and click it.",
+        "In EXPERIMENT, click two items from your backpack (or the Storehouse) and press Combine.",
+        "A discovery opens new technologies; the Guide's Try buttons fill in the combinations your story needs."
+      ],
+      "tip": "Wood + Stone makes the first one: fire."
+    },
+    {
+      "id": "power",
+      "key": "B",
+      "name": "Power your factory",
+      "steps": [
+        "Build a generator (Crank Generator first; a character must turn it) and Wooden Power Poles.",
+        "Poles link up to 7 cells apart and power buildings within 2 cells of them.",
+        "A building's panel shows how much power it gets; red = add generators or poles."
+      ],
+      "tip": "Steam Engines burn fuel for 150 kW; Water Wheels sit in rivers."
+    },
+    {
+      "id": "people",
+      "key": "P",
+      "name": "Revive, recruit and assign people",
+      "steps": [
+        "Make Dawnwater (Arc 1 story), carry it to a stone statue and hold F on its Revive prompt.",
+        "Talk to people with E. Open People (P) to see who is in your Dawnhold.",
+        "Open a building and pick a worker in its panel: characters speed up the buildings they are good at."
+      ],
+      "tip": "Some generators and camps only run with a worker."
+    },
+    {
+      "id": "upgrade",
+      "key": "Click",
+      "name": "Upgrade buildings",
+      "steps": [
+        "Open a machine, lab, extractor or generator.",
+        "UPGRADE shows the cost of the next level: each level is 25% faster."
+      ]
+    },
+    {
+      "id": "fight",
+      "key": "Click",
+      "name": "Fight and stay safe",
+      "steps": [
+        "Your best weapon anywhere in the backpack is used: a Stone Axe hits 12, a Stone Spear 22 (Hunting). Bag (I) > Equip puts it in your hand.",
+        "Left-click the creature itself to attack (the Attack button on touch screens, R2 on a controller). Stand close: about two body lengths.",
+        "G throws a Clay Bomb (Gunpowder) where you aim. Watch for red warning rings and step out before they land.",
+        "Only lions attack early on: they come out at night, away from your camp. Gather far out in daylight."
+      ],
+      "tip": "Keep food above 60% and you heal 30 health a minute; Herbal Salve heals 40."
+    },
+    {
+      "id": "blueprints",
+      "key": "Ctrl+C",
+      "name": "Copy and stamp layouts",
+      "steps": [
+        "Research Blueprint Logbook (Arc 2).",
+        "Ctrl+C and drag over a working layout to copy it; Ctrl+V stamps it as ghosts (R rotates, F flips).",
+        "Walk up to a ghost and press E to build it from your backpack, or Shift+E for every ghost near you. L opens your logbook."
+      ],
+      "tip": "Construction bots (Moon chapters) build ghosts for you."
+    },
+    {
+      "id": "travel",
+      "key": "M",
+      "name": "Travel and explore",
+      "steps": [
+        "Follow the story's reach objectives: the Guide marks the place.",
+        "M opens the Space Map; ships, planes and rockets come with the story.",
+        "Off-Earth worlds need a Radio Tower to reach their store."
+      ]
+    },
+    {
+      "id": "voyage",
+      "key": "R",
+      "name": "Fly a rocket to a new planet",
+      "steps": [
+        "After the Moon, every planet's first trip is flown. Build a Launch Pad on the world you are on.",
+        "Walk up to the pad and press R (Voyage rocket): the panel lists the rocket for the next planet and every part it needs from this world's Storehouse.",
+        "When every part is in, press Build: the rocket stands on the pad. Press R at the rocket to board it.",
+        "Stations: the Helm flies, the Navigator draws the course line and exact coordinates, the Engineer adds 20% speed and patches the hull, the Gunner shoots asteroids. The first aboard takes the Helm.",
+        "The Helm presses LAUNCH. In space: W / S throttle, A / D turn, Up / Down (or I / K) climb and dive, click fires. Fly through the glowing gates in order: the gold marker shows the next one and the HUD gives its X / Y / D coordinates.",
+        "You fly from the bridge, looking out through the window: C switches to the outside view and back; hold the right mouse button and drag to look round the bridge.",
+        "Pass the last gate and everyone aboard lands. From then on a Transfer Rocket flies there in an instant (E at a pad)."
+      ],
+      "tip": "Rockets get stronger the further out you go: Pathfinder, Torchbearer, Longwind, Stormglass, Daybreak. Each is built from the world you leave."
+    },
+    {
+      "id": "warpship",
+      "key": "R",
+      "name": "Build the Warpship and fly home",
+      "steps": [
+        "Reach Pluto, research Warp Theory and build the Warp Cradle there (Pluto only).",
+        "Each planet forges one part from its own materials: Ferrite Spine (Mars), Belt Keel (Ceres), Sunforged Plating (Mercury), Cloudglass Canopy (Venus), Tholin Ribs (Titan).",
+        "More parts: Tide Lens (Europa), Helium Heart (Uranus), Cryo Lattice (Triton) and the Warp Core (Pluto).",
+        "Ship the parts to Pluto's Storehouse (Orbital Dispatch, rocket cargo or your backpack). Press R at the cradle and Install: the ship grows as each kind completes.",
+        "Finished, board the Warpship (R) with your crew and fly the warp lane home to Earth.",
+        "Once it's home, the Dyson Yard opens: launch a Transfer Rocket to the Sun and build the swarm."
+      ],
+      "tip": "The hardest build in the game: 26 parts from 9 worlds. Give each friend a planet's part to keep in production."
+    },
+    {
+      "id": "dyson",
+      "key": "R",
+      "name": "Build and steer the Dyson swarm",
+      "steps": [
+        "After the Warpship is home, fly to the Dyson Yard. Collector Fabs build Dyson Collectors from statite frames, thin-film sheets, mirror foil and chips.",
+        "Terraform bots carry the collectors to Mercury's Mass Driver (recipe Launch a Collector): every launch puts one more collector into orbit.",
+        "Look up from any world: the sails circle the Sun and the sphere's frame and shells fill in as the swarm grows.",
+        "Press R at the Swarm Control Hub to split the swarm: Energy, Defence and Logistics, in steps of 5%.",
+        "Energy powers every Power Receiver on every world (build one on each world). Defence strikes raiders in Versus and flies with your own raids as the attack swarm. Logistics beams items between worlds for your requests.",
+        "Build the Convergence Lab on Pluto and research Dyson Science in it (see The Convergence Lab below): the Dyson Pack it unlocks pays for Swarm Control and everything after it.",
+        "Swarm Builder Bots (technology of the same name): craft them from 1 Terraform Bot + 2 Statite Frames + 2 Radiation-Hardened Chips and leave them in any Storehouse.",
+        "Every 10 s each Builder Bot lifts one Dyson Collector out of any world's Storehouse into the swarm, with no Mass Driver. Up to 50 bots work at once.",
+        "Sentinel Bots (technology of the same name): 1 Construction Bot + 2 Superconductor Coils + 4 Mirror Foil + 2 Radiation-Hardened Chips each.",
+        "Each Sentinel Bot in a Storehouse counts as 10 Defence sails, in your defence and on your raids. Up to 100 bots count."
+      ],
+      "tip": "A Power Receiver gives a quarter of its 20,000 kW on its own; the Energy swarm fills the rest. The Swarm Control Hub's panel shows how many of each bot are working."
+    },
+    {
+      "id": "convergence",
+      "key": "T",
+      "name": "The Convergence Lab and Dyson Science",
+      "steps": [
+        "On Pluto, research The Convergence Lab (after the Pluto Kit and Deep-Space Relay).",
+        "Craft the Convergence Lab (300 Steel Plate, 40 Superconductor Coil, 20 Computer, 20 Radiation-Hardened Chip, 100 Tenzing Ice Block) and place it on Pluto: 8 x 8 cells, 1,200 kW.",
+        "It is the only lab that draws science kits from every world's Storehouse, so each planet's kits can stay where they are made.",
+        "Pick Dyson Science in the Tech Tree (T): it costs one of every planet's kit per unit and only this lab can research it.",
+        "Dyson Science unlocks the Dyson Pack: 1 Statite Frame + 1 Mercury Kit + 1 Pluto Kit, by hand or in a Workbench or Assembler.",
+        "Dyson Packs research Swarm Control, Swarm Builder Bots, Sentinel Bots, Galactic Observatory, Power Beaming, The Growth Proof and The Dyson Swarm, all in the Convergence Lab."
+      ],
+      "tip": "It researches 8 times as fast as a Research Bench, so use it for every late technology, not only the Dyson ones."
+    },
+    {
+      "id": "observatory",
+      "key": "R",
+      "name": "Watch other systems (Observatory)",
+      "steps": [
+        "Research Galactic Observatory (after Swarm Control) and build a Stellar Observatory.",
+        "Press R at it: the galaxy map shows the Dawnholds in Versus as stars. Size is power, colour is what they're doing right now.",
+        "Click a star (or its row) to see a hologram of that base and its crew, refreshed every few seconds. Switch worlds with the buttons.",
+        "Hide system keeps yours off everyone's Observatory.",
+        "Visit in person (on a system's scope view) takes you to their world as a spectator for up to 15 minutes: walk and look, but nothing can be built, taken or fought. Leave on the banner brings you home.",
+        "Visits: on / off decides whether spectators may walk around your own system."
+      ],
+      "tip": "Scout before a raid: red stars are already under attack, violet ones are away in space."
+    },
+    {
+      "id": "raid",
+      "key": "O",
+      "name": "Raid a rival system (Versus)",
+      "steps": [
+        "Open Versus (O) and enter it: your Dawnhold keeps everything you built. In Galaxy, pick a rival star, Scout it, then Raid one of its worlds.",
+        "A raid costs 1 Transfer Rocket and sends your Hangar loadout: Strike Squads, mechs and the Colossus. It is a wager: every unit that falls is lost.",
+        "Every raid opens with the crossing: your flagship, carriers, strike bots and attack swarm fly to their system and drop. Seen it once? Backspace skips.",
+        "The attack swarm is your Dyson swarm's Defence share. Every 5 s it strikes up to 3 of their turrets or shield domes, so set Defence at the Swarm Control Hub.",
+        "Wait at the drop pod for GO!, then breach their vaults before the clock runs out. Crew on your server can join within 60 s of the launch."
+      ],
+      "tip": "Scout first: shield domes and Tesla towers need a bigger fleet. Your swarm hits turrets and domes before anything else."
+    },
+    {
+      "id": "platforms",
+      "key": "B",
+      "name": "Build on platforms",
+      "steps": [
+        "Research Colony Platforms (after the Moon Landing) and craft Colony Platforms.",
+        "Build (B) > Logistics > Colony Platform, then click to lay it: slopes, craters, ice or water, on Earth, the Moon or any planet.",
+        "Lay more next to it: they join the deck at the same height, so the floor stays flat however the ground runs.",
+        "Put machines, belts and everything else on top. Take the buildings off a plate before you remove it."
+      ],
+      "tip": "Colony Platform XL (Terraform Bots) lays 8 x 8 at once. Over a drop, a plate only goes down when it joins a deck."
+    },
+    {
+      "id": "spacesuit",
+      "key": "U",
+      "name": "Space suits",
+      "steps": [
+        "On the Moon and every planet you wear a sealed space suit with a helmet automatically.",
+        "Each world's hazards need the right protective suit in your backpack (Pressure, Acid-Proof, Radiation, Sunside, Thermal, Deep-Cold): a red warning names the one you're missing.",
+        "The Starward Suit (Suit, U) goes over it on any world: power, a shield, a jetpack, drones, and filters that stand in for the carried suits."
+      ],
+      "tip": "Every suit you make works on every planet."
+    },
+    {
+      "id": "quests",
+      "key": "J",
+      "name": "Follow the story",
+      "steps": [
+        "The objectives in the top corner are your current chapter.",
+        "Journal (J) lists every chapter and side story.",
+        "Settings: turn the Guide on or off and (owner) change the difficulty."
+      ],
+      "tip": "Easy and Medium turn the Guide on: a next-step card with Show me and do-it buttons."
+    }
+  ],
+  "BUILDING": {
+    "belt": "Moves items one way, along its arrows. Delivers into the building it points at.",
+    "block": "A building block: place it like any building (Build, B) to make walls, floors and shelters. X in Build removes it and gives it back.",
+    "chest": "Click an item in the backpack list to put it in, or press Insert from bag for every material. Belts and inserters put items in too; inserters and unloaders take them out.",
+    "extractor": "Works by itself where it stands (the bar says what it needs: trees, a deposit, water). Send its output away on a belt or with an inserter, or press Take outputs.",
+    "generator": "Makes power for the poles around it. Fuelled ones burn what you insert (Insert fuel); crank ones need a worker.",
+    "hub": "Drones fill nearby buildings' inputs from the Storehouse and carry products back. They also bring labs the kits and packs their research needs. Needs power.",
+    "inserter": "Swings items from the cell behind it to the cell in front (the arrow). It only picks what the front can use; set a filter to move one item only. R rotates it.",
+    "lab": "Research one technology at a time (Tech Tree, T). Each unit uses one of each science kit and discipline pack the technology costs: those inside this lab first, then the Storehouse's. Hand-crafted kits arrive by themselves; belts, inserters, drones and logistic bots can feed it too. Every lab takes every discipline pack. Experiment below to make discoveries.",
+    "lamp": "Lights the ground around it at night. Join it to a generator with power poles.",
+    "machine": "Pick a recipe on the left. Feed it with a belt pointing in, an inserter, or Insert from bag. Take products with a belt or inserter leading away, or Take outputs.",
+    "platform": "A flat deck to build on. Lay more plates touching it and they join at the same height, over slopes, craters, water or a drop. Buildings go on top; take them off before you remove the plate.",
+    "pole": "Carries power to other poles and powers buildings within its reach.",
+    "project": "A building site for big projects. Click it and pick what to build: Terraform Bots from a Terraform Bay within 60 cells carry the parts in from the Storehouse, and the bar fills as they arrive.",
+    "special": "A service building: it works by standing here (some need power or a worker: the status line says which). Its description above says what it does.",
+    "splitter": "Shares items between the belts on its three sides. A filter sends one item straight on and the rest to the sides.",
+    "storehouse": "Press E next to it, or Deposit here, to put every science kit and material in. Labs and nearby crafting draw from it. Belts that point into it deposit too.",
+    "tbay": "Docks 6 Terraform Bots (keep them in this world's Storehouse). They carry heavy cargo to machines and project sites within 60 cells. Needs power.",
+    "underground": "Place an entrance and an exit up to 4 cells apart, both arrows the same way: items pass underneath.",
+    "unloader": "Pulls the item you choose out of the Storehouse or a chest behind it onto the belt in front."
+  },
+  "BUILDING_ID": {
+    "bot_crate": "Build it inside a Roboport's range. Bots drop what they deconstruct here (Z in Build: mark buildings, trees, rocks) and take building items from it for ghosts. Deposit from bag stocks it; set an item to keep only that kind.",
+    "cargo_port": "The end of a cargo route: ships load from and unload into this world's Storehouse. Build one on both worlds, then set the route in Stats (F2) > Space > CARGO ROUTES. Each route needs a Cargo Ship in the sending world's Storehouse.",
+    "clinic": "Stand near it to heal. Assign a healer and medicine recipes give twice as much.",
+    "collector_fab": "Set it to Statite Frame, then Dyson Collector (Statite Frame + 20 Thin-Film Solar Sheets + 10 Mirror Foil + 1 Radiation-Hardened Chip). Send the collectors to a Mass Driver, or leave them in a Storehouse for Swarm Builder Bots to lift into the swarm.",
+    "convergence_lab": "The endgame lab (Pluto only). It draws science kits from every world's Storehouse, so nothing needs shipping here. Pick Dyson Science in the Tech Tree (T): only this lab can research it, and it costs one of every planet's kit per unit. Then feed it Dyson Packs (Statite Frame + Mercury Kit + Pluto Kit) for Swarm Control, the Swarm Builder and Sentinel Bots and the rest of the Dyson technologies. Needs 1,200 kW.",
+    "expedition_camp": "Assign an explorer here (People, P, or the worker row): they bring back raw finds and chart deposits on the map.",
+    "launch_pad": "Press E here for the Travel picker (Transfer Rockets to worlds you have reached). Press R (Voyage rocket) to build the rocket for the next planet from this world's Storehouse, then board it (R at the rocket), launch and fly through the course gates.",
+    "lunar_slipway": "Builds ships. Click it and pick one (the first is the Cargo Ship: 6 hull sections, 2 engines, 2 guidance chips). Terraform Bots from a Terraform Bay within 60 cells bring the parts from the Storehouse.",
+    "market": "Stand near it and open the Shop (H) > Market to sell surplus items for Sols.",
+    "mass_driver": "Set it to Launch a Collector and feed it Dyson Collectors: each launch adds one collector to the swarm. Swarm Builder Bots do the same from any Storehouse without it.",
+    "orbital_dispatch": "Interplanetary requests: in Stats (F2) > Space, set the least of an item a world should hold. Dispatch ships then sail by themselves from worlds that have spare.",
+    "power_receiver": "Takes power beamed from the Dyson swarm: 5,000 kW on its own, up to 20,000 kW as the Energy share of the swarm grows. Build one on every world you run.",
+    "radio_tower": "Lets everyone use this world's Storehouse from anywhere in the region (crafting, building, Bag). Needs 20 kW. Off-Earth worlds need one to reach their store.",
+    "relay_mast": "ECHO's mast: it links the far worlds to Earth over hours of light delay. It works by standing here, with power.",
+    "request_crate": "Build it inside a Roboport's range, pick an item and an amount: logistic bots keep it stocked from Bot Crates, then the Storehouse. Take all, or let an inserter feed a machine from it.",
+    "roboport": "Power it, then give it bots: it docks Construction Bots and Logistic Bots from this world's Storehouse (or press Insert bots). Bots charge on its 4 pads. Build more Roboports with their blue logistic squares touching to grow one network: construction bots build ghosts and clear what you mark (Z in Build) in the orange area, logistic bots feed machines in the blue area. They keep working while you are on another world.",
+    "shipping_dock": "Press E (Board) for the Travel picker: regions you have reached, and the Lodestar's launch, board and lay-up. Press R to launch the Lodestar from here.",
+    "stellar_map_console": "Click it (or press M) for the Space Map: every world, launches, cargo routes and ships in flight.",
+    "stellar_observatory": "Press R to look across the galaxy: every Dawnhold in Versus as a star, and a live hologram of any base you pick.",
+    "surface_habitat": "Safe indoors: no outdoor hazards inside, and you respawn here.",
+    "swarm_control_hub": "Press R to steer the Dyson swarm: split it between Energy (powers every Power Receiver), Defence (strikes raiders in Versus and joins your raids) and Logistics (beams items between worlds for your requests).",
+    "tube_terminal": "Build one on two worlds to link them by Transit Tube, then set what flows in Stats (F2) > Space > TUBE ROUTES.",
+    "warp_cradle": "Press R for the Warpship parts list: what's installed, what's needed, and what Pluto's Storehouse holds. Install moves the parts in; when every kind is complete, board the Warpship (R) and fly home to Earth.",
+    "watchtower": "Assign a guard: they shoot raiders that come near your buildings."
+  },
+  "LINES": [
+    {
+      "arc": 1,
+      "flow": "Wood + Stone  >  hand craft (C) or a Workbench  >  belt or inserter  >  Research Bench (or the Storehouse)",
+      "id": "notes",
+      "name": "Primitive Notes",
+      "pack": "primitive_notes",
+      "steps": [
+        {
+          "done": { "building": "research_bench" },
+          "how": "Crafting (C) > Research Bench (10 Wood, 10 Stone, 2 Rope), then Build (B) to place it. Labs take their notes straight from the Storehouse.",
+          "open": "crafting",
+          "text": "Place a Research Bench"
+        },
+        {
+          "done": { "tech": "stone_tools" },
+          "find": { "node": "stone" },
+          "how": "Crafting (C) > Primitive Notes: 1 Wood + 1 Stone each. Notes you craft by hand go straight to research (into the Storehouse, where the Research Bench takes them). Then pick Stone Tools in the Tech Tree (T) and press Research.",
+          "open": "techtree",
+          "text": "Hand-craft your first notes and research Stone Tools"
+        },
+        {
+          "done": { "tech": "woodworking" },
+          "how": "Tech Tree (T) > Woodworking. It unlocks Log Roller Belts and Wooden Inserters, and speeds up hand crafting.",
+          "open": "techtree",
+          "text": "Research Woodworking (unlocks belts and inserters)"
+        },
+        {
+          "done": { "recipe": "primitive_notes" },
+          "how": "Craft a Workbench (15 Wood, 4 Rope) and place it 2 or 3 cells from the Storehouse. Click it and pick Primitive Notes: it crafts by itself while it has Wood and Stone.",
+          "open": "buildmenu",
+          "text": "Place a Workbench set to Primitive Notes"
+        },
+        {
+          "done": { "building": "log_belt", "n": 3 },
+          "how": "Build (B) > Log Roller Belt. Drag a line from the Workbench to the Research Bench (or the Storehouse) with the arrows pointing at it (R rotates). A belt that points into a building delivers into it, and a machine pushes what it makes onto a belt leading away. Belt passing beside the bench instead? Put a Wooden Inserter between them, arrow towards the bench.",
+          "open": "buildmenu",
+          "text": "Belt the notes to your Research Bench"
+        },
+        {
+          "done": {
+            "all": [
+              { "building": "lumber_camp" },
+              { "building": "stone_quarry" }
+            ]
+          },
+          "find": { "deposit": "stone" },
+          "how": "Research Gathering Huts (Bram joins at the end of chapter 1.3). Put a Lumber Camp beside 3 or more trees and a Stone Quarry on a grey stone patch, and belt both into the Workbench.",
+          "text": "Feed the Workbench automatically"
+        }
+      ],
+      "tips": [
+        "One Workbench makes about 7 notes a minute. A Lumber Camp and a Stone Quarry each bring about 20 a minute, enough for two Workbenches side by side on the same belts.",
+        "Labs use the kits inside them first, then the Storehouse's, so a belt of notes into the Storehouse feeds every lab you own.",
+        "Inserters (Woodworking) lift items off a belt into a machine or lab, or out of a machine onto a belt. They only pick what the building in front can use.",
+        "Out of wood or stone? Hand-gather it into the Storehouse: an Unloader (Logistics, Arc 2) beside the Storehouse puts it back on a belt."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Malachite + Charcoal > Copper Ingot > 2 Copper Wire   +   Sand + Quicklime > Glass > Glass Flask   >  Chemistry Set",
+      "id": "chem",
+      "name": "Chemistry Sets",
+      "pack": "chemistry_set",
+      "steps": [
+        {
+          "done": { "tech": "copper_smelting" },
+          "find": { "node": "malachite" },
+          "how": "Malachite is the green crystal in the northern hills (you need a Stone Pickaxe to mine it). Finding it, once Charcoal is researched, opens Copper Smelting.",
+          "open": "techtree",
+          "text": "Find malachite and research Copper Smelting"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "recipe": "campfire_charcoal" }
+            ]
+          },
+          "how": "Research Charcoal, then set a Kiln to Charcoal (2 Wood > 2 Charcoal). A Campfire can char wood too.",
+          "open": "buildmenu",
+          "text": "Make charcoal"
+        },
+        {
+          "done": { "recipe": "copper_ingot" },
+          "find": { "node": "clay" },
+          "how": "Place a Stone Furnace (20 Stone, 10 Clay) and set it to Copper Ingot: 2 Malachite + 1 Charcoal. Belt the Kiln's charcoal into it.",
+          "open": "buildmenu",
+          "text": "Smelt copper in a Stone Furnace"
+        },
+        {
+          "done": { "recipe": "copper_wire" },
+          "how": "Research Copper Wire. A Workbench set to Copper Wire turns 1 Copper Ingot into 2 Wire: belt the furnace straight into it.",
+          "open": "techtree",
+          "text": "Draw copper wire"
+        },
+        {
+          "done": { "recipe": "quicklime" },
+          "find": { "node": "shells" },
+          "how": "Research Lime Burning. A Kiln set to Quicklime bakes 2 Shells into 1 Quicklime. Shells wash up on the east beach.",
+          "open": "techtree",
+          "text": "Burn shells into quicklime"
+        },
+        {
+          "done": { "recipe": "glass" },
+          "find": { "node": "sand" },
+          "how": "Research Glassmaking (Haskel blows the glass). A Glass Works (20 Stone, 10 Brick, 5 Copper Ingot) set to Glass takes 2 Sand + 1 Quicklime. Sand is on the east beach.",
+          "open": "techtree",
+          "text": "Make glass"
+        },
+        {
+          "done": { "recipe": "glass_flask" },
+          "how": "A second Glass Works, or a Workbench, set to Glass Flask: 1 Glass each. Belt the glass into it.",
+          "open": "buildmenu",
+          "text": "Blow glass flasks"
+        },
+        {
+          "done": { "recipe": "chemistry_set" },
+          "how": "Research Chemistry Sets. A Workbench set to Chemistry Set takes 1 Glass Flask + 2 Copper Wire: belt the flasks and the wire in, and the sets out to the Storehouse.",
+          "open": "techtree",
+          "text": "Assemble Chemistry Sets"
+        }
+      ],
+      "tips": [
+        "One set = 1 flask (2 Sand and 1 Quicklime, which is 2 Shells) + 2 wire (1 Copper Ingot, which is 2 Malachite and 1 Charcoal).",
+        "Sand and shells are hand-gathered, and so is malachite until Arc 3's Mining Drill can sit on its ore patch. Gather a big stack into the Storehouse, then use Unloaders to put each one on its own belt.",
+        "Keep each line short: Kiln > Furnace > Workbench (wire), and Kiln > Glass Works > Glass Works (flasks), both ending at one Workbench set to Chemistry Set."
+      ]
+    },
+    {
+      "arc": 3,
+      "flow": "Iron Sand + Malachite + Sulfur + Water Jar + Wood  >  Charcoal  >  Copper  >  Iron  >  Sulfuric Acid  >  ...  >  Electric Kit  >  Science Lab",
+      "generated": true,
+      "id": "gen_electric_kit",
+      "name": "Electric Kit",
+      "pack": "electric_kit",
+      "steps": [
+        {
+          "done": { "tech": "electric_kit" },
+          "how": "Tech Tree (T) > Electric Kits unlocks the Electric Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Electric Kits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "sulfuric_acid" },
+              { "have": "sulfuric_acid" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Sulfur + 1 Water Jar makes 4 Sulfuric Acid. Unlocked by Sulfuric Acid (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sulfuric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "battery" },
+              { "have": "battery" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper + 1 Iron + 1 Sulfuric Acid makes 1 Battery. Unlocked by Batteries (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Battery"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_gear" },
+              { "have": "iron_gear" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Iron makes 1 Iron Gear. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Iron Gear"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electric_kit" },
+              { "have": "electric_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Battery + 2 Copper Wire + 1 Iron Gear makes 1 Electric Kit. Unlocked by Electric Kits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Electric Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Electric Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 3 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Iron Sand, Malachite, Sulfur, Water Jar, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Electric Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 4,
+      "flow": "Crude Oil + Iron Sand + Wood  >  Charcoal  >  Iron  >  Iron Gear  >  Steel  >  ...  >  Steam Kit  >  Science Lab",
+      "generated": true,
+      "id": "gen_steam_kit",
+      "name": "Steam Kit",
+      "pack": "steam_kit",
+      "steps": [
+        {
+          "done": { "tech": "steam_kit" },
+          "how": "Tech Tree (T) > Steam Kits unlocks the Steam Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Steam Kits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_gear" },
+              { "have": "iron_gear" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Iron makes 1 Iron Gear. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Iron Gear"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "engine_part" },
+              { "have": "engine_part" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Iron Gear + 2 Steel Plate makes 1 Engine Part. Unlocked by Steam Power (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Engine Part"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "crude_refining" },
+              { "have": "kerosene" }
+            ]
+          },
+          "how": "Refinery: 4 Crude Oil makes 2 Kerosene. Unlocked by Petroleum (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Kerosene"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steam_kit" },
+              { "have": "steam_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Engine Part + 1 Kerosene makes 1 Steam Kit. Unlocked by Steam Kits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Steam Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Steam Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 4 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Crude Oil, Iron Sand, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Steam Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 6,
+      "flow": "Iron Sand + Malachite + Salt + Sand + Seashells + Water Jar + Wolframite + Wood  >  Charcoal  >  Iron  >  Steel  >  Bearing  >  ...  >  Precision Kit  >  Science Lab",
+      "generated": true,
+      "id": "gen_precision_kit",
+      "name": "Precision Kit",
+      "pack": "precision_kit",
+      "steps": [
+        {
+          "done": { "tech": "precision_kit" },
+          "how": "Tech Tree (T) > Precision Kits unlocks the Precision Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Precision Kits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "bearing" },
+              { "have": "bearing" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 1 Steel makes 2 Bearing. Unlocked by Precision Machining (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Bearing"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electronic_circuit" },
+              { "have": "electronic_circuit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 3 Copper Wire + 1 Steel Plate + 1 Vacuum Tube makes 1 Electronic Circuit. Unlocked by Electronic Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Electronic Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "precision_kit" },
+              { "have": "precision_kit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Bearing + 1 Electronic Circuit makes 1 Precision Kit. Unlocked by Precision Kits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "buildmenu",
+          "text": "Make Precision Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Precision Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 5 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Iron Sand, Malachite, Salt, Sand, Seashells, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse."
+      ]
+    },
+    {
+      "arc": 8,
+      "flow": "Bauxite + Iron Sand + Malachite + Quartz + Salt + Sand + Seashells + Water Jar + Wolframite + Wood  >  Sodium Hydroxide  >  Alumina  >  Aluminium  >  Charcoal  >  ...  >  Computing Kit  >  Science Lab",
+      "generated": true,
+      "id": "gen_computing_kit",
+      "name": "Computing Kit",
+      "pack": "computing_kit",
+      "steps": [
+        {
+          "done": { "tech": "computing_kit" },
+          "how": "Tech Tree (T) > Computing Kits unlocks the Computing Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Computing Kits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "alumina" },
+              { "have": "alumina" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 3 Bauxite + 1 Sodium Hydroxide makes 2 Alumina. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Alumina"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "aluminium" },
+              { "have": "aluminium" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Alumina makes 1 Aluminium. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Aluminium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electronic_circuit" },
+              { "have": "electronic_circuit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 3 Copper Wire + 1 Steel Plate + 1 Vacuum Tube makes 1 Electronic Circuit. Unlocked by Electronic Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Electronic Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "silicon" },
+              { "have": "silicon" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Chip Fab: 2 Charcoal + 2 Quartz makes 1 Silicon. Unlocked by Silicon (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Silicon"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "transistor" },
+              { "have": "transistor" }
+            ]
+          },
+          "how": "Chip Fab: 1 Copper Wire + 1 Silicon makes 2 Transistor. Unlocked by Semiconductors (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Transistor"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "integrated_circuit" },
+              { "have": "integrated_circuit" }
+            ]
+          },
+          "how": "Chip Fab: 1 Electronic Circuit + 4 Transistor makes 1 Integrated Circuit. Unlocked by Integrated Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Integrated Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "computing_kit" },
+              { "have": "computing_kit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Aluminium + 1 Integrated Circuit makes 1 Computing Kit. Unlocked by Computing Kits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "buildmenu",
+          "text": "Make Computing Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Computing Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 6 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Bauxite, Iron Sand, Malachite, Quartz, Salt, Sand, Seashells, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse."
+      ]
+    },
+    {
+      "arc": 9,
+      "flow": "Bauxite + Crude Oil + Iron Sand + Malachite + Quartz + Salt + Sand + Seashells + Ilmenite + Water Jar + Wolframite + Wood  >  Charcoal  >  Copper  >  Copper Wire  >  Iron  >  ...  >  Aerospace Kit  >  Science Lab",
+      "generated": true,
+      "id": "gen_aerospace_kit",
+      "name": "Aerospace Kit",
+      "pack": "aerospace_kit",
+      "steps": [
+        {
+          "done": { "tech": "aerospace_kit" },
+          "how": "Tech Tree (T) > Aerospace Kits unlocks the Aerospace Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Aerospace Kits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electronic_circuit" },
+              { "have": "electronic_circuit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 3 Copper Wire + 1 Steel Plate + 1 Vacuum Tube makes 1 Electronic Circuit. Unlocked by Electronic Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Electronic Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "silicon" },
+              { "have": "silicon" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Chip Fab: 2 Charcoal + 2 Quartz makes 1 Silicon. Unlocked by Silicon (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Silicon"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "transistor" },
+              { "have": "transistor" }
+            ]
+          },
+          "how": "Chip Fab: 1 Copper Wire + 1 Silicon makes 2 Transistor. Unlocked by Semiconductors (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Transistor"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "integrated_circuit" },
+              { "have": "integrated_circuit" }
+            ]
+          },
+          "how": "Chip Fab: 1 Electronic Circuit + 4 Transistor makes 1 Integrated Circuit. Unlocked by Integrated Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Integrated Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "guidance_chip" },
+              { "have": "guidance_chip" }
+            ]
+          },
+          "how": "Chip Fab: 2 Integrated Circuit + 4 Transistor makes 1 Guidance Chip. Unlocked by Computers (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Guidance Chip"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "alumina" },
+              { "have": "alumina" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 3 Bauxite + 1 Sodium Hydroxide makes 2 Alumina. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Alumina"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "aluminium" },
+              { "have": "aluminium" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Alumina makes 1 Aluminium. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Aluminium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "titanium" },
+              { "have": "titanium" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 1 Hydrochloric Acid + 3 Ilmenite makes 1 Titanium. Unlocked by Titanium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Titanium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rocket_alloy" },
+              { "have": "rocket_alloy" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 2 Aluminium + 1 Titanium makes 1 Rocket Alloy. Unlocked by Rocket Alloys (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Rocket Alloy"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "crude_refining" },
+              { "have": "kerosene" }
+            ]
+          },
+          "how": "Refinery: 4 Crude Oil makes 2 Kerosene. Unlocked by Petroleum (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Kerosene"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "liquid_oxygen" },
+              { "have": "liquid_oxygen" }
+            ]
+          },
+          "how": "Air Separator: 1 Water Jar makes 1 Liquid Oxygen. Unlocked by Cryogenics (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Liquid Oxygen"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rocket_fuel" },
+              { "have": "rocket_fuel" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 2 Kerosene + 2 Liquid Oxygen makes 1 Rocket Fuel. Unlocked by Rocket Fuel (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Rocket Fuel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "aerospace_kit" },
+              { "have": "aerospace_kit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Guidance Chip + 1 Rocket Alloy + 1 Rocket Fuel makes 1 Aerospace Kit. Unlocked by Aerospace Kits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "buildmenu",
+          "text": "Make Aerospace Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Aerospace Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 7 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Bauxite, Crude Oil, Iron Sand, Malachite, Quartz, Salt, Sand, Seashells, Ilmenite, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse."
+      ]
+    },
+    {
+      "arc": 10,
+      "flow": "Bauxite + Corn + Iron Sand + Malachite + Quartz + Salt + Sand + Seashells + Ilmenite + Water Jar + Wolframite + Wood  >  Charcoal  >  Copper  >  Copper Wire  >  Iron  >  ...  >  Orbital Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_orbital_kit",
+      "name": "Orbital Kit",
+      "pack": "orbital_kit",
+      "steps": [
+        {
+          "done": { "tech": "orbital_kit" },
+          "how": "Tech Tree (T) > Orbital Kit unlocks the Orbital Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Orbital Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electronic_circuit" },
+              { "have": "electronic_circuit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 3 Copper Wire + 1 Steel Plate + 1 Vacuum Tube makes 1 Electronic Circuit. Unlocked by Electronic Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Electronic Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "silicon" },
+              { "have": "silicon" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Chip Fab: 2 Charcoal + 2 Quartz makes 1 Silicon. Unlocked by Silicon (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Silicon"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "transistor" },
+              { "have": "transistor" }
+            ]
+          },
+          "how": "Chip Fab: 1 Copper Wire + 1 Silicon makes 2 Transistor. Unlocked by Semiconductors (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Transistor"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "integrated_circuit" },
+              { "have": "integrated_circuit" }
+            ]
+          },
+          "how": "Chip Fab: 1 Electronic Circuit + 4 Transistor makes 1 Integrated Circuit. Unlocked by Integrated Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Integrated Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "liquid_oxygen" },
+              { "have": "liquid_oxygen" }
+            ]
+          },
+          "how": "Air Separator: 1 Water Jar makes 1 Liquid Oxygen. Unlocked by Cryogenics (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Liquid Oxygen"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "biogas_methane" },
+              { "have": "methane" }
+            ]
+          },
+          "how": "Fermentation Vat, Chemical Plant: 4 Corn + 1 Water Jar makes 1 Liquid Methane. Unlocked by Methane Fuels (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Liquid Methane"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "methalox" },
+              { "have": "methalox" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 2 Liquid Oxygen + 1 Liquid Methane makes 1 Methalox. Unlocked by Methane Fuels (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Methalox"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "alumina" },
+              { "have": "alumina" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 3 Bauxite + 1 Sodium Hydroxide makes 2 Alumina. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Alumina"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "aluminium" },
+              { "have": "aluminium" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Alumina makes 1 Aluminium. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Aluminium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "titanium" },
+              { "have": "titanium" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 1 Hydrochloric Acid + 3 Ilmenite makes 1 Titanium. Unlocked by Titanium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Titanium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rocket_alloy" },
+              { "have": "rocket_alloy" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 2 Aluminium + 1 Titanium makes 1 Rocket Alloy. Unlocked by Rocket Alloys (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Rocket Alloy"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "solar_cell" },
+              { "have": "solar_cell" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 1 Copper Wire + 1 Glass + 1 Silicon makes 1 Solar Cell. Unlocked by Photovoltaics (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Solar Cell"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "orbital_kit" },
+              { "have": "orbital_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Integrated Circuit + 1 Methalox + 1 Rocket Alloy + 2 Solar Cell makes 1 Orbital Kit. Unlocked by Orbital Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Orbital Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Orbital Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 8 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Bauxite, Corn, Iron Sand, Malachite, Quartz, Salt, Sand, Seashells, Ilmenite, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Orbital Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 11,
+      "flow": "Corn + Martian Regolith + Water Jar  >  Liquid Oxygen  >  Liquid Methane  >  Methalox  >  Perchlorate Salts  >  ...  >  Mars Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_mars_kit",
+      "name": "Mars Kit",
+      "pack": "mars_kit",
+      "steps": [
+        {
+          "done": { "tech": "mars_kit" },
+          "how": "Tech Tree (T) > Mars Kit unlocks the Mars Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Mars Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "liquid_oxygen" },
+              { "have": "liquid_oxygen" }
+            ]
+          },
+          "how": "Air Separator: 1 Water Jar makes 1 Liquid Oxygen. Unlocked by Cryogenics (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Liquid Oxygen"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "biogas_methane" },
+              { "have": "methane" }
+            ]
+          },
+          "how": "Fermentation Vat, Chemical Plant: 4 Corn + 1 Water Jar makes 1 Liquid Methane. Unlocked by Methane Fuels (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Liquid Methane"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "methalox" },
+              { "have": "methalox" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 2 Liquid Oxygen + 1 Liquid Methane makes 1 Methalox. Unlocked by Methane Fuels (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Methalox"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "regolith_washing" },
+              { "have": "perchlorate" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 4 Martian Regolith + 1 Water Jar makes 1 Perchlorate Salts. Unlocked by In-Situ Oxygen (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Perchlorate Salts"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "regolith_washing" },
+              { "have": "washed_regolith" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 4 Martian Regolith + 1 Water Jar makes 3 Washed Regolith. Unlocked by In-Situ Oxygen (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Washed Regolith"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "regolith_brick" },
+              { "have": "regolith_brick" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 3 Washed Regolith makes 2 Sintered Regolith Brick. Unlocked by Mars Kit (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sintered Regolith Brick"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "mars_kit" },
+              { "have": "mars_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Methalox + 1 Perchlorate Salts + 2 Sintered Regolith Brick makes 1 Mars Kit. Unlocked by Mars Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Mars Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Mars Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 9 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Corn, Martian Regolith, Water Jar.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Mars Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 12,
+      "flow": "Acid Cloud Droplets + Venusian Air + Venusian Basalt  >  Heavy-Rich Water  >  Carbon Powder  >  Hydrogen Fluoride  >  PTFE Film  >  Venus Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_venus_kit",
+      "name": "Venus Kit",
+      "pack": "venus_kit",
+      "steps": [
+        {
+          "done": { "tech": "venus_kit" },
+          "how": "Tech Tree (T) > Venus Kit unlocks the Venus Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Venus Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "mist_separation" },
+              { "have": "heavy_water" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 2 Acid Cloud Droplets makes 1 Heavy-Rich Water. Unlocked by Cloud Chemistry (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Heavy-Rich Water"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "co2_splitting" },
+              { "have": "carbon" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter, ISRU Plant: 3 Venusian Air makes 1 Carbon Powder. Unlocked by Cloud Chemistry (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Carbon Powder"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "venus_air_scrubbing" },
+              { "have": "hydrogen_fluoride" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 10 Venusian Air makes 1 Hydrogen Fluoride. Unlocked by Cloud Chemistry (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrogen Fluoride"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "ptfe_film" },
+              { "have": "ptfe_film" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 2 Carbon Powder + 2 Hydrogen Fluoride makes 2 PTFE Film. Unlocked by Acid-Proofing (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make PTFE Film"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "venus_kit" },
+              { "have": "venus_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Heavy-Rich Water + 1 PTFE Film + 2 Venusian Basalt makes 1 Venus Kit. Unlocked by Venus Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Venus Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Venus Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 10 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Acid Cloud Droplets, Venusian Air, Venusian Basalt.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Venus Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 13,
+      "flow": "Carbon-Rich Clay + Occator Salt + Nickel-Iron Chunk + Water Jar  >  Ammonia  >  Nickel Steel  >  Ceres Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_ceres_kit",
+      "name": "Ceres Kit",
+      "pack": "ceres_kit",
+      "steps": [
+        {
+          "done": { "tech": "ceres_kit" },
+          "how": "Tech Tree (T) > Ceres Kit unlocks the Ceres Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Ceres Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "ammonia_extraction" },
+              { "have": "ammonia" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 4 Carbon-Rich Clay + 1 Water Jar makes 1 Ammonia. Unlocked by Ceres Kit (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Ammonia"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "nickel_refining" },
+              { "have": "nickel_steel" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 6 Nickel-Iron Chunk makes 4 Nickel Steel. Unlocked by Nickel Metallurgy (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Nickel Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "ceres_kit" },
+              { "have": "ceres_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Ammonia + 2 Occator Salt + 1 Nickel Steel makes 1 Ceres Kit. Unlocked by Ceres Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Ceres Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Ceres Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 11 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Carbon-Rich Clay, Occator Salt, Nickel-Iron Chunk, Water Jar.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Ceres Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 14,
+      "flow": "Europa Salts + Peroxide Frost + Vent Sulfides + Water Jar  >  Magnesium  >  Jupiter Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_jupiter_kit",
+      "name": "Jupiter Kit",
+      "pack": "jupiter_kit",
+      "steps": [
+        {
+          "done": { "tech": "jupiter_kit" },
+          "how": "Tech Tree (T) > Jupiter Kit unlocks the Jupiter Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Jupiter Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "magnesium_extraction" },
+              { "have": "magnesium" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter, ISRU Plant: 3 Europa Salts + 1 Water Jar makes 1 Magnesium. Unlocked by Brine Chemistry (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Magnesium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "jupiter_kit" },
+              { "have": "jupiter_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Magnesium + 2 Peroxide Frost + 1 Vent Sulfides makes 1 Jupiter Kit. Unlocked by Jupiter Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Jupiter Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Jupiter Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 12 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Europa Salts, Peroxide Frost, Vent Sulfides, Water Jar.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Jupiter Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 15,
+      "flow": "Bauxite + Mercurian Graphite + Sulfide Minerals + Quartz + Salt + Water Jar + Wood  >  Sodium Hydroxide  >  Alumina  >  Aluminium  >  Charcoal  >  ...  >  Mercury Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_mercury_kit",
+      "name": "Mercury Kit",
+      "pack": "mercury_kit",
+      "steps": [
+        {
+          "done": { "tech": "mercury_kit" },
+          "how": "Tech Tree (T) > Mercury Kit unlocks the Mercury Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Mercury Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "alumina" },
+              { "have": "alumina" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 3 Bauxite + 1 Sodium Hydroxide makes 2 Alumina. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Alumina"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "aluminium" },
+              { "have": "aluminium" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Alumina makes 1 Aluminium. Unlocked by Aluminium (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Aluminium"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "silicon" },
+              { "have": "silicon" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Chip Fab: 2 Charcoal + 2 Quartz makes 1 Silicon. Unlocked by Silicon (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Silicon"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "thin_film_pv" },
+              { "have": "thin_film_pv" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 1 Aluminium + 1 Silicon makes 3 Thin-Film Solar Sheet. Unlocked by Thin-Film Photovoltaics (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Thin-Film Solar Sheet"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "mercury_kit" },
+              { "have": "mercury_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Mercurian Graphite + 1 Sulfide Minerals + 1 Thin-Film Solar Sheet makes 1 Mercury Kit. Unlocked by Mercury Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Mercury Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Mercury Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 13 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Bauxite, Mercurian Graphite, Sulfide Minerals, Quartz, Salt, Water Jar, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Mercury Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 16,
+      "flow": "Tholin Dune Sand + Titan Ice Bedrock + Titan Lake Methane  >  Polyethylene  >  Saturn Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_saturn_kit",
+      "name": "Saturn Kit",
+      "pack": "saturn_kit",
+      "steps": [
+        {
+          "done": { "tech": "saturn_kit" },
+          "how": "Tech Tree (T) > Saturn Kit unlocks the Saturn Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Saturn Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "methane_coupling" },
+              { "have": "polymer" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 4 Titan Lake Methane makes 1 Polyethylene. Unlocked by Polymer Industry (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Polyethylene"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "saturn_kit" },
+              { "have": "saturn_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Polyethylene + 2 Tholin Dune Sand + 1 Titan Ice Bedrock makes 1 Saturn Kit. Unlocked by Saturn Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Saturn Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Saturn Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 14 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Tholin Dune Sand, Titan Ice Bedrock, Titan Lake Methane.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Saturn Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 17,
+      "flow": "Miranda Ice + Miranda Silicate + Uranus Gas  >  Helium-3  >  Uranus Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_uranus_kit",
+      "name": "Uranus Kit",
+      "pack": "uranus_kit",
+      "steps": [
+        {
+          "done": { "tech": "uranus_kit" },
+          "how": "Tech Tree (T) > Uranus Kit unlocks the Uranus Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Uranus Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "uranus_gas_fractionation" },
+              { "have": "helium3" }
+            ]
+          },
+          "how": "Air Separator, ISRU Plant: 10 Uranus Gas makes 1 Helium-3. Unlocked by Helium-3 Separation (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Helium-3"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "uranus_kit" },
+              { "have": "uranus_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Helium-3 + 2 Miranda Ice + 2 Miranda Silicate makes 1 Uranus Kit. Unlocked by Uranus Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Uranus Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Uranus Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 15 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Miranda Ice, Miranda Silicate, Uranus Gas.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Uranus Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 18,
+      "flow": "Geyser Dust + Nitrogen Ice + Triton Water Ice + Water Jar  >  Rare-Earth Concentrate  >  Neptune Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_neptune_kit",
+      "name": "Neptune Kit",
+      "pack": "neptune_kit",
+      "steps": [
+        {
+          "done": { "tech": "neptune_kit" },
+          "how": "Tech Tree (T) > Neptune Kit unlocks the Neptune Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Neptune Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rare_earth_leaching" },
+              { "have": "rare_earths" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 4 Geyser Dust + 2 Water Jar makes 1 Rare-Earth Concentrate. Unlocked by Geyser Engineering (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Rare-Earth Concentrate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "neptune_kit" },
+              { "have": "neptune_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Nitrogen Ice + 1 Rare-Earth Concentrate + 1 Triton Water Ice makes 1 Neptune Kit. Unlocked by Neptune Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Neptune Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Neptune Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 16 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Geyser Dust, Nitrogen Ice, Triton Water Ice, Water Jar.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Neptune Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 19,
+      "flow": "Methane Frost + Nitrogen Ice + Tenzing Ice Block + Cthulhu Tholins  >  Tholin Resin  >  Pluto Kit  >  Research Dome",
+      "generated": true,
+      "id": "gen_pluto_kit",
+      "name": "Pluto Kit",
+      "pack": "pluto_kit",
+      "steps": [
+        {
+          "done": { "tech": "pluto_kit" },
+          "how": "Tech Tree (T) > Pluto Kit unlocks the Pluto Kit recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Pluto Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tholin_resin" },
+              { "have": "tholin_resin" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Methane Frost + 3 Cthulhu Tholins makes 1 Tholin Resin. Unlocked by Glacier Survey (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tholin Resin"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pluto_kit" },
+              { "have": "pluto_kit" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Methane Frost + 1 Nitrogen Ice + 1 Tenzing Ice Block + 1 Tholin Resin makes 1 Pluto Kit. Unlocked by Pluto Kit (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Pluto Kit"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Dome or Convergence Lab accepts Pluto Kit. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab that takes tier 17 kits"
+        }
+      ],
+      "tips": [
+        "Raw materials: Methane Frost, Nitrogen Ice, Tenzing Ice Block, Cthulhu Tholins.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Pluto Kit by hand (C) while the line is being built."
+      ]
+    },
+    {
+      "arc": 20,
+      "flow": "Every planet's kit  >  Convergence Lab (Pluto)  >  Dyson Science  >  Statite Frame + Mercury Kit + Pluto Kit  >  Dyson Pack  >  Convergence Lab",
+      "id": "dyson",
+      "name": "Dyson Pack",
+      "pack": "dyson_kit",
+      "steps": [
+        {
+          "done": { "tech": "convergence_lab" },
+          "how": "Tech Tree (T) > The Convergence Lab. It needs the Pluto Kit and Deep-Space Relay first, and costs Neptune Kits and Pluto Kits in a Research Dome.",
+          "open": "techtree",
+          "text": "Research The Convergence Lab"
+        },
+        {
+          "done": { "building": "convergence_lab" },
+          "how": "Crafting (C) > Convergence Lab: 300 Steel Plate, 40 Superconductor Coil, 20 Computer, 20 Radiation-Hardened Chip, 100 Tenzing Ice Block. It is 8 x 8 cells, can only stand on Pluto and draws 1,200 kW: put a Power Receiver or reactors beside it.",
+          "open": "crafting",
+          "text": "Build the Convergence Lab on Pluto"
+        },
+        {
+          "done": { "tech": "swarm_launch" },
+          "how": "Dyson Science costs one of each per unit: Orbital, Mars, Venus, Ceres, Jupiter, Mercury, Saturn, Uranus, Neptune and Pluto Kits. Leave them in the Storehouse of the world that makes them: the Convergence Lab is the one lab that draws kits from every world's Storehouse.",
+          "open": "techtree",
+          "text": "Stock every planet's kit (any world's Storehouse will do)"
+        },
+        {
+          "done": { "tech": "dyson_kit" },
+          "how": "Tech Tree (T) > Dyson Science (after Swarm Launch). Only the Convergence Lab can research it: every other lab waits. It unlocks the Dyson Pack recipe.",
+          "open": "techtree",
+          "text": "Research Dyson Science in the Convergence Lab"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "statite_frame" },
+              { "have": "statite_frame" }
+            ]
+          },
+          "how": "Collector Fab: 4 Carbon Fibre + 4 Mirror Foil + 1 Superconductor Coil makes 1 Statite Frame. You already make them for Dyson Collectors: split the belt.",
+          "open": "buildmenu",
+          "text": "Make Statite Frames"
+        },
+        {
+          "done": { "recipe": "dyson_kit" },
+          "how": "Set a Workbench or an Assembler to Dyson Pack (or craft by hand, C): 1 Statite Frame + 1 Mercury Kit + 1 Pluto Kit. Machine-made packs go by belt or inserter into the Convergence Lab or any Storehouse.",
+          "open": "crafting",
+          "text": "Make Dyson Packs"
+        }
+      ],
+      "tips": [
+        "The Dyson Pack researches Swarm Control, Swarm Builder Bots, Sentinel Bots, Galactic Observatory, Power Beaming, The Growth Proof and The Dyson Swarm. All of them run in the Convergence Lab.",
+        "Each Dyson Pack uses up a Mercury Kit and a Pluto Kit, so keep both of those lines running while you make it.",
+        "Kits don't need shipping to Pluto: the Convergence Lab takes them from whichever world's Storehouse holds them."
+      ]
+    },
+    {
+      "arc": 1,
+      "flow": "Plant Fiber + Wood  >  Charcoal  >  Rope  >  Fieldcraft Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_fieldcraft",
+      "name": "Fieldcraft Pack",
+      "pack": "pack_fieldcraft",
+      "steps": [
+        {
+          "done": { "tech": "fire_making" },
+          "how": "Tech Tree (T) > Fire unlocks the Fieldcraft Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Fire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rope" },
+              { "have": "rope" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 3 Plant Fiber makes 1 Rope.",
+          "open": "crafting",
+          "text": "Make Rope"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_fieldcraft" },
+              { "have": "pack_fieldcraft" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Charcoal + 1 Rope makes 1 Fieldcraft Pack. Unlocked by Fire (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Fieldcraft Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Fieldcraft Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Plant Fiber, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Fieldcraft Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Fieldcraft Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 1,
+      "flow": "Wild Berries + Plant Fiber + Wild Grapes  >  Harvest Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_harvest",
+      "name": "Harvest Pack",
+      "pack": "pack_harvest",
+      "steps": [
+        {
+          "done": { "tech": "farming" },
+          "how": "Tech Tree (T) > Farming unlocks the Harvest Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Farming"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_harvest" },
+              { "have": "pack_harvest" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Wild Berries + 1 Plant Fiber + 1 Wild Grapes makes 1 Harvest Pack. Unlocked by Farming (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Harvest Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Harvest Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Wild Berries, Plant Fiber, Wild Grapes.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Harvest Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Harvest Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 1,
+      "flow": "Bat Guano + Clay + Water Jar  >  Clay Pot  >  Saltpeter  >  Reagent Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_reagent",
+      "name": "Reagent Pack",
+      "pack": "pack_reagent",
+      "steps": [
+        {
+          "done": { "tech": "saltpeter" },
+          "how": "Tech Tree (T) > Saltpeter unlocks the Reagent Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Saltpeter"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "clay_pot" },
+              { "have": "clay_pot" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Clay makes 1 Clay Pot. Unlocked by Pottery (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Clay Pot"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "saltpeter" },
+              { "have": "saltpeter" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 3 Bat Guano + 1 Water Jar makes 1 Saltpeter. Unlocked by Saltpeter (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Saltpeter"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_reagent" },
+              { "have": "pack_reagent" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Clay Pot + 1 Saltpeter makes 1 Reagent Pack. Unlocked by Saltpeter (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Reagent Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Reagent Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Bat Guano, Clay, Water Jar.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Reagent Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Reagent Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 1,
+      "flow": "Wild Berries + Clay + Plant Fiber  >  Clay Pot  >  Herbal Salve  >  Remedy Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_remedy",
+      "name": "Remedy Pack",
+      "pack": "pack_remedy",
+      "steps": [
+        {
+          "done": { "tech": "primitive_medicine" },
+          "how": "Tech Tree (T) > Primitive Medicine unlocks the Remedy Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Primitive Medicine"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "clay_pot" },
+              { "have": "clay_pot" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Clay makes 1 Clay Pot. Unlocked by Pottery (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Clay Pot"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "herbal_salve" },
+              { "have": "herbal_salve" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 3 Wild Berries + 2 Plant Fiber makes 1 Herbal Salve. Unlocked by Primitive Medicine (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Herbal Salve"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_remedy" },
+              { "have": "pack_remedy" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Clay Pot + 1 Herbal Salve makes 1 Remedy Pack. Unlocked by Primitive Medicine (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Remedy Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Remedy Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Wild Berries, Clay, Plant Fiber.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Remedy Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Remedy Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Malachite + Wood  >  Charcoal  >  Copper  >  Foundry Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_foundry",
+      "name": "Foundry Pack",
+      "pack": "pack_foundry",
+      "steps": [
+        {
+          "done": { "tech": "copper_smelting" },
+          "how": "Tech Tree (T) > Copper Smelting unlocks the Foundry Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Copper Smelting"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_foundry" },
+              { "have": "pack_foundry" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Charcoal + 1 Copper makes 1 Foundry Pack. Unlocked by Copper Smelting (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Foundry Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Foundry Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Malachite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Foundry Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Foundry Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Plant Fiber + Wood  >  Rope  >  Wooden Gear  >  Mechanics Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_mechanics",
+      "name": "Mechanics Pack",
+      "pack": "pack_mechanics",
+      "steps": [
+        {
+          "done": { "tech": "pulleys" },
+          "how": "Tech Tree (T) > Gears & Pulleys unlocks the Mechanics Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Gears & Pulleys"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rope" },
+              { "have": "rope" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 3 Plant Fiber makes 1 Rope.",
+          "open": "crafting",
+          "text": "Make Rope"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "wooden_gear" },
+              { "have": "wooden_gear" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Wood makes 1 Wooden Gear. Unlocked by Gears & Pulleys (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Wooden Gear"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_mechanics" },
+              { "have": "pack_mechanics" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Rope + 2 Wooden Gear makes 1 Mechanics Pack. Unlocked by Gears & Pulleys (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Mechanics Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Mechanics Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Plant Fiber, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Mechanics Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Mechanics Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Iron Sand + Malachite + Wood  >  Charcoal  >  Copper  >  Copper Wire  >  Magnet  >  Current Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_current",
+      "name": "Current Pack",
+      "pack": "pack_current",
+      "steps": [
+        {
+          "done": { "tech": "copper_wire" },
+          "how": "Tech Tree (T) > Copper Wire unlocks the Current Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "magnet" },
+              { "have": "magnet" }
+            ]
+          },
+          "how": "Lightning Rod: 5 Iron Sand makes 1 Magnet. Unlocked by Magnetism (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Magnet"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_current" },
+              { "have": "pack_current" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 1 Magnet makes 1 Current Pack. Unlocked by Copper Wire (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Current Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Current Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Iron Sand, Malachite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Current Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Current Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Plant Fiber + Wood  >  Rope  >  Log Roller Belt  >  Wooden Gear  >  Haulage Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_haulage",
+      "name": "Haulage Pack",
+      "pack": "pack_haulage",
+      "steps": [
+        {
+          "done": { "tech": "logistics" },
+          "how": "Tech Tree (T) > Logistics unlocks the Haulage Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Logistics"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "rope" },
+              { "have": "rope" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 3 Plant Fiber makes 1 Rope.",
+          "open": "crafting",
+          "text": "Make Rope"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "log_belt" },
+              { "have": "log_belt" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Rope + 2 Wood makes 2 Log Roller Belt. Unlocked by Woodworking (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Log Roller Belt"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "wooden_gear" },
+              { "have": "wooden_gear" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Wood makes 1 Wooden Gear. Unlocked by Gears & Pulleys (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Wooden Gear"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_haulage" },
+              { "have": "pack_haulage" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Log Roller Belt + 1 Wooden Gear makes 1 Haulage Pack. Unlocked by Logistics (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Haulage Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Haulage Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Plant Fiber, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Haulage Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Haulage Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Clay + Iron Sand + Sand + Seashells + Wood  >  Brick  >  Quicklime  >  Glass  >  Charcoal  >  ...  >  Industry Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_industry",
+      "name": "Industry Pack",
+      "pack": "pack_industry",
+      "steps": [
+        {
+          "done": { "tech": "workshop" },
+          "how": "Tech Tree (T) > Powered Workshop unlocks the Industry Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Powered Workshop"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brick" },
+              { "have": "brick" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Clay makes 2 Brick. Unlocked by Pottery (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Brick"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_gear" },
+              { "have": "iron_gear" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Iron makes 1 Iron Gear. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Iron Gear"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_industry" },
+              { "have": "pack_industry" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Brick + 1 Glass + 1 Iron Gear makes 1 Industry Pack. Unlocked by Powered Workshop (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Industry Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Industry Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Clay, Iron Sand, Sand, Seashells, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Industry Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Industry Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Sand + Seashells  >  Quicklime  >  Glass  >  Glass Flask  >  Lens  >  Theory Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_theory",
+      "name": "Theory Pack",
+      "pack": "pack_theory",
+      "steps": [
+        {
+          "done": { "tech": "laboratory" },
+          "how": "Tech Tree (T) > Teo's Laboratory unlocks the Theory Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Teo's Laboratory"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass_flask" },
+              { "have": "glass_flask" }
+            ]
+          },
+          "how": "Workbench, Glass Works, Haskel's Workshop: 1 Glass makes 1 Glass Flask. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass Flask"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "lens" },
+              { "have": "lens" }
+            ]
+          },
+          "how": "Workbench, Glass Works, Haskel's Workshop: 1 Glass makes 1 Lens. Unlocked by Lenses (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Lens"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_theory" },
+              { "have": "pack_theory" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Glass Flask + 1 Lens makes 1 Theory Pack. Unlocked by Teo's Laboratory (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Theory Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Theory Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Sand, Seashells.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Theory Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Theory Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 3,
+      "flow": "Malachite + Salt + Sand + Seashells + Water Jar + Wolframite + Wood  >  Charcoal  >  Copper  >  Copper Wire  >  Quicklime  >  ...  >  Signal Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_signal",
+      "name": "Signal Pack",
+      "pack": "pack_signal",
+      "steps": [
+        {
+          "done": { "tech": "telephone" },
+          "how": "Tech Tree (T) > Field Telephone unlocks the Signal Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Field Telephone"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_signal" },
+              { "have": "pack_signal" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 1 Vacuum Tube makes 1 Signal Pack. Unlocked by Field Telephone (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Signal Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Signal Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Malachite, Salt, Sand, Seashells, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Signal Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Signal Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 6,
+      "flow": "Iron Sand + Malachite + Salt + Sand + Seashells + Water Jar + Wolframite + Wood  >  Charcoal  >  Copper  >  Copper Wire  >  Iron  >  ...  >  Logic Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_logic",
+      "name": "Logic Pack",
+      "pack": "pack_logic",
+      "steps": [
+        {
+          "done": { "tech": "electronics" },
+          "how": "Tech Tree (T) > Electronic Circuits unlocks the Logic Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Electronic Circuits"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_ingot" },
+              { "have": "copper_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 1 Charcoal + 2 Malachite makes 1 Copper. Unlocked by Copper Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Copper"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "copper_wire" },
+              { "have": "copper_wire" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Copper makes 2 Copper Wire. Unlocked by Copper Wire (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Copper Wire"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel_plate" },
+              { "have": "steel_plate" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 1 Steel makes 1 Steel Plate. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel Plate"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "quicklime" },
+              { "have": "quicklime" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Seashells makes 1 Quicklime. Unlocked by Lime Burning (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Quicklime"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "glass" },
+              { "have": "glass" }
+            ]
+          },
+          "how": "Glass Works: 1 Quicklime + 2 Sand makes 1 Glass. Unlocked by Glassmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Glass"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "hydrochloric_acid" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Hydrochloric Acid. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Hydrochloric Acid"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "brine_electrolysis" },
+              { "have": "sodium_hydroxide" }
+            ]
+          },
+          "how": "Electrolysis Cell, Aluminium Smelter: 2 Salt + 2 Water Jar makes 1 Sodium Hydroxide. Unlocked by Electrolysis (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Sodium Hydroxide"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "tungsten" },
+              { "have": "tungsten" }
+            ]
+          },
+          "how": "Chemistry Bench, Chemical Plant, Dawnwater Plant: 1 Charcoal + 1 Hydrochloric Acid + 1 Sodium Hydroxide + 2 Wolframite makes 1 Tungsten. Unlocked by Tungsten (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Tungsten"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "vacuum_tube" },
+              { "have": "vacuum_tube" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 2 Copper Wire + 2 Glass + 1 Tungsten makes 1 Vacuum Tube. Unlocked by Vacuum Tubes (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Vacuum Tube"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "electronic_circuit" },
+              { "have": "electronic_circuit" }
+            ]
+          },
+          "how": "Workbench, Haskel's Workshop, Assembler Mk II: 3 Copper Wire + 1 Steel Plate + 1 Vacuum Tube makes 1 Electronic Circuit. Unlocked by Electronic Circuits (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Electronic Circuit"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_logic" },
+              { "have": "pack_logic" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Electronic Circuit + 1 Glass makes 1 Logic Pack. Unlocked by Electronic Circuits (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Logic Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Logic Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Iron Sand, Malachite, Salt, Sand, Seashells, Water Jar, Wolframite, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Logic Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Logic Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    },
+    {
+      "arc": 6,
+      "flow": "Plant Fiber + Iron Sand + Wood  >  Charcoal  >  Iron  >  Steel  >  Bearing  >  ...  >  Flight Pack  >  Research Bench",
+      "generated": true,
+      "id": "gen_pack_flight",
+      "name": "Flight Pack",
+      "pack": "pack_flight",
+      "steps": [
+        {
+          "done": { "tech": "aviation" },
+          "how": "Tech Tree (T) > Aviation unlocks the Flight Pack recipe. Its prerequisites queue up with it.",
+          "open": "techtree",
+          "text": "Research Aviation"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "have": "charcoal" }
+            ]
+          },
+          "how": "Kiln, Regolith Sinterer: 2 Wood makes 2 Charcoal. Unlocked by Charcoal (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Charcoal"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "iron_ingot" },
+              { "have": "iron_ingot" }
+            ]
+          },
+          "how": "Stone Furnace, Blast Furnace, Aluminium Smelter: 2 Charcoal + 3 Iron Sand makes 1 Iron. Unlocked by Iron Smelting (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Iron"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "steel" },
+              { "have": "steel" }
+            ]
+          },
+          "how": "Blast Furnace, Aluminium Smelter, Solar Furnace: 2 Charcoal + 2 Iron makes 1 Steel. Unlocked by Steelmaking (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Steel"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "bearing" },
+              { "have": "bearing" }
+            ]
+          },
+          "how": "Machine Shop, Chip Fab: 1 Steel makes 2 Bearing. Unlocked by Precision Machining (Tech Tree, T).",
+          "open": "buildmenu",
+          "text": "Make Bearing"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "cloth" },
+              { "have": "cloth" }
+            ]
+          },
+          "how": "By hand (C) or Loom: 4 Plant Fiber makes 1 Cloth. Unlocked by Textiles (Tech Tree, T).",
+          "open": "crafting",
+          "text": "Make Cloth"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "pack_flight" },
+              { "have": "pack_flight" }
+            ]
+          },
+          "how": "By hand (C) or Workbench, Haskel's Workshop, Assembler Mk II: 1 Bearing + 2 Cloth makes 1 Flight Pack. Unlocked by Aviation (Tech Tree, T). Hand-crafted kits go straight to research; machine-made ones go by belt or inserter into a lab or the Storehouse.",
+          "open": "crafting",
+          "text": "Make Flight Pack"
+        },
+        {
+          "done": {
+            "any": [
+              { "building": "research_bench" },
+              { "building": "science_lab" },
+              { "building": "math_institute" },
+              { "building": "planet_lab" },
+              { "building": "convergence_lab" }
+            ]
+          },
+          "how": "Research Bench or Science Lab or Mathematics Institute or Research Dome or Convergence Lab accepts Flight Pack. Feed it with a belt or an inserter, or let it draw from the Storehouse.",
+          "open": "buildmenu",
+          "text": "Place a lab (every lab takes this pack)"
+        }
+      ],
+      "tips": [
+        "Raw materials: Plant Fiber, Iron Sand, Wood.",
+        "Set each machine to its recipe and link them with belts or inserters (inserters only pick what the next machine needs). End the line in a lab or the Storehouse.",
+        "You can craft Flight Pack by hand (C) while the line is being built.",
+        "A discipline pack: later technologies of its field cost one Flight Pack per research unit on top of their tier kits, and need a fifth fewer units for it. Open a technology in the Tech Tree (T) to see the kits and packs it costs.",
+        "Every lab takes every discipline pack. A Workbench or an Assembler makes it; belts, inserters, a Drone Hub's drones or a Roboport's logistic bots carry it into the lab, or leave it in the Storehouse and the lab draws it from there."
+      ]
+    }
+  ],
+  "PANEL_KEY": { "buildmenu": "B", "crafting": "C", "inventory": "I", "journal": "J", "roster": "P", "techtree": "T" },
+  "SCIENCE": [
+    {
+      "arc": 1,
+      "flow": "Wood + Stone  >  hand craft (C) or a Workbench  >  belt or inserter  >  Research Bench (or the Storehouse)",
+      "id": "notes",
+      "name": "Primitive Notes",
+      "pack": "primitive_notes",
+      "steps": [
+        {
+          "done": { "building": "research_bench" },
+          "how": "Crafting (C) > Research Bench (10 Wood, 10 Stone, 2 Rope), then Build (B) to place it. Labs take their notes straight from the Storehouse.",
+          "open": "crafting",
+          "text": "Place a Research Bench"
+        },
+        {
+          "done": { "tech": "stone_tools" },
+          "find": { "node": "stone" },
+          "how": "Crafting (C) > Primitive Notes: 1 Wood + 1 Stone each. Notes you craft by hand go straight to research (into the Storehouse, where the Research Bench takes them). Then pick Stone Tools in the Tech Tree (T) and press Research.",
+          "open": "techtree",
+          "text": "Hand-craft your first notes and research Stone Tools"
+        },
+        {
+          "done": { "tech": "woodworking" },
+          "how": "Tech Tree (T) > Woodworking. It unlocks Log Roller Belts and Wooden Inserters, and speeds up hand crafting.",
+          "open": "techtree",
+          "text": "Research Woodworking (unlocks belts and inserters)"
+        },
+        {
+          "done": { "recipe": "primitive_notes" },
+          "how": "Craft a Workbench (15 Wood, 4 Rope) and place it 2 or 3 cells from the Storehouse. Click it and pick Primitive Notes: it crafts by itself while it has Wood and Stone.",
+          "open": "buildmenu",
+          "text": "Place a Workbench set to Primitive Notes"
+        },
+        {
+          "done": { "building": "log_belt", "n": 3 },
+          "how": "Build (B) > Log Roller Belt. Drag a line from the Workbench to the Research Bench (or the Storehouse) with the arrows pointing at it (R rotates). A belt that points into a building delivers into it, and a machine pushes what it makes onto a belt leading away. Belt passing beside the bench instead? Put a Wooden Inserter between them, arrow towards the bench.",
+          "open": "buildmenu",
+          "text": "Belt the notes to your Research Bench"
+        },
+        {
+          "done": {
+            "all": [
+              { "building": "lumber_camp" },
+              { "building": "stone_quarry" }
+            ]
+          },
+          "find": { "deposit": "stone" },
+          "how": "Research Gathering Huts (Bram joins at the end of chapter 1.3). Put a Lumber Camp beside 3 or more trees and a Stone Quarry on a grey stone patch, and belt both into the Workbench.",
+          "text": "Feed the Workbench automatically"
+        }
+      ],
+      "tips": [
+        "One Workbench makes about 7 notes a minute. A Lumber Camp and a Stone Quarry each bring about 20 a minute, enough for two Workbenches side by side on the same belts.",
+        "Labs use the kits inside them first, then the Storehouse's, so a belt of notes into the Storehouse feeds every lab you own.",
+        "Inserters (Woodworking) lift items off a belt into a machine or lab, or out of a machine onto a belt. They only pick what the building in front can use.",
+        "Out of wood or stone? Hand-gather it into the Storehouse: an Unloader (Logistics, Arc 2) beside the Storehouse puts it back on a belt."
+      ]
+    },
+    {
+      "arc": 2,
+      "flow": "Malachite + Charcoal > Copper Ingot > 2 Copper Wire   +   Sand + Quicklime > Glass > Glass Flask   >  Chemistry Set",
+      "id": "chem",
+      "name": "Chemistry Sets",
+      "pack": "chemistry_set",
+      "steps": [
+        {
+          "done": { "tech": "copper_smelting" },
+          "find": { "node": "malachite" },
+          "how": "Malachite is the green crystal in the northern hills (you need a Stone Pickaxe to mine it). Finding it, once Charcoal is researched, opens Copper Smelting.",
+          "open": "techtree",
+          "text": "Find malachite and research Copper Smelting"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "charcoal" },
+              { "recipe": "campfire_charcoal" }
+            ]
+          },
+          "how": "Research Charcoal, then set a Kiln to Charcoal (2 Wood > 2 Charcoal). A Campfire can char wood too.",
+          "open": "buildmenu",
+          "text": "Make charcoal"
+        },
+        {
+          "done": { "recipe": "copper_ingot" },
+          "find": { "node": "clay" },
+          "how": "Place a Stone Furnace (20 Stone, 10 Clay) and set it to Copper Ingot: 2 Malachite + 1 Charcoal. Belt the Kiln's charcoal into it.",
+          "open": "buildmenu",
+          "text": "Smelt copper in a Stone Furnace"
+        },
+        {
+          "done": { "recipe": "copper_wire" },
+          "how": "Research Copper Wire. A Workbench set to Copper Wire turns 1 Copper Ingot into 2 Wire: belt the furnace straight into it.",
+          "open": "techtree",
+          "text": "Draw copper wire"
+        },
+        {
+          "done": { "recipe": "quicklime" },
+          "find": { "node": "shells" },
+          "how": "Research Lime Burning. A Kiln set to Quicklime bakes 2 Shells into 1 Quicklime. Shells wash up on the east beach.",
+          "open": "techtree",
+          "text": "Burn shells into quicklime"
+        },
+        {
+          "done": { "recipe": "glass" },
+          "find": { "node": "sand" },
+          "how": "Research Glassmaking (Haskel blows the glass). A Glass Works (20 Stone, 10 Brick, 5 Copper Ingot) set to Glass takes 2 Sand + 1 Quicklime. Sand is on the east beach.",
+          "open": "techtree",
+          "text": "Make glass"
+        },
+        {
+          "done": { "recipe": "glass_flask" },
+          "how": "A second Glass Works, or a Workbench, set to Glass Flask: 1 Glass each. Belt the glass into it.",
+          "open": "buildmenu",
+          "text": "Blow glass flasks"
+        },
+        {
+          "done": { "recipe": "chemistry_set" },
+          "how": "Research Chemistry Sets. A Workbench set to Chemistry Set takes 1 Glass Flask + 2 Copper Wire: belt the flasks and the wire in, and the sets out to the Storehouse.",
+          "open": "techtree",
+          "text": "Assemble Chemistry Sets"
+        }
+      ],
+      "tips": [
+        "One set = 1 flask (2 Sand and 1 Quicklime, which is 2 Shells) + 2 wire (1 Copper Ingot, which is 2 Malachite and 1 Charcoal).",
+        "Sand and shells are hand-gathered, and so is malachite until Arc 3's Mining Drill can sit on its ore patch. Gather a big stack into the Storehouse, then use Unloaders to put each one on its own belt.",
+        "Keep each line short: Kiln > Furnace > Workbench (wire), and Kiln > Glass Works > Glass Works (flasks), both ending at one Workbench set to Chemistry Set."
+      ]
+    },
+    {
+      "arc": 20,
+      "flow": "Every planet's kit  >  Convergence Lab (Pluto)  >  Dyson Science  >  Statite Frame + Mercury Kit + Pluto Kit  >  Dyson Pack  >  Convergence Lab",
+      "id": "dyson",
+      "name": "Dyson Pack",
+      "pack": "dyson_kit",
+      "steps": [
+        {
+          "done": { "tech": "convergence_lab" },
+          "how": "Tech Tree (T) > The Convergence Lab. It needs the Pluto Kit and Deep-Space Relay first, and costs Neptune Kits and Pluto Kits in a Research Dome.",
+          "open": "techtree",
+          "text": "Research The Convergence Lab"
+        },
+        {
+          "done": { "building": "convergence_lab" },
+          "how": "Crafting (C) > Convergence Lab: 300 Steel Plate, 40 Superconductor Coil, 20 Computer, 20 Radiation-Hardened Chip, 100 Tenzing Ice Block. It is 8 x 8 cells, can only stand on Pluto and draws 1,200 kW: put a Power Receiver or reactors beside it.",
+          "open": "crafting",
+          "text": "Build the Convergence Lab on Pluto"
+        },
+        {
+          "done": { "tech": "swarm_launch" },
+          "how": "Dyson Science costs one of each per unit: Orbital, Mars, Venus, Ceres, Jupiter, Mercury, Saturn, Uranus, Neptune and Pluto Kits. Leave them in the Storehouse of the world that makes them: the Convergence Lab is the one lab that draws kits from every world's Storehouse.",
+          "open": "techtree",
+          "text": "Stock every planet's kit (any world's Storehouse will do)"
+        },
+        {
+          "done": { "tech": "dyson_kit" },
+          "how": "Tech Tree (T) > Dyson Science (after Swarm Launch). Only the Convergence Lab can research it: every other lab waits. It unlocks the Dyson Pack recipe.",
+          "open": "techtree",
+          "text": "Research Dyson Science in the Convergence Lab"
+        },
+        {
+          "done": {
+            "any": [
+              { "recipe": "statite_frame" },
+              { "have": "statite_frame" }
+            ]
+          },
+          "how": "Collector Fab: 4 Carbon Fibre + 4 Mirror Foil + 1 Superconductor Coil makes 1 Statite Frame. You already make them for Dyson Collectors: split the belt.",
+          "open": "buildmenu",
+          "text": "Make Statite Frames"
+        },
+        {
+          "done": { "recipe": "dyson_kit" },
+          "how": "Set a Workbench or an Assembler to Dyson Pack (or craft by hand, C): 1 Statite Frame + 1 Mercury Kit + 1 Pluto Kit. Machine-made packs go by belt or inserter into the Convergence Lab or any Storehouse.",
+          "open": "crafting",
+          "text": "Make Dyson Packs"
+        }
+      ],
+      "tips": [
+        "The Dyson Pack researches Swarm Control, Swarm Builder Bots, Sentinel Bots, Galactic Observatory, Power Beaming, The Growth Proof and The Dyson Swarm. All of them run in the Convergence Lab.",
+        "Each Dyson Pack uses up a Mercury Kit and a Pluto Kit, so keep both of those lines running while you make it.",
+        "Kits don't need shipping to Pluto: the Convergence Lab takes them from whichever world's Storehouse holds them."
+      ]
+    }
+  ],
+  "SOURCE": {
+    "bat_guano": "the guano in the bat cave",
+    "bauxite": "a red bauxite pile under the mesa (North America) or on the canopy hill (South America)",
+    "berries": "a berry bush",
+    "clay": "a clay patch by the river",
+    "corn": "the corn fields of Goldstalk (North America)",
+    "cotton": "a cotton bush",
+    "crude_oil": "a tar seep in North America (or an Oil Derrick on the oil deposit)",
+    "fiber": "tall grass",
+    "fish": "fish in the river",
+    "fur": "a lion at night (hunt it)",
+    "grapes": "a grape vine",
+    "hide": "a deer or boar (hunt it)",
+    "iron_sand": "black iron sand on the beach",
+    "latex": "a rubber tree in South America's rubber grove",
+    "lunar_regolith": "the grey dust on the Moon",
+    "malachite": "a green malachite crystal",
+    "platinum": "the grey platinum crystals on Cinderkeep's volcano",
+    "quartz": "pale quartz crystals on the ridge (North America) or the canopy hill (South America)",
+    "raw_meat": "a deer or boar (hunt it)",
+    "salt": "a salt crust",
+    "sand": "a sand patch on the beach",
+    "shells": "shells on the beach",
+    "stone": "a rock",
+    "sulfur": "a yellow sulfur crystal",
+    "titanium_ore": "the black-sand beach in North America",
+    "water": "the edge of any river, lake or the sea (Fill Water Jar)",
+    "wolframite": "the dark ore deep in the cave",
+    "wood": "a tree"
+  }
+}

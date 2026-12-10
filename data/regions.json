@@ -1,0 +1,499 @@
+{
+  "Geo": { "K": 120, "LAT0": 35.8, "LON0": 139.1 },
+  "HOPS": ["ginkgo_camp", "halcyon_village", "oil_seep", "malachite_hills", "beach", "hot_spring", "lake"],
+  "MOON": {
+    "body": "The Moon",
+    "deposits": [
+      { "color": "4a4f57", "count": 2, "item": "titanium_ore", "richness": 1.2, "size": 22 },
+      { "color": "3b3b46", "count": 1, "item": "iron_sand", "richness": 1, "size": 20 },
+      { "color": "8e8e8a", "count": 2, "item": "stone", "richness": 1, "size": 22 }
+    ],
+    "gravity": 1.62,
+    "hazards": [],
+    "id": "moon",
+    "kind": "moon",
+    "landmarks": [
+      { "id": "moon_landing", "name": "Landing Site", "pos": [0, 0, 0], "radius": 40 },
+      { "id": "moon_base", "name": "Crater of the Grey Tide", "pos": [520, 0, -480], "radius": 70 },
+      { "id": "earthrise_ridge", "name": "Earthrise Ridge", "pos": [-620, 0, -360], "radius": 50 },
+      { "id": "mare_shore", "name": "Shore of the Mare", "pos": [-380, 0, 560], "radius": 60 },
+      {
+        "id": "shadowed_crater",
+        "name": "Permanently Shadowed Crater",
+        "pos": [690, 0, 520],
+        "radius": 50
+      }
+    ],
+    "name": "The Moon",
+    "offset": [0, 0, -24000],
+    "sky": {
+      "Ambient": "16161a",
+      "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+      "Brightness": 3.2,
+      "ClockTime": 13,
+      "FogColor": "000000",
+      "FogEnd": 100000,
+      "OutdoorAmbient": "34343c",
+      "inSky": { "angleDeg": 1.9, "clouds": true, "color": "5b8fd6", "fixed": true, "name": "Earth" },
+      "stars": true,
+      "sunSize": 21
+    },
+    "terrain": {
+      "accent": "Basalt",
+      "accentColor": "4d4c4a",
+      "extra": "Rock",
+      "extraColor": "a6a39e",
+      "ground": "Ground",
+      "groundColor": "8a8884"
+    }
+  },
+  "ORDER": ["japan", "cinderkeep", "america", "amazon", "india"],
+  "WORLDS": {
+    "ceres": {
+      "ambience": "sparkle",
+      "colors": { "Glacier": "d6e4ea" },
+      "depositNear": { "carbonate_salt": "occator_spots", "nickel_iron": "rubble_drift" },
+      "half": 1260,
+      "mats": { "accent": "Rock", "ground": "Slate", "ice": "Glacier", "salt": "Salt" },
+      "nodes": [
+        { "item": "ceres_ice", "look": "ice", "n": 8 },
+        { "item": "carbon_clay", "look": "pile", "n": 10 },
+        { "item": "carbonate_salt", "look": "crystals", "n": 6, "near": "occator_spots" },
+        { "item": "nickel_iron", "look": "boulder", "n": 6, "near": "rubble_drift" }
+      ]
+    },
+    "jupiter": {
+      "ambience": "plumes",
+      "colors": { "Slate": "6e5a50" },
+      "depositNear": { "europa_salt": "thera_macula", "vent_sulfide": "vent_shaft" },
+      "half": 1312,
+      "mats": { "accent": "Ice", "crack": "Mud", "dark": "Slate", "ground": "Glacier" },
+      "nodes": [
+        { "item": "europa_ice", "look": "ice", "n": 12 },
+        { "item": "europa_salt", "look": "pile", "n": 8, "near": "thera_macula" },
+        { "item": "oxidant_frost", "look": "crystals", "n": 6 }
+      ],
+      "plumes": [[800, 1000], [960, -760], [-860, -640]]
+    },
+    "mars": {
+      "ambience": "dust",
+      "colors": { "Glacier": "dfe9f2", "Ground": "c27a4a", "Snow": "efe6de" },
+      "depositNear": { "hematite": "hematite_field", "mars_ice": "ice_scarp" },
+      "half": 1312,
+      "mats": {
+        "accent": "Rock",
+        "dune": "Ground",
+        "extra": "Basalt",
+        "frost": "Snow",
+        "ground": "Sand",
+        "ice": "Glacier"
+      },
+      "nodes": [
+        { "item": "mars_regolith", "look": "pile", "n": 14 },
+        { "item": "mars_ice", "look": "ice", "n": 8, "near": "ice_scarp" },
+        { "item": "hematite", "look": "pebbles", "n": 10, "near": "hematite_field" },
+        { "item": "thorium_ore", "look": "crystals", "n": 5 }
+      ]
+    },
+    "mercury": {
+      "ambience": "terminator",
+      "colors": { "CrackedLava": "6e5444", "Glacier": "dbe7ee", "Snow": "c8d4dc" },
+      "depositNear": { "polar_ice": "prokofiev_ice" },
+      "half": 1312,
+      "mats": {
+        "accent": "Basalt",
+        "extra": "Rock",
+        "frost": "Snow",
+        "ground": "Slate",
+        "ice": "Glacier",
+        "scorched": "CrackedLava"
+      },
+      "nodes": [
+        { "item": "mercury_regolith", "look": "pile", "n": 12 },
+        { "item": "polar_ice", "look": "ice", "n": 6, "near": "prokofiev_ice" },
+        { "item": "mercury_sulfide", "look": "crystals", "n": 6 },
+        { "item": "mercury_graphite", "look": "pebbles", "n": 6 }
+      ],
+      "safeX": 150,
+      "terminator": { "at": 0, "axis": "x", "band": 150 }
+    },
+    "moon": {
+      "ambience": "none",
+      "apron": { "d": 64, "w": 64, "x": 60, "z": 20 },
+      "colors": { "Glacier": "cfd8dc", "Slate": "5e5c59" },
+      "depositNear": { "titanium_ore": "mare_shore" },
+      "half": 1000,
+      "mats": { "floor": "Slate", "ground": "Ground", "high": "Rock", "ice": "Glacier", "mare": "Basalt" },
+      "nodes": [
+        { "item": "stone", "look": "boulder", "n": 14 },
+        { "item": "titanium_ore", "look": "blacksand", "n": 8, "near": "mare_shore" },
+        { "item": "water", "look": "ice", "n": 5, "near": "shadowed_crater" }
+      ]
+    },
+    "neptune": {
+      "ambience": "geysers",
+      "colors": { "Rock": "b8a9ad" },
+      "depositNear": { "geyser_dust": "geyser_field" },
+      "half": 1360,
+      "mats": { "accent": "Glacier", "extra": "Slate", "ground": "Snow", "ridge": "Rock" },
+      "nodes": [
+        { "item": "nitrogen_ice", "look": "ice", "n": 12 },
+        { "item": "triton_ice", "look": "ice", "n": 6 },
+        { "item": "geyser_dust", "look": "pebbles", "n": 6, "near": "geyser_field" }
+      ],
+      "plumes": [[900, 700], [1100, 1100], [1200, 400], [760, 860]],
+      "vents": { "color": "1e1b1c", "item": "geyser_vent", "size": 10 }
+    },
+    "pluto": {
+      "ambience": "haze",
+      "colors": { "Ice": "dfe8ef", "Rock": "9a8f88" },
+      "depositNear": {
+        "nitrogen_ice": "sputnik_heart",
+        "pluto_ice": "tenzing_montes",
+        "red_tholin": "cthulhu_macula"
+      },
+      "half": 1260,
+      "mats": { "accent": "Snow", "extra": "Mud", "ground": "Glacier", "peak": "Ice", "rock": "Rock" },
+      "nodes": [
+        { "item": "nitrogen_ice", "look": "ice", "n": 8, "near": "sputnik_edge" },
+        { "item": "pluto_ice", "look": "boulder", "n": 8, "near": "tenzing_montes" },
+        { "item": "methane_frost", "look": "crystals", "n": 5 },
+        { "item": "red_tholin", "look": "pile", "n": 6, "near": "cthulhu_macula" }
+      ]
+    },
+    "saturn": {
+      "ambience": "drizzle",
+      "colors": { "Ground": "6b4a28" },
+      "depositNear": { "titan_methane": { "near": "titan_landing", "shore": true } },
+      "half": 1360,
+      "mats": { "accent": "Ice", "extra": "Mud", "ground": "Sand", "plain": "Ground" },
+      "nodes": [
+        { "item": "tholin_sand", "look": "pile", "n": 10 },
+        { "item": "titan_ice", "look": "ice", "n": 10 }
+      ],
+      "water": { "color": "2a2418", "reflectance": 0.6, "speed": 3, "transparency": 0.25, "wave": 0.04 }
+    },
+    "sun": {
+      "ambience": "solar",
+      "colors": [],
+      "deck": 0,
+      "half": 1460,
+      "mats": [],
+      "nodes": [],
+      "platforms": true
+    },
+    "uranus": {
+      "ambience": "glints",
+      "colors": { "Rock": "8a8890" },
+      "half": 1312,
+      "mats": { "accent": "Slate", "corona": "Rock", "extra": "Ice", "ground": "Glacier" },
+      "nodes": [
+        { "item": "miranda_ice", "look": "ice", "n": 12 },
+        { "item": "miranda_rock", "look": "boulder", "n": 8 }
+      ]
+    },
+    "venus": {
+      "ambience": "acid",
+      "colors": [],
+      "deck": 40,
+      "half": 1312,
+      "mats": [],
+      "nodes": [],
+      "platforms": true
+    }
+  },
+  "list": [
+    {
+      "biome": "temperate",
+      "chart": { "isles": [[735, -480, 90]], "land": [[-800, -800, 590, 800]] },
+      "deposits": [],
+      "generated": "worldgen",
+      "geo": { "at": "centre", "lat": 35.8, "lon": 139.1 },
+      "half": 800,
+      "id": "japan",
+      "kind": "region",
+      "landmarks": [],
+      "map": "kingdom",
+      "name": "Halcyon (Japan)",
+      "nodes": [],
+      "offset": [0, 0, 0],
+      "port": [860, 204, 30],
+      "sea": 2,
+      "spawn": [-160, 220],
+      "statues": [],
+      "travel": { "always": true, "by": "ship", "text": "Home: the great ginkgo and Halcyon." },
+      "world": "earth"
+    },
+    {
+      "biome": "island",
+      "chart": { "isles": [[0, 0, 470]] },
+      "deposits": [
+        {
+          "color": "dfe3e8",
+          "count": 1,
+          "item": "platinum",
+          "near": "ck_platinum_seam",
+          "size": 18,
+          "spread": 40
+        },
+        { "color": "8e8e8a", "count": 2, "item": "stone", "size": 22, "spread": 300 },
+        { "color": "e8d43a", "count": 1, "item": "sulfur", "near": "ck_caldera", "size": 16, "spread": 110 },
+        { "color": "f4f4f4", "count": 1, "item": "salt", "size": 18, "spread": 0 }
+      ],
+      "dock": [-345, 52, 20],
+      "generated": "regions",
+      "geo": { "at": "centre", "lat": 25, "lon": 124 },
+      "grade": { "contrast": 0.04, "sat": 0.12, "tint": "fff6e8" },
+      "half": 640,
+      "id": "cinderkeep",
+      "kind": "region",
+      "landmarks": [
+        { "id": "ck_cove", "name": "Western Bay", "pos": [-330, 0, 40], "radius": 45 },
+        { "id": "island_palace", "name": "The Island Keep", "pos": [190, 0, -200], "radius": 45 },
+        { "id": "ck_caldera", "name": "Smoking Caldera", "pos": [60, 0, 20], "radius": 45 },
+        { "id": "ck_still_strand", "name": "Still Strand", "pos": [-175, 0, 380], "radius": 40 },
+        { "id": "ck_platinum_seam", "name": "Platinum Seam", "pos": [285, 0, 205], "radius": 35 },
+        { "id": "ck_launch_site", "name": "Launch Site", "pos": [-140, 0, -240], "radius": 45 }
+      ],
+      "map": "cinderkeep",
+      "name": "Cinderkeep",
+      "nodes": [
+        { "item": "wood", "kind": "tree", "look": "palm", "n": 50 },
+        { "item": "wood", "kind": "tree", "look": "tree", "n": 35 },
+        { "item": "stone", "kind": "rock", "look": "rock", "n": 24 },
+        { "item": "fiber", "kind": "fiber", "look": "fiber", "n": 22 },
+        { "item": "berries", "kind": "berries", "look": "berries", "n": 12 },
+        { "item": "sand", "kind": "sand", "look": "sand", "n": 8 },
+        { "item": "shells", "kind": "shells", "look": "shells", "n": 12 },
+        { "item": "fish", "kind": "fish", "look": "fish", "n": 8 },
+        { "item": "water", "kind": "water", "look": "water", "n": 4 },
+        { "item": "sulfur", "kind": "sulfur", "look": "crystals", "n": 8, "near": "ck_caldera", "spread": 90 },
+        {
+          "item": "platinum",
+          "kind": "platinum",
+          "look": "crystals",
+          "n": 5,
+          "near": "ck_platinum_seam",
+          "spread": 50
+        },
+        { "item": "salt", "kind": "salt", "look": "salt", "n": 4, "near": "ck_still_strand", "spread": 120 }
+      ],
+      "offset": [-1812, 0, 1508],
+      "sea": 2,
+      "spawn": [-250, 10],
+      "statues": [
+        { "char": "aldric", "x": -170, "yaw": 180, "z": 374 },
+        { "char": "brask", "x": -181, "yaw": 160, "z": 387 }
+      ],
+      "travel": {
+        "by": "ship",
+        "needs": { "flags": ["sea_travel"], "items": ["lodestar"] },
+        "text": "A long sail south-west on the Lodestar."
+      },
+      "water": { "color": "2a8c9c", "transparency": 0.45 },
+      "world": "earth"
+    },
+    {
+      "biome": "coast",
+      "chart": { "land": [[-860, -1000, 1000, 1000]] },
+      "deposits": [
+        { "color": "1d1a16", "count": 2, "item": "crude_oil", "near": "tar_seep", "size": 20, "spread": 70 },
+        { "color": "b5532f", "count": 2, "item": "bauxite", "near": "red_mesa", "size": 22, "spread": 110 },
+        { "color": "d8e6ef", "count": 2, "item": "quartz", "near": "quartz_ridge", "size": 20, "spread": 120 },
+        { "color": "4a4f57", "count": 2, "item": "titanium_ore", "size": 20, "spread": 0 },
+        { "color": "3b3b46", "count": 1, "item": "iron_sand", "size": 20, "spread": 0 },
+        { "color": "8e8e8a", "count": 2, "item": "stone", "size": 22, "spread": 500 }
+      ],
+      "dock": [-845, 140, 22],
+      "generated": "regions",
+      "geo": { "at": "dock", "lat": 36.6, "lon": -121.9 },
+      "grade": { "contrast": 0.05, "sat": 0.06, "tint": "fff4e2" },
+      "half": 1000,
+      "id": "america",
+      "kind": "region",
+      "landmarks": [
+        { "id": "america_landfall", "name": "Landfall Beach", "pos": [-760, 0, 140], "radius": 45 },
+        { "id": "goldstalk", "name": "Maize Valley", "pos": [-150, 0, 300], "radius": 90 },
+        { "id": "redwood_grove", "name": "Giant Conifer Grove", "pos": [-430, 0, -430], "radius": 60 },
+        { "id": "red_mesa", "name": "Red Mesa", "pos": [470, 0, -330], "radius": 55 },
+        { "id": "quartz_ridge", "name": "Quartz Ridge", "pos": [640, 0, 430], "radius": 50 },
+        { "id": "tar_seep", "name": "Tar Seep", "pos": [-300, 0, 640], "radius": 35 },
+        { "id": "launch_headland", "name": "Rocket Headland", "pos": [-700, 0, -700], "radius": 80 },
+        { "id": "watch_workshop", "name": "Old Clock Tower", "pos": [40, 0, 150], "radius": 25 }
+      ],
+      "map": "america",
+      "name": "North America",
+      "nodes": [
+        { "item": "wood", "kind": "tree", "look": "tree", "n": 70 },
+        { "item": "wood", "kind": "tree", "look": "conifer", "n": 30 },
+        { "item": "wood", "kind": "tree", "look": "redwood", "n": 26, "near": "redwood_grove", "spread": 150 },
+        { "item": "corn", "kind": "corn", "look": "corn", "n": 30, "near": "goldstalk", "spread": 190 },
+        { "item": "cotton", "kind": "cotton", "look": "cotton", "n": 10 },
+        { "item": "grapes", "kind": "grapes", "look": "grapes", "n": 8 },
+        { "item": "berries", "kind": "berries", "look": "berries", "n": 14 },
+        { "item": "fiber", "kind": "fiber", "look": "fiber", "n": 30 },
+        { "item": "stone", "kind": "rock", "look": "rock", "n": 34 },
+        { "item": "clay", "kind": "clay", "look": "clay", "n": 10 },
+        { "item": "sand", "kind": "sand", "look": "sand", "n": 8 },
+        { "item": "shells", "kind": "shells", "look": "shells", "n": 8 },
+        { "item": "fish", "kind": "fish", "look": "fish", "n": 10 },
+        { "item": "water", "kind": "water", "look": "water", "n": 8 },
+        { "item": "bauxite", "kind": "bauxite", "look": "pile", "n": 8, "near": "red_mesa", "spread": 120 },
+        {
+          "item": "quartz",
+          "kind": "quartz",
+          "look": "crystals",
+          "n": 8,
+          "near": "quartz_ridge",
+          "spread": 130
+        },
+        { "item": "titanium_ore", "kind": "titanium", "look": "blacksand", "n": 6 },
+        { "item": "crude_oil", "kind": "oil", "look": "oil", "n": 4, "near": "tar_seep", "spread": 50 }
+      ],
+      "offset": [12724, 0, -260],
+      "sea": 2,
+      "spawn": [-740, 120],
+      "statues": [
+        { "char": "wendel", "x": 37.6, "yaw": 20, "z": 149.3 }
+      ],
+      "travel": {
+        "by": "ship",
+        "needs": { "flags": ["sea_travel"], "items": ["lodestar"] },
+        "text": "Across the Pacific on the Lodestar."
+      },
+      "world": "earth"
+    },
+    {
+      "biome": "jungle",
+      "chart": { "land": [[-905, -1000, 1000, 1000]] },
+      "deposits": [
+        { "color": "efe9d6", "count": 2, "item": "latex", "near": "rubber_grove", "size": 20, "spread": 110 },
+        { "color": "b5532f", "count": 2, "item": "bauxite", "near": "canopy_hill", "size": 22, "spread": 130 },
+        { "color": "d8e6ef", "count": 1, "item": "quartz", "near": "canopy_hill", "size": 18, "spread": 150 },
+        { "color": "8e8e8a", "count": 1, "item": "stone", "size": 22, "spread": 500 }
+      ],
+      "dock": [-650, -620, 30],
+      "generated": "regions",
+      "geo": { "at": "port", "lat": -2.6, "lon": -80.5 },
+      "grade": { "contrast": 0.06, "sat": 0.1, "tint": "eefff0" },
+      "half": 1000,
+      "id": "amazon",
+      "kind": "region",
+      "landmarks": [
+        { "id": "amazon_airstrip", "name": "Jungle Airstrip", "pos": [-650, 0, -620], "radius": 50 },
+        { "id": "seedvault", "name": "The Seedvault", "pos": [420, 0, 560], "radius": 50 },
+        { "id": "river_confluence", "name": "Meeting of the Rivers", "pos": [320, 0, -10], "radius": 70 },
+        { "id": "rubber_grove", "name": "Rubber Tree Grove", "pos": [-220, 0, -260], "radius": 70 },
+        { "id": "oxbow_lake", "name": "Oxbow Lake", "pos": [-470, 0, 520], "radius": 60 },
+        { "id": "canopy_hill", "name": "Canopy Hill", "pos": [560, 0, -520], "radius": 60 },
+        { "id": "pacific_landfall", "name": "Pacific Landfall", "pos": [-800, 0, -470], "radius": 40 }
+      ],
+      "map": "amazon",
+      "name": "South America",
+      "nodes": [
+        { "item": "wood", "kind": "tree", "look": "jungle", "n": 140 },
+        { "item": "wood", "kind": "tree", "look": "palm", "n": 20 },
+        { "item": "latex", "kind": "rubber", "look": "rubber", "n": 28, "near": "rubber_grove", "spread": 160 },
+        { "item": "berries", "kind": "berries", "look": "berries", "n": 20 },
+        { "item": "fiber", "kind": "fiber", "look": "fiber", "n": 40 },
+        { "item": "fish", "kind": "fish", "look": "fish", "n": 12 },
+        { "item": "water", "kind": "water", "look": "water", "n": 10 },
+        { "item": "clay", "kind": "clay", "look": "clay", "n": 12 },
+        { "item": "stone", "kind": "rock", "look": "rock", "n": 18 },
+        { "item": "bauxite", "kind": "bauxite", "look": "pile", "n": 6, "near": "canopy_hill", "spread": 140 },
+        {
+          "item": "quartz",
+          "kind": "quartz",
+          "look": "crystals",
+          "n": 4,
+          "near": "canopy_hill",
+          "spread": 140
+        }
+      ],
+      "offset": [17700, 0, 5388],
+      "port": [-850, -470, 22],
+      "sea": 3,
+      "spawn": [-600, -560],
+      "statues": [],
+      "travel": {
+        "by": "plane",
+        "needs": { "flags": ["air_travel"], "items": ["airplane"] },
+        "sea": true,
+        "text": "A long flight south over the isthmus, or down the Pacific coast on the Lodestar."
+      },
+      "water": { "color": "5e4f33", "transparency": 0.7 },
+      "world": "earth"
+    },
+    {
+      "biome": "tropical_coast",
+      "chart": { "land": [[-800, -800, 600, 800]] },
+      "deposits": [
+        { "color": "4a4f57", "count": 2, "item": "titanium_ore", "size": 20, "spread": 0 },
+        {
+          "color": "b5532f",
+          "count": 2,
+          "item": "bauxite",
+          "near": "laterite_upland",
+          "size": 22,
+          "spread": 120
+        },
+        { "color": "f4f4f4", "count": 1, "item": "salt", "near": "salt_pans", "size": 18, "spread": 40 },
+        { "color": "8e8e8a", "count": 2, "item": "stone", "near": "granite_hill", "size": 22, "spread": 140 },
+        { "color": "3b3b46", "count": 1, "item": "iron_sand", "size": 20, "spread": 0 }
+      ],
+      "dock": [610, 40, 22],
+      "generated": "regions",
+      "geo": { "at": "dock", "lat": 13.1, "lon": 80.3 },
+      "grade": { "contrast": 0.05, "sat": 0.1, "tint": "fff3e0" },
+      "half": 800,
+      "id": "india",
+      "kind": "region",
+      "landmarks": [
+        { "id": "india_landfall", "name": "Coromandel Beach", "pos": [540, 0, 40], "radius": 45 },
+        { "id": "maths_institute", "name": "Mathematics Institute", "pos": [-230, 0, -170], "radius": 70 },
+        { "id": "backwater", "name": "Palm Backwater", "pos": [420, 0, -420], "radius": 70 },
+        { "id": "salt_pans", "name": "Salt Pans", "pos": [470, 0, 470], "radius": 45 },
+        { "id": "granite_hill", "name": "Granite Hill", "pos": [-470, 0, 430], "radius": 60 },
+        { "id": "laterite_upland", "name": "Red Laterite Upland", "pos": [-560, 0, -520], "radius": 60 }
+      ],
+      "map": "india",
+      "name": "India (Bay of Bengal)",
+      "nodes": [
+        { "item": "wood", "kind": "tree", "look": "palm", "n": 70 },
+        { "item": "wood", "kind": "tree", "look": "tree", "n": 40 },
+        { "item": "cotton", "kind": "cotton", "look": "cotton", "n": 16 },
+        { "item": "fiber", "kind": "fiber", "look": "fiber", "n": 26 },
+        { "item": "berries", "kind": "berries", "look": "berries", "n": 12 },
+        { "item": "stone", "kind": "rock", "look": "rock", "n": 26, "near": "granite_hill", "spread": 200 },
+        { "item": "sand", "kind": "sand", "look": "sand", "n": 8 },
+        { "item": "shells", "kind": "shells", "look": "shells", "n": 12 },
+        { "item": "fish", "kind": "fish", "look": "fish", "n": 12 },
+        { "item": "water", "kind": "water", "look": "water", "n": 8, "near": "backwater", "spread": 140 },
+        { "item": "clay", "kind": "clay", "look": "clay", "n": 10 },
+        { "item": "salt", "kind": "salt", "look": "salt", "n": 6, "near": "salt_pans", "spread": 60 },
+        { "item": "titanium_ore", "kind": "titanium", "look": "blacksand", "n": 6 },
+        {
+          "item": "bauxite",
+          "kind": "bauxite",
+          "look": "pile",
+          "n": 6,
+          "near": "laterite_upland",
+          "spread": 130
+        }
+      ],
+      "offset": [-7668, 0, 2980],
+      "sea": 2,
+      "spawn": [460, 110],
+      "statues": [
+        { "char": "ivo", "x": -242, "yaw": -60, "z": -156 }
+      ],
+      "travel": {
+        "by": "ship",
+        "needs": { "flags": ["sea_travel"], "items": ["lodestar"] },
+        "text": "West-south-west past Taiwan, through the South China Sea and the Strait of Malacca, across the Bay of Bengal."
+      },
+      "water": { "color": "2b8f97", "transparency": 0.5 },
+      "world": "earth"
+    }
+  ]
+}

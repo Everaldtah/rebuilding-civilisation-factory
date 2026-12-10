@@ -1,0 +1,18 @@
+node_modules/
+dist/
+data/_empty_paths.txt
+*.log
+# local-only
+.rc-source
+.env*
+# regenerable render output (Modal volume rc-factory-sprites holds the raw frames)
+art/out/raw/
+art/out/bench/
+art/out/preview/
+art/out/*.log
+# desktop build output
+desktop/node_modules/
+desktop/out/
+desktop/dist/
+# internal research notes about another studio's game, kept local
+docs/STYLE_RESEARCH.md

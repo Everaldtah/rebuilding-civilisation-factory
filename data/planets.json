@@ -1,0 +1,1461 @@
+{
+  "HOME": {
+    "earth": { "distanceAU": 1, "gravity": 9.81, "id": "earth", "name": "Earth", "src": [1] },
+    "moon": {
+      "distanceAU": 1,
+      "gravity": 1.62,
+      "id": "moon",
+      "name": "The Moon",
+      "offset": [0, 0, -24000],
+      "src": [1]
+    }
+  },
+  "IMPORTS": {
+    "ceres": [
+      { "from": ["mars"], "item": "mars_kit", "use": "every Ceres tech" },
+      { "from": ["mars"], "item": "nuclear_fuel", "use": "Belt Fission Plants (Martian thorium)" },
+      {
+        "from": ["earth"],
+        "item": "methalox_engine",
+        "use": "Asteroid Tug Docks, belt-built cargo ships"
+      }
+    ],
+    "jupiter": [
+      { "from": ["ceres"], "item": "ceres_kit", "use": "every Europa tech" },
+      { "from": ["ceres"], "item": "water_shield", "use": "Radiation Suits" },
+      { "from": ["ceres"], "item": "nickel_steel", "use": "Magnetoplasma Thrusters" },
+      { "from": ["venus"], "item": "sic_chip", "use": "Radiation-Hardened Chips" },
+      { "from": ["mars"], "item": "argon", "use": "Magnetoplasma Thrusters" }
+    ],
+    "mars": [
+      { "from": ["earth"], "item": "orbital_kit", "use": "every Mars tech" },
+      {
+        "from": ["earth"],
+        "item": "saltpeter",
+        "use": "Martian Soil Mix (potassium for the greenhouses)"
+      },
+      {
+        "from": ["earth"],
+        "item": "steel_plate",
+        "use": "habitats and machines until Martian iron is flowing"
+      }
+    ],
+    "mercury": [
+      { "from": ["venus"], "item": "venus_kit", "use": "every Mercury tech" },
+      { "from": ["venus"], "item": "ptfe_film", "use": "Sunside Suits" },
+      { "from": ["venus"], "item": "sic_chip", "use": "Molten Regolith Reactors (hot electronics)" }
+    ],
+    "neptune": [
+      { "from": ["uranus"], "item": "uranus_kit", "use": "every Triton tech" },
+      {
+        "from": ["earth"],
+        "item": "copper_wire",
+        "use": "Superconductor Coils (rare-earth copper oxide)"
+      },
+      { "from": ["uranus"], "item": "fusion_fuel", "use": "Sublimation Lances" }
+    ],
+    "pluto": [
+      { "from": ["neptune"], "item": "neptune_kit", "use": "every Pluto tech" },
+      { "from": ["neptune"], "item": "superconductor_coil", "use": "Fusion Lanterns, relay antennas" },
+      { "from": ["uranus"], "item": "fusion_fuel", "use": "Fusion Lanterns" }
+    ],
+    "saturn": [
+      { "from": ["jupiter"], "item": "jupiter_kit", "use": "every Titan tech" },
+      { "from": ["jupiter", "mercury"], "item": "magnesium", "use": "Titan Wings" },
+      { "from": ["earth"], "item": "battery", "use": "Thermal Suits" }
+    ],
+    "sun": [
+      {
+        "from": ["mercury"],
+        "item": "mercury_kit",
+        "use": "every Dyson tech (with up to all nine planet kits)"
+      },
+      { "from": ["mercury"], "item": "thin_film_pv", "use": "Dyson Collectors" },
+      { "from": ["mercury"], "item": "mirror_foil", "use": "Statite Frames, Dyson Collectors" },
+      { "from": ["ceres", "saturn"], "item": "carbon_fiber", "use": "Statite Frames" },
+      {
+        "from": ["neptune"],
+        "item": "superconductor_coil",
+        "use": "Statite Frames, Collector Fabs, Power Receivers"
+      },
+      { "from": ["jupiter"], "item": "rad_hard_chip", "use": "Dyson Collectors, the swarm controller" }
+    ],
+    "uranus": [
+      { "from": ["saturn"], "item": "saturn_kit", "use": "every Miranda tech" },
+      { "from": ["venus"], "item": "deuterium", "use": "D-He3 fusion fuel" },
+      { "from": ["saturn"], "item": "envelope_film", "use": "Gas Scoop Stations" },
+      { "from": ["saturn"], "item": "polymer", "use": "Deep-Cold Suits, Outer-System Habitats" },
+      { "from": ["ceres"], "item": "nickel_steel", "use": "fusion reactors and engines" }
+    ],
+    "venus": [
+      { "from": ["mars"], "item": "mars_kit", "use": "every Venus tech" },
+      { "from": ["mars"], "item": "argon", "use": "Ion Thrusters (propulsion tier 3)" },
+      { "from": ["earth"], "item": "magnet", "use": "Wind Kite Turbines, Ion Thrusters" }
+    ]
+  },
+  "PROPULSION": [
+    {
+      "engine": "methalox_engine",
+      "id": "chemical",
+      "name": "Methalox Rockets",
+      "note": "Liquid methane + liquid oxygen. Makeable on Mars (Sabatier + MOXIE-style electrolysis).",
+      "tech": "methalox_engines",
+      "tier": 1
+    },
+    {
+      "engine": "ntr_engine",
+      "id": "nuclear_thermal",
+      "name": "Nuclear Thermal Rockets",
+      "note": "A fission core heats hydrogen: roughly twice the efficiency of chemical engines.",
+      "tech": "nuclear_thermal",
+      "tier": 2
+    },
+    {
+      "engine": "ion_thruster",
+      "id": "ion",
+      "name": "Solar-Electric Ion Drive",
+      "note": "Argon ions (from Martian air) pushed by solar power: tiny thrust, enormous efficiency.",
+      "tech": "ion_drive",
+      "tier": 3
+    },
+    {
+      "engine": "plasma_thruster",
+      "id": "plasma",
+      "name": "Magnetoplasma Drive",
+      "note": "Radio-heated plasma in a magnetic nozzle, powered by a fission reactor.",
+      "tech": "plasma_drive",
+      "tier": 4
+    },
+    {
+      "engine": "fusion_engine",
+      "id": "fusion",
+      "name": "D-He3 Fusion Drive",
+      "note": "Deuterium from Venus fused with helium-3 from Uranus.",
+      "tech": "fusion_drive",
+      "tier": 5
+    }
+  ],
+  "SOURCES": [
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (Planetary Fact Sheet - Metric)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/asteroidfact.html (Ceres)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html (Europa)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturniansatfact.html (Titan)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html (Miranda)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptuniansatfact.html (Triton)",
+    "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html",
+    "https://science.nasa.gov/mercury/facts/",
+    "https://science.nasa.gov/venus/facts/",
+    "https://science.nasa.gov/mars/facts/",
+    "https://science.nasa.gov/dwarf-planets/ceres/facts/",
+    "https://science.nasa.gov/mission/dawn/science/ceres/",
+    "https://science.nasa.gov/jupiter/jupiter-moons/europa/europa-facts/",
+    "https://europa.nasa.gov/europa/faq/",
+    "https://science.nasa.gov/saturn/moons/titan/facts/",
+    "https://science.nasa.gov/uranus/moons/miranda/",
+    "https://science.nasa.gov/neptune/moons/triton/",
+    "https://science.nasa.gov/dwarf-planets/pluto/facts/",
+    "https://www.jpl.nasa.gov/blog/2016/1/dawns-sunny-side-views-of-dwarf-planet-ceres/",
+    "https://www.nasa.gov/general/havoc/",
+    "https://ntrs.nasa.gov/citations/19820047738 (Venus D/H ratio, Pioneer Venus)",
+    "https://ntrs.nasa.gov/citations/20190028297 (Perchlorate on Mars)",
+    "https://www.nasa.gov/missions/mars-2020-perseverance/perseverance-rover/nasas-oxygen-generating-experiment-moxie-completes-mars-mission/",
+    "https://www.nasa.gov/solar-system/plutos-heart-like-a-cosmic-lava-lamp/"
+  ],
+  "_derived": {
+    "gravityOf": {
+      "ceres": 0.28,
+      "earth": 9.81,
+      "jupiter": 1.315,
+      "mars": 3.73,
+      "mercury": 3.7,
+      "moon": 1.62,
+      "neptune": 0.78,
+      "pluto": 0.62,
+      "saturn": 1.354,
+      "sun": 4,
+      "uranus": 0.079,
+      "venus": 8.87
+    },
+    "routeTier": {
+      "ceres": {
+        "ceres": 2,
+        "earth": 2,
+        "jupiter": 2,
+        "mars": 2,
+        "mercury": 3,
+        "moon": 2,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 2
+      },
+      "earth": {
+        "ceres": 2,
+        "earth": 1,
+        "jupiter": 2,
+        "mars": 1,
+        "mercury": 3,
+        "moon": 1,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 1
+      },
+      "jupiter": {
+        "ceres": 2,
+        "earth": 2,
+        "jupiter": 2,
+        "mars": 2,
+        "mercury": 3,
+        "moon": 2,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 2
+      },
+      "mars": {
+        "ceres": 2,
+        "earth": 1,
+        "jupiter": 2,
+        "mars": 1,
+        "mercury": 3,
+        "moon": 1,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 1
+      },
+      "mercury": {
+        "ceres": 3,
+        "earth": 3,
+        "jupiter": 3,
+        "mars": 3,
+        "mercury": 3,
+        "moon": 3,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 3
+      },
+      "moon": {
+        "ceres": 2,
+        "earth": 1,
+        "jupiter": 2,
+        "mars": 1,
+        "mercury": 3,
+        "moon": 1,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 1
+      },
+      "neptune": {
+        "ceres": 5,
+        "earth": 5,
+        "jupiter": 5,
+        "mars": 5,
+        "mercury": 5,
+        "moon": 5,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 5,
+        "sun": 5,
+        "uranus": 5,
+        "venus": 5
+      },
+      "pluto": {
+        "ceres": 5,
+        "earth": 5,
+        "jupiter": 5,
+        "mars": 5,
+        "mercury": 5,
+        "moon": 5,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 5,
+        "sun": 5,
+        "uranus": 5,
+        "venus": 5
+      },
+      "saturn": {
+        "ceres": 4,
+        "earth": 4,
+        "jupiter": 4,
+        "mars": 4,
+        "mercury": 4,
+        "moon": 4,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 4,
+        "uranus": 4,
+        "venus": 4
+      },
+      "sun": {
+        "ceres": 3,
+        "earth": 3,
+        "jupiter": 3,
+        "mars": 3,
+        "mercury": 3,
+        "moon": 3,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 3
+      },
+      "uranus": {
+        "ceres": 4,
+        "earth": 4,
+        "jupiter": 4,
+        "mars": 4,
+        "mercury": 4,
+        "moon": 4,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 4,
+        "uranus": 4,
+        "venus": 4
+      },
+      "venus": {
+        "ceres": 2,
+        "earth": 1,
+        "jupiter": 2,
+        "mars": 1,
+        "mercury": 3,
+        "moon": 1,
+        "neptune": 5,
+        "pluto": 5,
+        "saturn": 4,
+        "sun": 3,
+        "uranus": 4,
+        "venus": 1
+      }
+    },
+    "travel": {
+      "ceres": {
+        "ceres": 0,
+        "earth": 122,
+        "jupiter": 175,
+        "mars": 131,
+        "mercury": 111,
+        "moon": 122,
+        "neptune": 284,
+        "pluto": 300,
+        "saturn": 207,
+        "sun": 111,
+        "uranus": 252,
+        "venus": 117
+      },
+      "earth": {
+        "ceres": 122,
+        "earth": 0,
+        "jupiter": 156,
+        "mars": 97,
+        "mercury": 68,
+        "moon": 30,
+        "neptune": 279,
+        "pluto": 300,
+        "saturn": 196,
+        "sun": 68,
+        "uranus": 246,
+        "venus": 77
+      },
+      "jupiter": {
+        "ceres": 175,
+        "earth": 156,
+        "jupiter": 0,
+        "mars": 162,
+        "mercury": 149,
+        "moon": 156,
+        "neptune": 289,
+        "pluto": 300,
+        "saturn": 221,
+        "sun": 149,
+        "uranus": 260,
+        "venus": 153
+      },
+      "mars": {
+        "ceres": 131,
+        "earth": 97,
+        "jupiter": 162,
+        "mars": 0,
+        "mercury": 82,
+        "moon": 97,
+        "neptune": 281,
+        "pluto": 300,
+        "saturn": 199,
+        "sun": 82,
+        "uranus": 248,
+        "venus": 91
+      },
+      "mercury": {
+        "ceres": 111,
+        "earth": 68,
+        "jupiter": 149,
+        "mars": 82,
+        "mercury": 0,
+        "moon": 68,
+        "neptune": 278,
+        "pluto": 299,
+        "saturn": 191,
+        "sun": 30,
+        "uranus": 243,
+        "venus": 60
+      },
+      "moon": {
+        "ceres": 122,
+        "earth": 30,
+        "jupiter": 156,
+        "mars": 97,
+        "mercury": 68,
+        "moon": 0,
+        "neptune": 279,
+        "pluto": 300,
+        "saturn": 196,
+        "sun": 68,
+        "uranus": 246,
+        "venus": 77
+      },
+      "neptune": {
+        "ceres": 284,
+        "earth": 279,
+        "jupiter": 289,
+        "mars": 281,
+        "mercury": 278,
+        "moon": 279,
+        "neptune": 0,
+        "pluto": 300,
+        "saturn": 298,
+        "sun": 278,
+        "uranus": 300,
+        "venus": 279
+      },
+      "pluto": {
+        "ceres": 300,
+        "earth": 300,
+        "jupiter": 300,
+        "mars": 300,
+        "mercury": 299,
+        "moon": 300,
+        "neptune": 300,
+        "pluto": 0,
+        "saturn": 300,
+        "sun": 299,
+        "uranus": 300,
+        "venus": 299
+      },
+      "saturn": {
+        "ceres": 207,
+        "earth": 196,
+        "jupiter": 221,
+        "mars": 199,
+        "mercury": 191,
+        "moon": 196,
+        "neptune": 298,
+        "pluto": 300,
+        "saturn": 0,
+        "sun": 191,
+        "uranus": 273,
+        "venus": 194
+      },
+      "sun": {
+        "ceres": 111,
+        "earth": 68,
+        "jupiter": 149,
+        "mars": 82,
+        "mercury": 30,
+        "moon": 68,
+        "neptune": 278,
+        "pluto": 299,
+        "saturn": 191,
+        "sun": 0,
+        "uranus": 243,
+        "venus": 60
+      },
+      "uranus": {
+        "ceres": 252,
+        "earth": 246,
+        "jupiter": 260,
+        "mars": 248,
+        "mercury": 243,
+        "moon": 246,
+        "neptune": 300,
+        "pluto": 300,
+        "saturn": 273,
+        "sun": 243,
+        "uranus": 0,
+        "venus": 244
+      },
+      "venus": {
+        "ceres": 117,
+        "earth": 77,
+        "jupiter": 153,
+        "mars": 91,
+        "mercury": 60,
+        "moon": 77,
+        "neptune": 279,
+        "pluto": 299,
+        "saturn": 194,
+        "sun": 60,
+        "uranus": 244,
+        "venus": 0
+      }
+    },
+    "worlds": ["ceres", "earth", "jupiter", "mars", "mercury", "moon", "neptune", "pluto", "saturn", "sun", "uranus", "venus"]
+  },
+  "list": [
+    {
+      "arc": 11,
+      "body": "Mars",
+      "boss": "ferrous_tempest",
+      "deposits": [
+        { "color": "b5562f", "count": 8, "item": "mars_regolith", "richness": 1.2, "size": 30 },
+        { "color": "dfe9f2", "count": 4, "item": "mars_ice", "richness": 1, "size": 24 },
+        { "color": "e3b98f", "count": 3, "item": "mars_air", "richness": 1, "size": 20 },
+        { "color": "6b3a3a", "count": 4, "item": "hematite", "richness": 1, "size": 22 },
+        { "color": "4c5a3c", "count": 2, "item": "thorium_ore", "richness": 0.6, "size": 18 }
+      ],
+      "gravity": 3.73,
+      "hazards": [
+        {
+          "dps": 4,
+          "id": "thin_air",
+          "name": "Near-vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "6 millibars of CO2: blood would boil without a suit.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 2,
+          "id": "cold",
+          "name": "Martian Cold",
+          "protect": { "item": "pressure_suit" },
+          "text": "Mean -65 C; nights near -90 C.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 3,
+          "id": "dust_storm",
+          "name": "Dust Storm",
+          "periodic": { "every": 300, "length": 60 },
+          "protect": { "tech": "dust_electrostatics" },
+          "text": "Charged perchlorate dust clogs seals and sandblasts visors.",
+          "zone": "storm"
+        },
+        {
+          "dps": 0.5,
+          "id": "radiation",
+          "name": "Surface Radiation",
+          "protect": { "item": "radiation_suit", "tech": "water_shielding" },
+          "text": "No global magnetic field and a thin atmosphere: cosmic rays reach the ground. Habitats block it.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "mars",
+      "kind": "planet",
+      "kit": "mars_kit",
+      "landmarks": [
+        { "id": "mars_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "olympus_view", "name": "Olympus Mons Overlook", "pos": [-1100, 0, -900] },
+        { "id": "ice_scarp", "name": "Ice Scarp", "pos": [900, 0, -700] },
+        { "id": "hematite_field", "name": "Blueberry Field (hematite spherules)", "pos": [-600, 0, 700] },
+        { "id": "marineris_rim", "name": "Valles Marineris Rim", "pos": [1150, 0, 900] },
+        { "id": "tempest_basin", "name": "Tempest Basin", "pos": [-1000, 0, 1100] }
+      ],
+      "name": "Mars",
+      "offset": [10000, 0, -36000],
+      "order": 1,
+      "propulsion": 1,
+      "real": {
+        "atmosphere": "CO2 95.1%, N2 2.59%, Ar 1.94%, O2 0.16%, CO 0.06%; water 210 ppm",
+        "dayHours": 24.66,
+        "distanceAU": 1.524,
+        "facts": [
+          "Surface pressure 6.36 mbar at mean radius (4.0 to 8.7 mbar by season).",
+          "Dust storms: 17-30 m/s winds at the Viking sites; some storms cover much of the planet.",
+          "Olympus Mons stands more than 40 km tall.",
+          "Water ice lies just under the surface in the polar regions.",
+          "Perchlorate ~0.5 wt% in northern plains soil (Phoenix) - toxic, but an oxygen source.",
+          "MOXIE on Perseverance made 122 g of oxygen from Martian CO2 in 16 runs (2021-2023)."
+        ],
+        "irradianceWm2": 586.2,
+        "pressureBar": 0.00636,
+        "radiusKm": 3396,
+        "src": [1, 4, 18, 30, 31],
+        "tempC": -65,
+        "tempRange": [-153, 20]
+      },
+      "sky": {
+        "Ambient": "6e5446",
+        "Atmosphere": { "Color": "d9a066", "Decay": "8a4a2a", "Density": 0.34, "Glare": 0.15, "Haze": 2.2, "Offset": 0.1 },
+        "Brightness": 1.5,
+        "ClockTime": 14.5,
+        "FogColor": "cf9f74",
+        "FogEnd": 2400,
+        "OutdoorAmbient": "b88f70",
+        "inSky": { "angleDeg": 0.2, "color": "6b625a", "name": "Phobos" },
+        "stars": false,
+        "sunSize": 13.8,
+        "sunsetTint": "6f9fd8"
+      },
+      "story": "First interplanetary colony: make air, water, fuel and bricks from dust and ice; the first methalox refuelling stop of the Dawnhold.",
+      "terrain": {
+        "accent": "Rock",
+        "accentColor": "7a3a22",
+        "extra": "Basalt",
+        "extraColor": "4a2b22",
+        "ground": "Sand",
+        "groundColor": "b5562f"
+      },
+      "track": "mars"
+    },
+    {
+      "arc": 12,
+      "body": "Venus (cloud deck, ~50 km altitude)",
+      "boss": "shroud_serpent",
+      "deposits": [
+        { "color": "e8d9a0", "count": 4, "item": "venus_air", "richness": 1.2, "size": 24 },
+        { "color": "f2eb8c", "count": 4, "item": "acid_mist", "richness": 1, "size": 24 },
+        { "color": "4a3b36", "count": 2, "item": "venus_basalt", "richness": 0.5, "size": 20 }
+      ],
+      "gravity": 8.87,
+      "hazards": [
+        {
+          "dps": 3,
+          "id": "acid",
+          "name": "Sulfuric Acid Mist",
+          "protect": { "item": "acid_suit" },
+          "text": "Cloud droplets of sulfuric acid etch visors and skin.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 1,
+          "id": "cloud_heat",
+          "name": "Cloud-Layer Heat",
+          "protect": { "item": "acid_suit" },
+          "text": "Around 50 km the air is warm, near Earth pressure but no oxygen.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 60,
+          "id": "surface_furnace",
+          "name": "The Surface",
+          "protect": [],
+          "text": "Fall below the deck and the 464 C, 92 bar furnace takes you.",
+          "zone": "below_deck"
+        }
+      ],
+      "id": "venus",
+      "kind": "planet",
+      "kit": "venus_kit",
+      "landmarks": [
+        { "id": "cloud_city", "name": "Cloud City Deck", "pos": [0, 0, 0] },
+        { "id": "windward_mast", "name": "Windward Mast", "pos": [1000, 0, -400] },
+        { "id": "acid_cloudfall", "name": "Acid Cloudfall", "pos": [-900, 0, -800] },
+        { "id": "maxwell_window", "name": "Maxwell Montes Window", "pos": [-300, 0, 1100] },
+        { "id": "serpent_current", "name": "The Serpent's Current", "pos": [1150, 0, 1000] },
+        { "id": "quiet_citadel", "name": "The Cloud Citadel (Quiet Council)", "pos": [-1150, 0, 300] }
+      ],
+      "name": "Venus",
+      "offset": [-10000, 0, -36000],
+      "order": 2,
+      "propulsion": 1,
+      "real": {
+        "atmosphere": "CO2 96.5%, N2 3.5%; SO2 150 ppm, Ar 70 ppm, H2O 20 ppm, CO 17 ppm; sulfuric acid clouds",
+        "dayHours": 2802,
+        "distanceAU": 0.723,
+        "facts": [
+          "Surface: 464 C and 92 bar, hot enough to melt lead.",
+          "Venus spins backward: the Sun rises in the west.",
+          "Cloud tops are whipped around the planet by winds up to 360 km/h.",
+          "About 50 km up, conditions are the most Earth-surface-like in the Solar System (NASA HAVOC).",
+          "Venus water has a D/H ratio of 0.016: about a hundredfold deuterium enrichment over Earth.",
+          "Maxwell Montes reaches 11 km."
+        ],
+        "gameplay": "The region is the cloud deck of an aerostat city; the 464 C surface lies far below (below_deck = death).",
+        "irradianceWm2": 2601.3,
+        "pressureBar": 92,
+        "radiusKm": 6052,
+        "src": [1, 3, 17, 28, 29],
+        "tempC": 464,
+        "tempRange": [464, 464]
+      },
+      "sky": {
+        "Ambient": "b7a060",
+        "Atmosphere": { "Color": "f0dc8c", "Decay": "c09a3c", "Density": 0.58, "Glare": 0.5, "Haze": 3, "Offset": 0 },
+        "Brightness": 2.2,
+        "ClockTime": 13,
+        "FogColor": "e6d28a",
+        "FogEnd": 900,
+        "OutdoorAmbient": "f0dc98",
+        "clouds": { "color": "f4e6a8", "cover": 0.85, "density": 0.8 },
+        "stars": false,
+        "sunSize": 29
+      },
+      "story": "A floating city in acid clouds: harvest nitrogen and deuterium-rich water, send sleds to the furnace below.",
+      "terrain": {
+        "accent": "Basalt",
+        "accentColor": "4a3b36",
+        "deck": true,
+        "deckColor": "d8d2c0",
+        "ground": "Slate",
+        "groundColor": "c9b98a"
+      },
+      "track": "venus"
+    },
+    {
+      "arc": 13,
+      "body": "Ceres (asteroid belt)",
+      "boss": "rubble_king",
+      "deposits": [
+        { "color": "d6e4ea", "count": 5, "item": "ceres_ice", "richness": 1, "size": 24 },
+        { "color": "3d3a36", "count": 6, "item": "carbon_clay", "richness": 1.1, "size": 26 },
+        { "color": "f5f2e8", "count": 3, "item": "carbonate_salt", "richness": 0.8, "size": 20 },
+        { "color": "8a8f99", "count": 4, "item": "nickel_iron", "richness": 1, "size": 22 }
+      ],
+      "gravity": 0.28,
+      "hazards": [
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "No air at all.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 2,
+          "id": "cold",
+          "name": "Belt Cold",
+          "protect": { "item": "pressure_suit" },
+          "text": "-95 C in the day; far colder at night.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 1,
+          "id": "micrometeoroids",
+          "name": "Micrometeoroids",
+          "protect": { "tech": "water_shielding" },
+          "text": "Sand-grain impacts at kilometres per second.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "ceres",
+      "kind": "dwarf_planet",
+      "kit": "ceres_kit",
+      "landmarks": [
+        { "id": "ceres_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "occator_spots", "name": "Occator Bright Spots", "pos": [900, 0, -600] },
+        { "id": "ahuna_mons", "name": "Ahuna Mons (cryovolcano)", "pos": [-1000, 0, -700] },
+        { "id": "shipyard_anchor", "name": "Shipyard Anchor", "pos": [300, 0, 1000] },
+        { "id": "rubble_drift", "name": "The Rubble Drift", "pos": [-900, 0, 1100] },
+        { "id": "armada_dock", "name": "Council Armada Dock", "pos": [1100, 0, 300] }
+      ],
+      "name": "Ceres",
+      "offset": [30000, 0, -36000],
+      "order": 3,
+      "propulsion": 2,
+      "real": {
+        "atmosphere": "Very thin, transient water vapour",
+        "dayHours": 9.074,
+        "distanceAU": 2.768,
+        "facts": [
+          "Largest asteroid; over a third of the belt's 2.3e21 kg (fact sheet) - about 25% (NASA Science).",
+          "May be up to 25 percent water; crust rich in salts (e.g. magnesium sulfate).",
+          "Occator Crater's bright spots are carbonates and other salts.",
+          "Ammonia was found on Ceres; crust of hydrated salts, rocks and clathrates.",
+          "Gravity 0.28 m/s^2 derived from the fact sheet mass (9.393e20 kg) and mean radius (~470 km)."
+        ],
+        "pressureBar": 0,
+        "radiusKm": 470,
+        "src": [10, 19, 20, 27],
+        "tempC": -65,
+        "tempNote": "Dawn VIR daytime range -95..-35 C; nights colder (too cold to measure)",
+        "tempRange": [-95, -35]
+      },
+      "sky": {
+        "Ambient": "34343a",
+        "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+        "Brightness": 1,
+        "ClockTime": 12,
+        "FogColor": "000000",
+        "FogEnd": 100000,
+        "OutdoorAmbient": "5c5c64",
+        "stars": true,
+        "sunSize": 7.6
+      },
+      "story": "The belt shipyard: low gravity, water, ammonia and metal asteroids make Ceres the cheapest place to build big ships.",
+      "terrain": {
+        "accent": "Salt",
+        "accentColor": "f5f2e8",
+        "extra": "Rock",
+        "extraColor": "56524c",
+        "ground": "Slate",
+        "groundColor": "3d3a36"
+      },
+      "track": "ceres"
+    },
+    {
+      "arc": 14,
+      "body": "Europa",
+      "boss": "abyssal_lantern",
+      "deposits": [
+        { "color": "e8f1f5", "count": 6, "item": "europa_ice", "richness": 1.2, "size": 28 },
+        { "color": "8b4a33", "count": 4, "item": "europa_salt", "richness": 1, "size": 22 },
+        { "color": "f0fbff", "count": 3, "item": "oxidant_frost", "richness": 0.8, "size": 20 },
+        { "color": "3b3530", "count": 2, "item": "vent_sulfide", "richness": 0.5, "size": 18 }
+      ],
+      "gravity": 1.315,
+      "hazards": [
+        {
+          "dps": 6,
+          "id": "radiation",
+          "name": "Jovian Radiation",
+          "protect": { "item": "radiation_suit" },
+          "text": "Jupiter's radiation belts sterilise the ice surface.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "Only a whisper of oxygen.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 3,
+          "id": "cold",
+          "name": "Europan Cold",
+          "protect": { "item": "pressure_suit" },
+          "text": "Never warmer than about -133 C.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "jupiter",
+      "kind": "moon_surface",
+      "kit": "jupiter_kit",
+      "landmarks": [
+        { "id": "europa_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "conamara_chaos", "name": "Conamara Chaos", "pos": [1000, 0, -800] },
+        { "id": "thera_macula", "name": "Thera Macula", "pos": [-900, 0, -700] },
+        { "id": "pwyll_crater", "name": "Pwyll Crater", "pos": [-1100, 0, 800] },
+        { "id": "vent_shaft", "name": "Cryobot Shaft (to the ocean)", "pos": [800, 0, 1000] },
+        { "id": "harvester_bore", "name": "ORRERY Harvester Bore", "pos": [-1150, 0, 100] }
+      ],
+      "name": "Jupiter",
+      "offset": [-30000, 0, 36000],
+      "order": 4,
+      "propulsion": 2,
+      "real": {
+        "atmosphere": "Tenuous oxygen exosphere (Europa); Jupiter itself: H2 89.8%, He 10.2%, CH4 3000 ppm",
+        "dayHours": 85.23,
+        "distanceAU": 5.203,
+        "facts": [
+          "Ice shell probably 15-25 km thick over a salty ocean 60-150 km deep.",
+          "The surface is blasted by radiation from Jupiter; reddish-brown material along fractures likely holds salts and sulfur compounds.",
+          "Ocean may hold more than twice the liquid water of all Earth's oceans.",
+          "Europa orbits in 3.551 days, always showing Jupiter the same face.",
+          "Jupiter spans about 12 degrees in Europa's sky (derived: 71,492 km radius at 671,100 km).",
+          "Gravity 1.315 m/s^2 derived from the satellite sheet: 4.80e22 kg, radius 1560.8 km."
+        ],
+        "pressureBar": 0,
+        "radiusKm": 1560.8,
+        "src": [1, 5, 11, 21, 22],
+        "tempC": -178,
+        "tempNote": "about 50 K (poles) to 140 K (dark equatorial material)",
+        "tempRange": [-223, -133]
+      },
+      "sky": {
+        "Ambient": "404a5a",
+        "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+        "Brightness": 0.8,
+        "ClockTime": 12,
+        "FogColor": "000000",
+        "FogEnd": 100000,
+        "OutdoorAmbient": "6e7a8c",
+        "inSky": {
+          "angleDeg": 12.2,
+          "bands": ["e8d0b0", "b88a60", "f2e2c8", "a06a48"],
+          "color": "d8b48c",
+          "name": "Jupiter",
+          "spot": "c0583a"
+        },
+        "stars": true,
+        "sunSize": 4
+      },
+      "story": "Radiation on the ice, an ocean under it: shield everything with water, melt down to the vents, harness Jupiter's magnetosphere.",
+      "terrain": {
+        "accent": "Ice",
+        "accentColor": "b9d4e0",
+        "extra": "Mud",
+        "extraColor": "8b4a33",
+        "ground": "Glacier",
+        "groundColor": "e8f1f5"
+      },
+      "track": "jupiter"
+    },
+    {
+      "arc": 15,
+      "body": "Mercury",
+      "boss": "caloris_furnace",
+      "deposits": [
+        { "color": "6e6a66", "count": 8, "item": "mercury_regolith", "richness": 1.2, "size": 30 },
+        { "color": "dbe7ee", "count": 2, "item": "polar_ice", "richness": 0.6, "size": 18 },
+        { "color": "a39b5c", "count": 3, "item": "mercury_sulfide", "richness": 1, "size": 20 },
+        { "color": "2a2a2e", "count": 3, "item": "mercury_graphite", "richness": 1, "size": 20 }
+      ],
+      "gravity": 3.7,
+      "hazards": [
+        {
+          "dps": 10,
+          "id": "day_heat",
+          "name": "Day-Side Heat",
+          "protect": { "item": "heat_suit" },
+          "text": "Rock at 430 C. Stay on the shadow line.",
+          "zone": "day_side"
+        },
+        {
+          "dps": 3,
+          "id": "night_cold",
+          "name": "Night-Side Cold",
+          "protect": { "item": "pressure_suit" },
+          "text": "-180 C in the long night.",
+          "zone": "night_side"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "Essentially no atmosphere.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 2,
+          "id": "solar_radiation",
+          "name": "Solar Radiation",
+          "protect": { "item": "radiation_suit" },
+          "text": "Raw solar wind and flares.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "mercury",
+      "kind": "planet",
+      "kit": "mercury_kit",
+      "landmarks": [
+        { "id": "mercury_landing", "name": "Landing Site (terminator)", "pos": [0, 0, 0] },
+        { "id": "terminator_line", "name": "The Shadow Line", "pos": [0, 0, -900] },
+        { "id": "prokofiev_ice", "name": "Prokofiev Crater Ice", "pos": [-1100, 0, -1000] },
+        { "id": "caloris_rim", "name": "Caloris Basin Rim", "pos": [1100, 0, 900] },
+        { "id": "rachmaninoff", "name": "Rachmaninoff Basin", "pos": [-900, 0, 1000] },
+        { "id": "driver_rail", "name": "Mass Driver Rail", "pos": [900, 0, -900] },
+        { "id": "kade_array", "name": "Kade's Mirror Array", "pos": [1150, 0, -200] }
+      ],
+      "name": "Mercury",
+      "offset": [-30000, 0, -36000],
+      "order": 5,
+      "propulsion": 3,
+      "real": {
+        "atmosphere": "Surface-bounded exosphere: Na, Mg, O, H, K, Ca (essentially vacuum)",
+        "dayHours": 4222.6,
+        "distanceAU": 0.387,
+        "facts": [
+          "Sunlight is 6.7 times Earth's (9082.7 W/m^2).",
+          "Day 430 C, night -180 C; one solar day lasts 4222.6 hours (176 Earth days).",
+          "Water ice may survive in permanently shadowed polar craters.",
+          "Caloris basin is 1,550 km across; Rachmaninoff 306 km."
+        ],
+        "irradianceWm2": 9082.7,
+        "pressureBar": 5e-15,
+        "radiusKm": 2440,
+        "src": [1, 2, 16],
+        "tempC": 167,
+        "tempRange": [-180, 430]
+      },
+      "sky": {
+        "Ambient": "262626",
+        "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+        "Brightness": 3.5,
+        "ClockTime": 6.6,
+        "FogColor": "000000",
+        "FogEnd": 100000,
+        "OutdoorAmbient": "5a5a5a",
+        "stars": true,
+        "sunSize": 54
+      },
+      "story": "The quarry and power station for the Dyson swarm: endless sunlight, molten-regolith metals and a mass driver.",
+      "terrain": {
+        "accent": "Basalt",
+        "accentColor": "3e3c3a",
+        "extra": "Rock",
+        "extraColor": "8a857e",
+        "ground": "Slate",
+        "groundColor": "6e6a66"
+      },
+      "track": "mercury"
+    },
+    {
+      "arc": 16,
+      "body": "Titan",
+      "boss": "methane_kraken",
+      "deposits": [
+        { "color": "2a2418", "count": 4, "item": "titan_methane", "richness": 1.2, "size": 28 },
+        { "color": "5c3b1e", "count": 5, "item": "tholin_sand", "richness": 1, "size": 26 },
+        { "color": "c9d3d6", "count": 5, "item": "titan_ice", "richness": 1, "size": 22 },
+        { "color": "d9a441", "count": 3, "item": "titan_air", "richness": 1, "size": 20 }
+      ],
+      "gravity": 1.354,
+      "hazards": [
+        {
+          "dps": 3,
+          "id": "cold",
+          "name": "Titan Cold",
+          "protect": { "item": "thermal_suit" },
+          "text": "-179 C. Thick air steals heat fast.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 3,
+          "id": "no_oxygen",
+          "name": "No Oxygen",
+          "protect": { "item": "pressure_suit" },
+          "text": "Nitrogen and methane: a mask and warm clothes would do, but there is no oxygen to breathe.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "saturn",
+      "kind": "moon_surface",
+      "kit": "saturn_kit",
+      "landmarks": [
+        { "id": "titan_landing", "name": "Landing Site (Adiri plains)", "pos": [0, 0, 0] },
+        { "id": "kraken_shore", "name": "Kraken Mare Shore", "pos": [900, 0, -800] },
+        { "id": "ligeia_mare", "name": "Ligeia Mare", "pos": [-1000, 0, -900] },
+        { "id": "shangri_la_dunes", "name": "Shangri-La Dune Field", "pos": [-900, 0, 900] },
+        { "id": "selk_crater", "name": "Selk Crater", "pos": [600, 0, 1100] },
+        { "id": "kraken_deep", "name": "Kraken Mare Deep Water", "pos": [1200, 0, -1200] }
+      ],
+      "name": "Saturn",
+      "offset": [-10000, 0, 36000],
+      "order": 6,
+      "propulsion": 4,
+      "real": {
+        "atmosphere": "N2 ~95%, CH4 ~5% (Titan); Saturn itself: H2 96.3%, He 3.25%",
+        "dayHours": 382.7,
+        "distanceAU": 9.537,
+        "facts": [
+          "The only moon with a dense atmosphere: surface pressure about 60 percent greater than Earth's.",
+          "Rain, rivers, lakes and seas of liquid methane and ethane; water ice plays the role of rock.",
+          "Dunes of dark hydrocarbon grains like coffee grounds.",
+          "A subsurface ocean of water lies 55-80 km below the ice.",
+          "Sunlight is about 100 times fainter than on Earth.",
+          "Gravity 1.354 m/s^2 derived from the satellite sheet: 1.3455e23 kg, radius 2575 km."
+        ],
+        "pressureBar": 1.6,
+        "radiusKm": 2575,
+        "src": [1, 6, 12, 23],
+        "tempC": -179,
+        "tempRange": [-180, -178]
+      },
+      "sky": {
+        "Ambient": "6e5028",
+        "Atmosphere": { "Color": "d29a3c", "Decay": "8a5a1a", "Density": 0.7, "Glare": 0.1, "Haze": 3.5, "Offset": 0.05 },
+        "Brightness": 0.6,
+        "ClockTime": 12,
+        "FogColor": "b98238",
+        "FogEnd": 650,
+        "OutdoorAmbient": "9c7436",
+        "inSky": { "angleDeg": 5.65, "color": "e6cf98", "hiddenByHaze": true, "name": "Saturn" },
+        "stars": false,
+        "sunSize": 2.2
+      },
+      "story": "Methane seas under orange haze: plastics, fuel and the strange trick that oxygen is the fuel here.",
+      "terrain": {
+        "accent": "Ice",
+        "accentColor": "c9d3d6",
+        "extra": "Mud",
+        "extraColor": "3a2e22",
+        "ground": "Sand",
+        "groundColor": "5c3b1e",
+        "liquid": "Water",
+        "liquidColor": "2a2418",
+        "liquidNote": "liquid methane seas: dark, still, low gravity waves"
+      },
+      "track": "saturn"
+    },
+    {
+      "arc": 17,
+      "body": "Miranda",
+      "boss": "verona_colossus",
+      "deposits": [
+        { "color": "c4d8e2", "count": 6, "item": "miranda_ice", "richness": 1.1, "size": 26 },
+        { "color": "9fe2e6", "count": 2, "item": "uranus_gas", "richness": 0.8, "size": 20 },
+        { "color": "6f6a70", "count": 4, "item": "miranda_rock", "richness": 1, "size": 22 }
+      ],
+      "gravity": 0.079,
+      "hazards": [
+        {
+          "dps": 4,
+          "id": "deep_cold",
+          "name": "Ice-Giant Cold",
+          "protect": { "item": "deep_cold_suit" },
+          "text": "Around -200 C.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "No atmosphere.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 0,
+          "id": "long_fall",
+          "name": "Ten-Minute Falls",
+          "protect": [],
+          "text": "Gravity is 0.8% of Earth's: every jump is a launch.",
+          "zone": "everywhere"
+        }
+      ],
+      "id": "uranus",
+      "kind": "moon_surface",
+      "kit": "uranus_kit",
+      "landmarks": [
+        { "id": "miranda_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "verona_rupes", "name": "Foot of Verona Rupes", "pos": [1000, 0, -900] },
+        { "id": "verona_summit", "name": "Verona Rupes Summit", "pos": [1150, 0, -1150] },
+        { "id": "inverness_corona", "name": "Inverness Corona", "pos": [-900, 0, -800] },
+        { "id": "arden_corona", "name": "Arden Corona", "pos": [-1000, 0, 900] },
+        { "id": "scoop_pad", "name": "Gas Scoop Pad", "pos": [700, 0, 1000] },
+        { "id": "subcore_vault", "name": "Sub-core Vault", "pos": [-200, 0, -1150] }
+      ],
+      "name": "Uranus",
+      "offset": [10000, 0, 36000],
+      "order": 7,
+      "propulsion": 4,
+      "real": {
+        "atmosphere": "None (Miranda); Uranus: H2 82.5%, He 15.2%, CH4 2.3%, HD 148 ppm",
+        "dayHours": 33.92,
+        "distanceAU": 19.19,
+        "facts": [
+          "Uranus is tilted 97.8 degrees: it rolls around the Sun on its side; its day is 17.24 h (retrograde).",
+          "Miranda's fault canyons are up to 12 times as deep as the Grand Canyon.",
+          "A rock dropped from the highest cliff would take about 10 minutes to reach the bottom.",
+          "Three coronae: ridged patches unlike anything else in the Solar System.",
+          "Uranus spans about 22 degrees in Miranda's sky (derived: 25,559 km radius at 129,900 km).",
+          "Gravity 0.079 m/s^2 derived from the satellite sheet: 6.6e19 kg, mean radius 235.7 km."
+        ],
+        "pressureBar": 0,
+        "radiusKm": 235.7,
+        "src": [1, 7, 13, 24],
+        "tempC": -200,
+        "tempNote": "estimate: NASA lists no measured Miranda mean; between Uranus's black-body 58 K and its 76 K 1-bar temperature",
+        "tempRange": [-215, -187]
+      },
+      "sky": {
+        "Ambient": "34444a",
+        "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+        "Brightness": 0.5,
+        "ClockTime": 12,
+        "FogColor": "000000",
+        "FogEnd": 100000,
+        "OutdoorAmbient": "5a6e76",
+        "inSky": { "angleDeg": 22.3, "color": "9fe2e6", "name": "Uranus", "ringsVertical": true },
+        "stars": true,
+        "sunSize": 1.1
+      },
+      "story": "Scoop helium-3 from a sideways planet: the fuel that makes fusion drives possible.",
+      "terrain": {
+        "accent": "Slate",
+        "accentColor": "6f6a70",
+        "extra": "Ice",
+        "extraColor": "a9c4d0",
+        "ground": "Glacier",
+        "groundColor": "c4d8e2"
+      },
+      "track": "uranus"
+    },
+    {
+      "arc": 18,
+      "body": "Triton",
+      "boss": "geyser_sovereign",
+      "deposits": [
+        { "color": "f2e6e9", "count": 7, "item": "nitrogen_ice", "richness": 1.2, "size": 28 },
+        { "color": "cfd9e0", "count": 4, "item": "triton_ice", "richness": 1, "size": 22 },
+        { "color": "2e2b2b", "count": 3, "item": "geyser_dust", "richness": 0.8, "size": 18 }
+      ],
+      "gravity": 0.78,
+      "hazards": [
+        {
+          "dps": 6,
+          "id": "deep_cold",
+          "name": "Deepest Cold",
+          "protect": { "item": "deep_cold_suit" },
+          "text": "-235 C: colder than almost anywhere humans have stood.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Near-Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "A trace of nitrogen.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "geyser",
+          "name": "Nitrogen Geysers",
+          "periodic": { "every": 90, "length": 15 },
+          "protect": { "tech": "geyser_engineering" },
+          "text": "Plumes of nitrogen gas and dark dust erupt kilometres high.",
+          "zone": "vents"
+        }
+      ],
+      "id": "neptune",
+      "kind": "moon_surface",
+      "kit": "neptune_kit",
+      "landmarks": [
+        { "id": "triton_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "cantaloupe_terrain", "name": "Cantaloupe Terrain", "pos": [-1000, 0, -800] },
+        { "id": "geyser_field", "name": "Southern Geyser Field", "pos": [900, 0, 700] },
+        { "id": "hili_plume", "name": "Hili Plume", "pos": [1100, 0, 1100] },
+        { "id": "mahilani_plume", "name": "Mahilani Plume", "pos": [1200, 0, 400] },
+        { "id": "leviathan_patera", "name": "Leviathan Patera", "pos": [-900, 0, 1000] },
+        { "id": "fleet_anchorage", "name": "Council Fleet Anchorage", "pos": [-200, 0, -1150] }
+      ],
+      "name": "Neptune",
+      "offset": [30000, 0, 36000],
+      "order": 8,
+      "propulsion": 5,
+      "real": {
+        "atmosphere": "Thin: mainly nitrogen with a little methane (Triton); Neptune: H2 80%, He 19%, CH4 1.5%",
+        "dayHours": 141.04,
+        "distanceAU": 30.07,
+        "facts": [
+          "Voyager 2 (1989) measured -235 C and saw active geysers.",
+          "Probably a captured Kuiper Belt object: it orbits Neptune backwards.",
+          "A crust of frozen nitrogen over an icy mantle; frost reflects 70% of sunlight.",
+          "Neptune's winds reach 580 m/s.",
+          "Neptune spans about 8 degrees in Triton's sky (derived: 24,764 km radius at 354,760 km).",
+          "Gravity 0.780 m/s^2 derived from the satellite sheet: 2.14e22 kg, radius 1353.4 km."
+        ],
+        "pressureBar": 0,
+        "radiusKm": 1353.4,
+        "src": [1, 8, 14, 25],
+        "tempC": -235,
+        "tempRange": [-238, -235]
+      },
+      "sky": {
+        "Ambient": "3e3440",
+        "Atmosphere": { "Color": "4a3a52", "Decay": "1a1424", "Density": 0.08, "Glare": 0, "Haze": 0.6, "Offset": 0 },
+        "Brightness": 0.45,
+        "ClockTime": 12,
+        "FogColor": "1a1620",
+        "FogEnd": 6000,
+        "OutdoorAmbient": "6a5a68",
+        "inSky": { "angleDeg": 8, "color": "3a5fcd", "name": "Neptune" },
+        "stars": true,
+        "sunSize": 0.7
+      },
+      "story": "So cold that superconductors work outdoors: the coil factory for fusion drives and the Dyson swarm.",
+      "terrain": {
+        "accent": "Glacier",
+        "accentColor": "cfd9e0",
+        "extra": "Slate",
+        "extraColor": "2e2b2b",
+        "ground": "Snow",
+        "groundColor": "f2e6e9"
+      },
+      "track": "neptune"
+    },
+    {
+      "arc": 19,
+      "body": "Pluto",
+      "boss": "cold_heart",
+      "deposits": [
+        { "color": "f2eef0", "count": 6, "item": "nitrogen_ice", "richness": 1.2, "size": 30 },
+        { "color": "e9eef2", "count": 5, "item": "pluto_ice", "richness": 1, "size": 26 },
+        { "color": "dfe6d0", "count": 3, "item": "methane_frost", "richness": 0.9, "size": 20 },
+        { "color": "7a2e22", "count": 3, "item": "red_tholin", "richness": 0.9, "size": 22 }
+      ],
+      "gravity": 0.62,
+      "hazards": [
+        {
+          "dps": 8,
+          "id": "deep_cold",
+          "name": "Kuiper Cold",
+          "protect": { "item": "deep_cold_suit" },
+          "text": "-230 C; the Sun is only a bright star.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Near-Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "13 microbar of nitrogen.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "pluto",
+      "kind": "dwarf_planet",
+      "kit": "pluto_kit",
+      "landmarks": [
+        { "id": "pluto_landing", "name": "Landing Site", "pos": [0, 0, 0] },
+        { "id": "sputnik_edge", "name": "Edge of Sputnik Planitia", "pos": [700, 0, -500] },
+        { "id": "tenzing_montes", "name": "Tenzing Montes", "pos": [-1000, 0, -900] },
+        { "id": "cthulhu_macula", "name": "Cthulhu Macula", "pos": [-1100, 0, 900] },
+        { "id": "wright_mons", "name": "Wright Mons", "pos": [1000, 0, 1100] },
+        { "id": "sputnik_heart", "name": "Heart of Sputnik Planitia", "pos": [1100, 0, -1100] }
+      ],
+      "name": "Pluto",
+      "offset": [0, 0, 54000],
+      "order": 9,
+      "propulsion": 5,
+      "real": {
+        "atmosphere": "N2 99%, CH4 0.5%, CO 0.05%; traces of HCN and hydrocarbons",
+        "dayHours": 153.28,
+        "distanceAU": 39.48,
+        "facts": [
+          "Surface pressure about 13 microbar.",
+          "Mountains are big blocks of water ice coated with frozen gases.",
+          "Sputnik Planitia's nitrogen ice churns in convection cells 16-48 km across, under a million years old.",
+          "Charon is half Pluto's size and hovers over the same spot in Pluto's sky (about 3.5 degrees wide, derived).",
+          "Pluto rotates retrograde; its axis is tilted strongly."
+        ],
+        "irradianceWm2": 0.873,
+        "pressureBar": 1.3e-05,
+        "radiusKm": 1188,
+        "src": [1, 9, 26, 32],
+        "tempC": -225,
+        "tempRange": [-240, -226]
+      },
+      "sky": {
+        "Ambient": "2a2a38",
+        "Atmosphere": { "Color": "3a5a9a", "Decay": "0a1020", "Density": 0.06, "Glare": 0, "Haze": 0.8, "Offset": 0.2 },
+        "Brightness": 0.35,
+        "ClockTime": 12,
+        "FogColor": "0a0e1e",
+        "FogEnd": 9000,
+        "OutdoorAmbient": "4a4a60",
+        "inSky": { "angleDeg": 3.5, "color": "8a8a88", "fixed": true, "name": "Charon" },
+        "stars": true,
+        "sunSize": 0.53
+      },
+      "story": "The edge of the light, where the oldest stray sleeps - and where the plan for the Sun is born.",
+      "terrain": {
+        "accent": "Snow",
+        "accentColor": "f4efe8",
+        "extra": "Mud",
+        "extraColor": "7a2e22",
+        "ground": "Glacier",
+        "groundColor": "e9e4dc"
+      },
+      "track": "pluto"
+    },
+    {
+      "arc": 20,
+      "body": "Dyson orbital yard (platforms, trailing Mercury's orbit)",
+      "deposits": [],
+      "gravity": 4,
+      "gravityNote": "artificial (spinning platforms); the Sun's own surface gravity is 274 m/s^2",
+      "hazards": [
+        {
+          "dps": 6,
+          "id": "solar_heat",
+          "name": "Solar Heat",
+          "protect": { "item": "heat_suit" },
+          "text": "Unfiltered sunlight at 0.39 AU.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 4,
+          "id": "solar_radiation",
+          "name": "Solar Radiation",
+          "protect": { "item": "radiation_suit" },
+          "text": "Flares and the solar wind.",
+          "zone": "outdoors"
+        },
+        {
+          "dps": 5,
+          "id": "vacuum",
+          "name": "Vacuum",
+          "protect": { "item": "pressure_suit" },
+          "text": "Open space between the platforms.",
+          "zone": "outdoors"
+        }
+      ],
+      "id": "sun",
+      "kind": "yard",
+      "landmarks": [
+        { "id": "yard_hub", "name": "Swarm Control Hub", "pos": [0, 0, 0] },
+        { "id": "catcher_ring", "name": "Collector Catcher Ring", "pos": [900, 0, -900] },
+        { "id": "beam_array", "name": "Power Beam Array", "pos": [-900, 0, 900] },
+        { "id": "stillness_engine", "name": "The Stillness Engine (outer ring)", "pos": [0, 0, -1100] },
+        { "id": "engine_core", "name": "Stillness Engine Core", "pos": [0, 0, -1300] }
+      ],
+      "name": "The Sun",
+      "offset": [0, 0, -54000],
+      "order": 10,
+      "propulsion": 3,
+      "real": {
+        "atmosphere": "Photosphere: H 90.965%, He 8.889% (by number)",
+        "dayHours": 609.12,
+        "distanceAU": 0.387,
+        "facts": [
+          "Luminosity 3.828e26 W: the power budget of a full Dyson swarm.",
+          "Surface (equatorial) gravity 274 m/s^2; sidereal rotation 609.12 h.",
+          "The yard sits at Mercury's distance (0.387 AU), where sunlight is 6.7x Earth's."
+        ],
+        "luminosityW": 3.828e+26,
+        "pressureBar": 0,
+        "radiusKm": 695700,
+        "src": [15, 2],
+        "tempC": 5499,
+        "tempNote": "photosphere: effective 5772 K (top 4400 K, bottom 6600 K)",
+        "tempRange": [4127, 6327]
+      },
+      "sky": {
+        "Ambient": "3c2c1c",
+        "Atmosphere": { "Color": "000000", "Decay": "000000", "Density": 0, "Glare": 0, "Haze": 0, "Offset": 0 },
+        "Brightness": 4,
+        "ClockTime": 12,
+        "FogColor": "000000",
+        "FogEnd": 100000,
+        "OutdoorAmbient": "7a5a3a",
+        "stars": true,
+        "sunSize": 54
+      },
+      "storeAt": "mercury",
+      "story": "The true finale: thousands of statite collectors, launched from Mercury, until the Sun wears a ring of light.",
+      "terrain": { "ground": "none", "platformColor": "cfd8dc", "platforms": true },
+      "track": "sun"
+    }
+  ]
+}

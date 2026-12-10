@@ -1,0 +1,249 @@
+{
+  "GATE_R": 46,
+  "LEGS": [
+    {
+      "cost": {},
+      "from": "earth",
+      "index": 1,
+      "needs": { "moon_rocket": 1 },
+      "story": true,
+      "tech": "moon_landing",
+      "tier": 0,
+      "to": "moon"
+    },
+    {
+      "cost": {
+        "aluminium": 40,
+        "computer": 4,
+        "heat_shield": 4,
+        "methalox_engine": 2,
+        "rocket_fuel": 60,
+        "steel_plate": 80
+      },
+      "from": "earth",
+      "index": 2,
+      "tier": 1,
+      "to": "mars"
+    },
+    {
+      "cost": {
+        "computer": 4,
+        "heat_shield": 4,
+        "mars_regolith": 60,
+        "methalox_engine": 2,
+        "methane": 80,
+        "steel_plate": 60
+      },
+      "from": "mars",
+      "index": 3,
+      "tier": 1,
+      "to": "venus"
+    },
+    {
+      "cost": {
+        "computer": 6,
+        "deuterium": 40,
+        "ntr_engine": 2,
+        "nuclear_fuel": 4,
+        "titanium": 40,
+        "venus_basalt": 60
+      },
+      "from": "venus",
+      "index": 4,
+      "tier": 2,
+      "to": "ceres"
+    },
+    {
+      "cost": {
+        "ceres_ice": 60,
+        "computer": 6,
+        "deep_hull": 2,
+        "nickel_iron": 80,
+        "ntr_engine": 2,
+        "nuclear_fuel": 6
+      },
+      "from": "ceres",
+      "index": 5,
+      "tier": 2,
+      "to": "jupiter"
+    },
+    {
+      "cost": { "carbon_fiber": 40, "europa_ice": 80, "ion_thruster": 4, "rad_hard_chip": 6, "water_shield": 4 },
+      "from": "jupiter",
+      "index": 6,
+      "tier": 3,
+      "to": "mercury"
+    },
+    {
+      "cost": {
+        "mercury_regolith": 80,
+        "mirror_foil": 40,
+        "plasma_thruster": 3,
+        "rad_hard_chip": 8,
+        "thin_film_pv": 20
+      },
+      "from": "mercury",
+      "index": 7,
+      "tier": 4,
+      "to": "saturn"
+    },
+    {
+      "cost": { "carbon_fiber": 40, "plasma_thruster": 3, "polymer": 40, "rad_hard_chip": 8, "titan_methane": 80 },
+      "from": "saturn",
+      "index": 8,
+      "tier": 4,
+      "to": "uranus"
+    },
+    {
+      "cost": {
+        "computer": 8,
+        "fusion_engine": 2,
+        "fusion_fuel": 6,
+        "helium3": 60,
+        "miranda_rock": 60,
+        "uranus_gas": 40
+      },
+      "from": "uranus",
+      "index": 9,
+      "tier": 5,
+      "to": "neptune"
+    },
+    {
+      "cost": {
+        "fusion_engine": 2,
+        "fusion_fuel": 8,
+        "nitrogen_ice": 80,
+        "rare_earths": 30,
+        "relay_antenna": 2,
+        "superconductor_coil": 10
+      },
+      "from": "neptune",
+      "index": 10,
+      "tier": 5,
+      "to": "pluto"
+    }
+  ],
+  "MOONSHIP": {
+    "drive": "methalox (hand-built)",
+    "glow": "ffaa46",
+    "hull": 80,
+    "id": "firstlight",
+    "name": "Firstlight",
+    "scale": 1,
+    "shell": "aaa9a0",
+    "speed": 58,
+    "tier": 0,
+    "trim": "c4a050",
+    "turn": 48
+  },
+  "ORIGIN_Y": 9000,
+  "ROCKETS": [
+    {
+      "drive": "methalox",
+      "glow": "ffb14a",
+      "hull": 100,
+      "id": "pathfinder",
+      "name": "Pathfinder",
+      "scale": 1,
+      "shell": "e9edf1",
+      "speed": 72,
+      "tier": 1,
+      "trim": "e07a2f",
+      "turn": 55
+    },
+    {
+      "drive": "nuclear thermal",
+      "glow": "8fd3ff",
+      "hull": 130,
+      "id": "torchbearer",
+      "name": "Torchbearer",
+      "scale": 1.15,
+      "shell": "d9dee4",
+      "speed": 84,
+      "tier": 2,
+      "trim": "3f8fd2",
+      "turn": 58
+    },
+    {
+      "drive": "solar-electric ion",
+      "glow": "7af7ff",
+      "hull": 160,
+      "id": "longwind",
+      "name": "Longwind",
+      "scale": 1.3,
+      "shell": "e2e6ea",
+      "speed": 96,
+      "tier": 3,
+      "trim": "5bc0be",
+      "turn": 62
+    },
+    {
+      "drive": "magnetoplasma",
+      "glow": "d2a6ff",
+      "hull": 200,
+      "id": "stormglass",
+      "name": "Stormglass",
+      "scale": 1.5,
+      "shell": "c9ced6",
+      "speed": 110,
+      "tier": 4,
+      "trim": "9b6bd6",
+      "turn": 66
+    },
+    {
+      "drive": "D-He3 fusion",
+      "glow": "ffe38a",
+      "hull": 250,
+      "id": "daybreak",
+      "name": "Daybreak",
+      "scale": 1.7,
+      "shell": "f1efe6",
+      "speed": 124,
+      "tier": 5,
+      "trim": "e8b931",
+      "turn": 70
+    },
+    {
+      "drive": "warp",
+      "glow": "aa6eff",
+      "hull": 600,
+      "id": "warpship",
+      "name": "Warpship",
+      "scale": 1,
+      "shell": "e2e4ee",
+      "speed": 260,
+      "tier": 6,
+      "trim": "aa6eff",
+      "turn": 80,
+      "warp": true
+    }
+  ],
+  "ROLES": ["Helm", "Navigator", "Engineer", "Gunner", "Passenger"],
+  "ROLE_TEXT": {
+    "Engineer": "Runs the drive hot (+20% top speed) and patches the hull a little at a time.",
+    "Gunner": "Clears the way: click asteroids to shoot them.",
+    "Helm": "Fly the ship: W / S throttle, A / D turn, Up / Down (or I / K) climb and dive, click to fire the bow cannon.",
+    "Navigator": "Plots the course: the HUD draws the line to the next gate and its exact coordinates.",
+    "Passenger": "Along for the ride: watch the course and call out the gates."
+  },
+  "SEATS": 8,
+  "SHIP_R": 11,
+  "WARP": {
+    "cradle": "warp_cradle",
+    "from": "pluto",
+    "index": 99,
+    "parts": [
+      { "id": "warp_spine", "n": 3, "world": "mars" },
+      { "id": "warp_keel", "n": 3, "world": "ceres" },
+      { "id": "warp_plating", "n": 3, "world": "mercury" },
+      { "id": "warp_canopy", "n": 3, "world": "venus" },
+      { "id": "warp_ribs", "n": 3, "world": "saturn" },
+      { "id": "warp_lens", "n": 3, "world": "jupiter" },
+      { "id": "warp_heart", "n": 3, "world": "uranus" },
+      { "id": "warp_lattice", "n": 3, "world": "neptune" },
+      { "id": "warp_core", "n": 2, "world": "pluto" }
+    ],
+    "tier": 6,
+    "to": "earth"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "MAX_TIER": 8,
+  "UNITS": 0.8,
+  "list": [
+    {
+      "anchor": "fire_making",
+      "arc": 1,
+      "color": "c8a165",
+      "desc": "Survival science: rope and charcoal, the first things a camp learns to make.",
+      "disc": "SURV",
+      "id": "pack_fieldcraft",
+      "ins": { "charcoal": 1, "rope": 1 },
+      "name": "Fieldcraft Pack",
+      "time": 4
+    },
+    {
+      "anchor": "farming",
+      "arc": 1,
+      "color": "7cb342",
+      "desc": "Agriculture science: samples from the field, sorted and labelled.",
+      "disc": "AGRI",
+      "id": "pack_harvest",
+      "ins": { "berries": 2, "fiber": 1, "grapes": 1 },
+      "name": "Harvest Pack",
+      "time": 4
+    },
+    {
+      "anchor": "saltpeter",
+      "arc": 1,
+      "color": "26a69a",
+      "desc": "Chemistry science: a sealed pot of purified salts, ready for the bench.",
+      "disc": "CHEM",
+      "id": "pack_reagent",
+      "ins": { "clay_pot": 1, "saltpeter": 1 },
+      "name": "Reagent Pack",
+      "time": 5
+    },
+    {
+      "anchor": "primitive_medicine",
+      "arc": 1,
+      "color": "ef5350",
+      "desc": "Medicine science: a tested salve and the notes on who it helped.",
+      "disc": "MED",
+      "id": "pack_remedy",
+      "ins": { "clay_pot": 1, "herbal_salve": 1 },
+      "name": "Remedy Pack",
+      "time": 5
+    },
+    {
+      "anchor": "copper_smelting",
+      "arc": 2,
+      "color": "90a4ae",
+      "desc": "Metallurgy science: an assayed ingot and the fuel that melted it.",
+      "disc": "METAL",
+      "id": "pack_foundry",
+      "ins": { "charcoal": 1, "copper_ingot": 1 },
+      "name": "Foundry Pack",
+      "time": 5
+    },
+    {
+      "anchor": "pulleys",
+      "arc": 2,
+      "color": "a1887f",
+      "desc": "Mechanical science: gears and line, cut to measure.",
+      "disc": "MECH",
+      "id": "pack_mechanics",
+      "ins": { "rope": 1, "wooden_gear": 2 },
+      "name": "Mechanics Pack",
+      "time": 5
+    },
+    {
+      "anchor": "copper_wire",
+      "arc": 2,
+      "color": "ffca28",
+      "desc": "Electrical science: a wound coil and the magnet that moves through it.",
+      "disc": "ELEC",
+      "id": "pack_current",
+      "ins": { "copper_wire": 2, "magnet": 1 },
+      "name": "Current Pack",
+      "time": 5
+    },
+    {
+      "anchor": "logistics",
+      "arc": 2,
+      "color": "5c6bc0",
+      "desc": "Transport science: a length of belt and the gear that drives it.",
+      "disc": "TRANS",
+      "id": "pack_haulage",
+      "ins": { "log_belt": 1, "wooden_gear": 1 },
+      "name": "Haulage Pack",
+      "time": 5
+    },
+    {
+      "anchor": "workshop",
+      "arc": 2,
+      "color": "ff8a65",
+      "desc": "Industrial science: iron, glass and brick, one of each, made to a standard.",
+      "disc": "IND",
+      "id": "pack_industry",
+      "ins": { "brick": 1, "glass": 1, "iron_gear": 1 },
+      "name": "Industry Pack",
+      "time": 6
+    },
+    {
+      "anchor": "laboratory",
+      "arc": 2,
+      "color": "f5b041",
+      "desc": "Advanced research: a flask, a lens and a question nobody has answered yet.",
+      "disc": "ADV",
+      "id": "pack_theory",
+      "ins": { "glass_flask": 1, "lens": 1 },
+      "name": "Theory Pack",
+      "time": 6
+    },
+    {
+      "anchor": "telephone",
+      "arc": 3,
+      "color": "42a5f5",
+      "desc": "Communications science: a valve and its wiring, tuned on the bench.",
+      "disc": "COMM",
+      "id": "pack_signal",
+      "ins": { "copper_wire": 2, "vacuum_tube": 1 },
+      "name": "Signal Pack",
+      "time": 8
+    },
+    {
+      "anchor": "electronics",
+      "arc": 6,
+      "color": "66bb6a",
+      "desc": "Computing science: a working circuit under glass.",
+      "disc": "COMP",
+      "id": "pack_logic",
+      "ins": { "electronic_circuit": 1, "glass": 1 },
+      "name": "Logic Pack",
+      "time": 8
+    },
+    {
+      "anchor": "aviation",
+      "arc": 6,
+      "color": "b0bec5",
+      "desc": "Aerospace science: wing fabric and a bearing that spins true.",
+      "disc": "AERO",
+      "id": "pack_flight",
+      "ins": { "bearing": 1, "cloth": 2 },
+      "name": "Flight Pack",
+      "time": 8
+    }
+  ]
+}

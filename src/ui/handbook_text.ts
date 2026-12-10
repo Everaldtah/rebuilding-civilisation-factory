@@ -1,0 +1,113 @@
+// The Handbook's how-to entries (the source's Defs/Guide ACTIONS) for this edition. Entries whose controls differ from
+// the Roblox game (prompts held with E, F on statues, the Bag on I, People on P...) get this edition's steps here;
+// everything else is the source text as exported. Entries for systems this edition doesn't have yet are kept, marked
+// "later", so the Handbook still covers every guide entry.
+import type { GuideFile } from '../data/types';
+
+export interface HowTo {
+  id: string;
+  key: string;
+  name: string;
+  steps: string[];
+  tip: string;
+  /** the system is not in this edition yet */
+  later: boolean;
+}
+
+/** ACTIONS ids not playable in this edition yet (combat, food, blueprints, drones, space travel, Versus). */
+export const LATER = new Set(['eat', 'fight', 'blueprints', 'bots', 'travel', 'voyage', 'warpship', 'dyson', 'convergence', 'observatory', 'raid',
+  'platforms', 'spacesuit']);
+
+const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
+  move: {
+    key: 'WASD',
+    name: 'Move and look around',
+    steps: [
+      'W A S D (or the arrow keys) walks. Click a place to act there: you walk up to it first.',
+      'Drag with the left or middle mouse button to look around; the wheel zooms. F brings the camera back to you.',
+    ],
+    tip: 'Lost? The gold Guide marker and the arrows on the ground point at what your next step needs.',
+  },
+  gather: {
+    key: 'Click',
+    steps: [
+      'Click a tree, a rock, tall grass or a bush: you walk up to it and gather. Hold the mouse button to keep gathering.',
+      'Water: click the edge of a river, lake or the sea to fill a Water Jar.',
+      'Carry a Stone Axe for trees and a Stone Pickaxe for rocks: each gives one more item per swing.',
+      'An emptied node grows back after a while.',
+    ],
+  },
+  craft: {
+    key: 'C',
+    steps: [
+      'Open Crafting (C or E) and click a recipe: it lists what it needs and how many you have.',
+      'Press Craft: ingredients come from your backpack, plus the Storehouse when you stand near it.',
+      'Crafts run one after another in the queue above the quickbar; things you make go to your backpack.',
+    ],
+  },
+  place: {
+    steps: [
+      'Craft the building first (it goes to your backpack).',
+      'Open Build (B) and pick it: a ghost follows your mouse.',
+      'R rotates it, click places it. Belts: drag to lay a whole line. Right-click removes a building, Esc puts it away.',
+    ],
+    tip: 'Green ghost = it fits, red = blocked: the label next to it says why.',
+  },
+  machine: {
+    steps: [
+      'Click a building to open its panel.',
+      'Pick a recipe: the machine makes it by itself while it has the ingredients.',
+      'Feed it: a belt pointing into it, an inserter, or Insert (from your backpack). Empty it: a belt or inserter leading away, or Take all.',
+    ],
+  },
+  store: {
+    key: 'Click',
+    steps: [
+      'Click the Dawnhold Storehouse to open it: Store all puts every material from your backpack in (tools and buildings stay with you).',
+      'Click an item in the store to take it into your backpack.',
+      'Crafting near it uses what it holds; belts pointing into it deposit too.',
+    ],
+    tip: 'Science kits you craft by hand go straight in: the labs draw them from the store.',
+  },
+  experiment: {
+    steps: [
+      'Click a Research Bench (stand next to it).',
+      'Under Experiment, pick two items from your backpack (or the Storehouse) and press Experiment.',
+      'A discovery opens new technologies. The Guide card fills in the combination your story needs: press its do-it button.',
+    ],
+  },
+  people: {
+    steps: [
+      'People join with the story (and some from the Shop, for Sols). The story revives the statues in this edition.',
+      'Click a person in the world to talk. Open People (P) to see who is in your Dawnhold, their skills and synergies.',
+      'Assign someone in People (P) or in a building\'s panel: characters speed up the buildings they are good at. Assigned people walk to work there.',
+    ],
+    tip: 'Some generators and camps only run with a worker. Pairs and trios that all work at once add a synergy.',
+  },
+  quests: {
+    steps: [
+      'The objectives in the top-left corner are your current chapter.',
+      'The Guide card under them says what to do next: Do it and Show me help. G opens the Guide, H this Handbook.',
+      'The Guide window: turn the Guide on or off and change the difficulty.',
+    ],
+    tip: 'Easy and Medium turn the Guide on: a next-step card with Show me and do-it buttons.',
+  },
+  upgrade: {
+    steps: ['Click a machine, lab, extractor or generator.', 'Upgrade shows the cost of the next level: each level is 25% faster.'],
+    tip: '',
+  },
+};
+
+export function howTos(guide: GuideFile): HowTo[] {
+  return Object.values(guide.ACTIONS).map((a) => {
+    const e = EDITION[a.id] ?? {};
+    return {
+      id: a.id,
+      key: e.key ?? a.key ?? '',
+      name: e.name ?? a.name,
+      steps: e.steps ?? a.steps,
+      tip: e.tip ?? a.tip ?? '',
+      later: LATER.has(a.id),
+    };
+  });
+}

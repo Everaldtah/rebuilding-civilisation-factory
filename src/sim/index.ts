@@ -1,0 +1,40 @@
+// Public API of the headless simulation (no DOM). See docs/SIM.md.
+//
+//   const w = createWorld({ seed: 7 });              // or { map: [...ascii rows] }
+//   place(w, 'workbench', 40, 50, 0); setRecipe(w, uid, 'primitive_notes');
+//   step(w);                                          // one tick = 1 / SIM_HZ s
+//   renderSnapshot(w)                                 // belt items + inserter arms for interpolation
+//   const save = saveToJson(w); const w2 = loadFromJson(save);
+
+export { createWorld, deserialize, loadFromJson, saveToJson, serialize, type SaveFile } from './create';
+export { step, stepSeconds } from './step';
+export { apply, debug, movePlayer, setDifficulty, storePut, storeTakeCmd as storeTake, type Command } from './commands';
+export {
+  canPlace, getBuilding, insert, place, remove, rotate, setFilter, setLimit, setRecipe, take, upgrade, upgradeCost,
+  accepts, countBuilt, recipeUnlocked,
+} from './buildings';
+export { cancelCraft, craft, fillWater, gather, nodeAtCell } from './crafting';
+export {
+  chooseResearch as startResearch, unqueueResearch, experiment, techState, techUnits, revealedTechs, missingFor,
+  costMult, discover,
+} from './research';
+export {
+  abilityBlock, assign, bonusAt, buyBlock, buyChar, charPrice, recruit, useAbility,
+} from './people';
+export {
+  checkGuide, compass, currentLine, extractorFor, factorySummary, findLabel, findTarget, firstOpenObjective, guideOn, hiddenByTree, landRegion,
+  haveAll, lineState, makeRecipe, nextStep, plan as guidePlan, talkLine, techHow, whereText, EDITION,
+  type GuideAct, type GuideMode, type GuidePanel, type GuideStep, type GuideTarget, type PlanStep,
+} from './guide';
+export { activeChapters, awayChars, completeObjective, OBSERVABLE_KINDS } from './story';
+export { mods, hasFlag, workerBonus } from './mods';
+export { available, bagCount, storeCount } from './inventory';
+export {
+  bagView, beltItems, buildingCenter, buildingViews, cellInfo, charsView, craftView, drainEvents, inserterArms,
+  machineInfo, modsView, nodesView, powerView, previewPlace, renderSnapshot, statsView, storeView, storyView, techMissing,
+  techView, type ArmView, type BeltItemView, type BuildingView, type CellView, type TechView,
+} from './views';
+export { generateMap, mapFromAscii, DEFAULT_LEGEND, type MapSpec, type LegendEntry, type GenerateOptions } from './map';
+export { charLevel, footprint, techTier, type GameDb } from './db';
+export { DEFAULT_SETTINGS, DIRS, isWater, type CreateWorldOptions, type World, type StatsView } from './world';
+export type * from './types';
