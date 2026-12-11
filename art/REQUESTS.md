@@ -124,3 +124,125 @@ The four regions use the cape's materials recoloured by palette (`src/render/are
 `_terrain` material sets per region (`cinderkeep`: volcanic island, pale shell beach, turquoise shallows; `america`:
 dry golden grass and redwood floor; `amazon`: rainforest floor and brown river water; `india`: red laterite and palm
 shade), each with the 8 x 8 cell material + detail variants of section 7.1.
+
+## Space part 2
+
+Drawn procedurally today (`src/render/procedural.ts`, `src/render/terrain.ts`, `src/render/sky.ts`,
+`src/render/journey.ts`, palettes in `src/render/areas.ts`); a sprites.json entry with the id given replaces the
+fallback once it is wired. Colours from data/planets.json (terrain, deposits, sky) and data/regions.json WORLDS
+(colors, mats); land under the 45% saturation cap (ART_DIRECTION 7.2). Era IV alloys. Original looks only.
+
+### 10. Planet nodes
+
+One sheet per look, tinted per planet by the renderer today (the node's item colour); a shipped sheet is drawn as is,
+so either neutral greys meant for tinting or one sheet per item (`node_<look>_<item>`, e.g. `node_ice_mars_ice`).
+Frame 112 x 104 px at 64 px per cell (anchor 48, 64, like the procedural ones), 4 variants (columns), rows `full` /
+`empty`, with a `_shadow` sheet.
+
+| id | what it shows | used on |
+|---|---|---|
+| `node_ice` | a few angular ice blocks, pale, see-through at the edges, a glint; empty: a thin frost patch | Mars, Ceres, Europa, Mercury, Titan, Miranda, Triton, Pluto, the Moon |
+| `node_pile` | a soft heap of loose ground with clods rolled down its sides; empty: a flattened mound | Mars regolith, Ceres clay, Europa salt, Mercury regolith, Titan tholin sand, Pluto red tholin |
+| `node_crystals` | 5 to 7 prismatic shards leaning out of the ground, a soft glow; empty: broken stumps | thorium ore, carbonate salt, oxidant frost, mercury sulfide, methane frost |
+| `node_pebbles` | spherules scattered over about a cell (Mars' hematite "blueberries"); empty: a few left | hematite, mercury graphite, geyser dust |
+| `node_boulder` | a big rock with a smaller one beside it, pitted top | Ceres nickel-iron, Miranda rock, Pluto ice, the Moon's stone |
+| `node_blacksand` | a low dark mineral-sand heap, glinting | the Moon's titanium ore |
+
+### 11. Planet terrain
+
+| id | what it shows | size |
+|---|---|---|
+| `_terrain` material sets per planet: `mars` (`sand`, `dune`, `rock`, `basalt`, `frost`, `ice`), `ceres` (`slate`, `salt`, `rock`, `ice`), `europa` (`glacier`, `ice`, `crack`, `dark`), `mercury` (`slate`, `scorched`, `frost`, `basalt`, `rock`), `titan` (`sand`, `plain`, `dune`, `ice`, `shore`), `miranda` (`glacier`, `slate`, `corona`), `triton` (`snow`, `glacier`, `ridge`, `slate`), `pluto` (`glacier`, `snow`, `peak`, `rock`, `mud`) | tileable ground per `mat:<key>` tile tag | 256 px (4 x 4 cells), 8 x 8 cell material + detail variants of section 7.1 |
+| `crater_rim` | a transition set (16 pieces, dual-grid order of `transitions`) for crater bowls: the near wall in shadow, the far wall lit, a raised rim | 64 px pieces, 3 variation rows |
+| `deck_plate` | deck plating for Venus' cloud-city decks and the Sun's yard platforms: panels, seams, bolts, the odd hatch (neutral so it takes the deck colour, Venus d8d2c0, the yard cfd8dc) | 256 px tileable (4 x 4 cells) |
+| `deck_edge` | the deck's steel trim and its front face over the void (a 16-piece dual-grid set, the south pieces carry the face, about 0.4 cell deep) | 64 px pieces |
+| `vent_mouth` | Triton's geyser vent: a dark crack with a soot fan (vents colour 1e1b1c) | 1 x 1 cell, 3 variants |
+| `methane_lake` | Titan's lake water material (dark 2a2418, amber glints) and its own `waterAnim` (slow, low ripples) | 256 px + 16-frame normals as `_terrain.waterAnim` |
+| `cloud_sea` | Venus' cloud sea far below the decks: two tileable layers (billows; brighter wisps with alpha), pale yellow (f4e6a8, e6d28a) | 512 px each, tileable |
+
+### 12. Colony Platforms
+
+The floor is drawn as one deck (adjacent platforms join, the trim runs round the whole floor), so the platform's
+building sprite is used only for the build ghost. Wanted to replace the procedural floor:
+
+| id | what it shows | size |
+|---|---|---|
+| `platform_plate` | the colony_platform sprite's light panels and grid, without its frame, tileable | 256 px (4 x 4 cells) |
+| `platform_edge` | the steel frame as a 16-piece dual-grid set (outer corners with bolts; the south pieces carry a thin slab face, deeper over the void) | 64 px pieces, 3 variation rows |
+
+### 13. Skies, plumes and the swarm
+
+| id | what it shows | size |
+|---|---|---|
+| `sky_body_phobos`, `sky_body_jupiter`, `sky_body_saturn`, `sky_body_uranus`, `sky_body_neptune`, `sky_body_charon`, `sky_body_earth` | the body hanging in each world's sky past the map edge (Planets `sky.inSky`: Jupiter's bands e8d0b0 / b88a60 / f2e2c8 / a06a48 and spot c0583a, Uranus' rings seen edge-on, Saturn's flat rings), lit from the upper left | 512 px discs (rings in a wider frame) |
+| `sun_disc` | the Sun from the yard: granulated disc, limb glow, a few prominences (a 4-frame slow loop) | 512 px |
+| `sun_glare` | the glare round it (additive) | 1024 px |
+| `plume_vapour`, `plume_geyser` | Europa's white water-vapour plume and Triton's dark nitrogen geyser, a column bent east at the top | about 2 x 7 cells, 8-frame loop |
+| `dyson_collector` | one collector panel catching the Sun (3 tints: energy f5d27a, defense ec8f7a, logistics b2a0dc) | 12 x 8 px, 2 frames (glint) |
+| `dyson_shell` | the completed swarm round the Sun: a lattice shell, light leaking between the panels | 1024 px, slow 8-frame turn |
+| `stars_tile` | (section 7) also used by every airless world past its map edge | 512 px |
+
+### 14. Rockets and the Warpship
+
+Every tier now has its own procedural look (voyages.json ROCKETS shell / glow / trim and scale). Side-on views are
+about 220 css px tall times the tier's scale (capped at 1.5); rear views about 92 css px times the scale.
+
+| id | what it shows | rows / anims |
+|---|---|---|
+| `rocket_pathfinder`, `rocket_pathfinder_rear` | tier 1, methalox: two swept fins, one bell, orange flame (shell e9edf1, trim e07a2f, glow ffb14a) | `pad`, `ignite`, `climb`; rear: 4-frame glow |
+| `rocket_torchbearer`, `rocket_torchbearer_rear` | tier 2, nuclear thermal: radiator panels along the lower body, a clear blue jet (d9dee4 / 3f8fd2 / 8fd3ff), scale 1.15 | as above |
+| `rocket_longwind`, `rocket_longwind_rear` | tier 3, solar-electric ion: slender, two long solar wings, a thin cyan beam (e2e6ea / 5bc0be / 7af7ff), scale 1.3 | as above |
+| `rocket_stormglass`, `rocket_stormglass_rear` | tier 4, magnetoplasma: field coils round the engine, a violet plasma (c9ced6 / 9b6bd6 / d2a6ff), scale 1.5 | as above |
+| `rocket_daybreak`, `rocket_daybreak_rear` | tier 5, D-He3 fusion: broad gold radiators, three bells, a long gold torch (f1efe6 / e8b931 / ffe38a), scale 1.7 | as above |
+| `rocket_warpship`, `rocket_warpship_rear` | tier 6, the Warpship: a lattice hull inside a warp ring with pulsing nodes, violet glow (e2e4ee / aa6eff) | `pad`, `ignite`, `climb`, `warp` (ring spun up); rear: 8-frame ring pulse |
+| `warp_streaks` | the stars streaming past at warp (radial streaks from the vanishing point) | 1024 px, 8-frame loop |
+| `body_<planet>` | discs for the end of the lane per destination (`mars`, `venus`, `ceres`, `europa`, `mercury`, `titan`, `miranda`, `triton`, `pluto`, the Sun), with the giant planet behind its moon (Jupiter, Saturn, Uranus, Neptune) | 512 px |
+
+### 15. The Starward Suit (from the suit agent)
+
+| id | what it shows | size |
+|---|---|---|
+| `starward_suit`, `starward_suit_mk2`, `starward_suit_mk3` | the worn Starward Suit over the player, one sheet per mark | same frame size, facings and rows as the player avatar sheet |
+| `suit_thruster` | thruster plume for thrust and glide | about 32 x 32 px, 2-3 frames |
+| `suit_escort_drone` | escort drone circling the player, top-down | about 32 x 32 px |
+| `suit_deflector` | deflector shimmer ring | about 64 x 64 px |
+| `suit_sounder_ping` | sounder ping marker | about 32 x 32 px |
+| `suit_recall_flash` | Lifeline / Recall burn flash | about 64 x 64 px, 3-4 frames |
+| `suit_dash_trail` | dash trail | about 64 x 16 px |
+
+### 16. Space combat (from the combat agent): planet bosses, space units, machines
+
+They spawn now: planet chapters bring their units, and each boss waits at its landmark on its own world. Bosses with
+no sheet are drawn as procedural robots. Same rows as section 2 (8 facings; `idle`, `walk` or `fly`, `attack`,
+`hit`, `death`); a frame covers `size` cells.
+
+| id | size (cells) | flies (the combat agent's list) | notes |
+|---|---|---|---|
+| `dust_shepherd` | 3 | no | Mars: "Dr. Ferrant's Walker" |
+| `ferrous_tempest` | 3 | no | Mars: "Storm of Iron Dust" |
+| `shroud_serpent` | 3.5 | no | Venus: "Rider of the Superrotation" |
+| `cloud_citadel` | 4 | no | Venus: "Dr. Rell's Floating Fortress" |
+| `rubble_king` | 4 | no | Ceres: "Crown of the Armada" |
+| `abyssal_lantern` | 3.5 | no | Europa: "Light of the Hidden Ocean" |
+| `deep_harvester` | 3.5 | no | Europa: "ORRERY's Ocean Drill" |
+| `caloris_furnace` | 4 | no | Mercury: "Kade's Reactor Beast" |
+| `kraken_frame` | 3.5 | no | Titan: "The Armourer's Submersible Mech" |
+| `methane_kraken` | 4.5 | no | Titan: "Keeper of Kraken Mare" |
+| `verona_colossus` | 5 | no | Miranda: "The Twins' Shared Body" |
+| `geyser_sovereign` | 4.5 | no | Triton: "Holloway's Fortress" |
+| `cold_heart` | 5 | no | Pluto: "The Oldest Stray" |
+| `stillness_engine` | 5 | no | the Sun's yard: "ORRERY's Green Sun" |
+| `orrery_avatar` | 3 | no | the Sun's yard: "Steward of the Perihelion Institute" |
+| `wynn_air` | 3 | yes | Wynn in the air (story boss, chapter 6.3) |
+| `mirror_sentry` | 1 | no | Mercury unit |
+| `dust_devil` | 1 | yes | Mars unit |
+| `acid_drone` | 0.8 | yes | Venus unit |
+| `rubble_shard` | 1 | no | Ceres unit |
+| `ice_mite` | 0.7 | no | Europa unit |
+| `sun_moth` | 0.9 | yes | Mercury unit |
+| `tholin_crawler` | 1 | no | Titan unit |
+| `nitrogen_wisp` | 0.8 | yes | Triton unit |
+
+Also: `corve` (section 3) now fights in Cinderkeep; the machines `grapple_strider` (14 studs), `tidebreaker` (12) and
+`kingdom_colossus` (22, now pilotable) from section 4; low priority, a `strike_squad` sheet (5 small walkers) for a
+future raid arena.

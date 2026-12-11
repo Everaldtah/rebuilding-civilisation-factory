@@ -236,11 +236,12 @@ def download(ids, remote_root="raw", local_root=LOCAL_RAW, refetch=()):
                         os.replace(tmp, lp)
             n_ids += len(r["ids"])
             got += len(r["ids"])
+            print(f"[modal] bundle: {len(r['ids'])} ids, {len(r['tar'] or b'') / 1e6:.1f} MB", flush=True)
             more.update({i: have[i] for i in r["more"]})
         have = more
         if not got:
             break
-    print(f"[modal] downloaded {n_ids} ids, {n_bytes / 1e6:.1f} MB -> {local_root}")
+    print(f"[modal] downloaded {n_ids} ids, {n_bytes / 1e6:.1f} MB -> {local_root}", flush=True)
 
 
 def download_slow(ids, remote_root="raw", local_root=LOCAL_RAW):
@@ -359,5 +360,5 @@ def main(ids: str = "", group: str = "", arc: str = "", all: bool = False, force
                     failed.append(r["id"])
                     print(r["log"] if isinstance(rr, list) else r["tail"])
         print(f"[modal] rendered {n_ids - len(failed)}/{n_ids} ids in {time.time() - t0:.0f}s wall, "
-              f"estimated ${spent:.2f}" + (f"; FAILED: {','.join(failed)}" if failed else ""))
+              f"estimated ${spent:.2f}" + (f"; FAILED: {','.join(failed)}" if failed else ""), flush=True)
     download(list(p.keys()), refetch=set(rendered) if force else set())

@@ -8,9 +8,12 @@ Writes
   public/sprites/terrain/water_normal.png  512 x 512 tileable ripple normal map (shallow + deep water)
   public/sprites/terrain/transitions.png   dual-grid masks, 16 corner cases x 2 variations, 64 x 64, white + alpha
   public/sprites/terrain/transitions_lip.png  same layout: the 1-2 px dark lip where organic ground meets hard ground
+  public/sprites/terrain/transitions_shore.png same layout: land coverage for a water / land pair (the shore): one
+                                           smooth contour per piece, crisp 2-3 px edge, no specks
+  public/sprites/terrain/transitions_foam.png  same layout: shoreline foam cut for the shore masks (water side only)
 and a "terrain" block in public/sprites/sprites.json (key "_terrain").
 
-Usage:  python art/pipeline/terrain_tiles.py [--types meadow,forest] [--force]
+Usage:  python art/pipeline/terrain_tiles.py [--types meadow,forest] [--force] [--transitions-only]
 Light comes from the top-left (screen), relief is soft and has no cast shadows (tiles may be rotated).
 """
 import colorsys
@@ -55,6 +58,161 @@ NAMES = {"forest": "Forest floor", "meadow": "Meadow (grass)", "brush": "Brush (
 PRIORITY = ["deep_water", "shallow_water", "sand", "salt", "path", "clay", "meadow", "brush", "forest", "travertine",
             "rock", "concrete"]
 HARD = {"concrete", "rock"}
+
+# The Moon (Regions.MOON terrain colours: ground 8a8884, basalt 4d4c4a, rock a6a39e, slate 5e5c59) and the four Earth
+# regions' material sets (src/render/areas.ts AREA_PALETTES, layer -> base / dark / light / accent). These go to the
+# `_terrain.regionTiles` block (loaded per area), not to `tiles` (loaded for every map).
+MOON = {
+    "regolith": ("8A8884", "5E5C59", "A6A39E", "4D4C4A"),
+    "regolith_dark": ("5E5C59", "4D4C4A", "7A7874", "3E3D3B"),
+    "mare": ("4D4C4A", "3E3D3B", "626160", "5E5C59"),
+}
+MOON_NAMES = {"regolith": "Moon regolith", "regolith_dark": "Moon regolith (dark, shadowed)",
+              "mare": "Moon mare basalt"}
+MOON_AS = {"regolith": "meadow", "regolith_dark": "brush", "mare": "path"}     # priority / transition stand-ins
+REGION_PAL = {
+    "cinderkeep": dict(meadow=("6E7E3E", "556232", "899A50", "A2A866"), forest=("46502F", "323A23", "5E6C3F", "6B5634"),
+                       brush=("7A7A46", "5E5E36", "969458", "A89A5C"), sand=("D8C7A0", "B3A07A", "EADCBA", "F1EADA"),
+                       shallow_water=("2F7F88", "236670", "4C9AA2", "CFE0DA"),
+                       deep_water=("1F4F5A", "173E47", "2C6170", "28565F")),
+    "america": dict(meadow=("7A7A44", "5E5E34", "959458", "A89A5C"), forest=("3A4430", "283022", "525E42", "6E4A32"),
+                    brush=("857C4A", "685F38", "A0965E", "B0A062"), sand=("CBB894", "A6936E", "E0D0AE", "ECE4D4"),
+                    shallow_water=("3B6A6E", "2D575B", "58888C", "CFE0DA"),
+                    deep_water=("22444C", "19343B", "30575F", "2A4E56")),
+    "amazon": dict(meadow=("4C6A34", "3A5228", "648442", "78964E"), forest=("2F3E26", "212C1B", "445838", "5A4A2E"),
+                   brush=("5E6C3A", "48532C", "76854A", "8A8A50"), sand=("B9A27A", "94805C", "CDBA94", "E0D4BC"),
+                   shallow_water=("5A6448", "465038", "727C5C", "CFE0DA"),
+                   deep_water=("3A4232", "2C3326", "4A5440", "424A38")),
+    "india": dict(meadow=("78753E", "5C5A30", "928E52", "A49556"), forest=("424A2C", "2E3420", "5A643C", "6E5232"),
+                  brush=("86783F", "685D31", "A09254", "B0985A"), sand=("D4BC90", "AE966C", "E6D2AC", "EFE5D2"),
+                  shallow_water=("357078", "285C63", "528D94", "CFE0DA"),
+                  deep_water=("1F4A52", "173A41", "2C5C65", "28545C")),
+}
+REGION_TITLE = {"cinderkeep": "Cinderkeep (volcanic island)", "america": "Pacific coast",
+                "amazon": "Rainforest", "india": "Coromandel coast"}
+LAYER_OF = {"meadow": "meadow", "forest": "forest", "brush": "brush", "sand": "beach", "shallow_water": "water",
+            "deep_water": "deep"}                       # terrain.ts layer names (useMaterials `by` / material.meadow)
+BASE_TYPES = list(PAL)
+PAL.update(MOON)
+for _r, _sets in REGION_PAL.items():
+    for _k, _c in _sets.items():
+        PAL[f"{_r}_{_k}"] = _c
+
+
+# The planets' ground (art/REQUESTS.md section 11): one tile per material a world uses, in that world's colour as
+# src/render/areas.ts materialColor gives it (WORLDS colours, else the planet's terrain pair, else Earth / engine
+# defaults), under the land saturation cap. Named `<area>_<material>`; `_terrain.regions[area]` maps the palette
+# layers (meadow = ground, forest = accent, brush = extra) and every `mat:<key>` tag to them.
+_ENGINE = {"Basalt": "1E1E25", "CrackedLava": "E89C4A", "Glacier": "65B0EA", "Ice": "81C2E0", "Rock": "666C6F",
+           "Salt": "C6BDB5", "Sand": "8F7E5F", "Slate": "3F7F6B", "Snow": "C3C7DA", "Grass": "6A8C42",
+           "Ground": "7A6042", "Mud": "6E563E"}
+PLANET_BODY = {"mars": "Mars", "ceres": "Ceres", "jupiter": "Europa", "mercury": "Mercury", "saturn": "Titan",
+               "uranus": "Miranda", "neptune": "Triton", "pluto": "Pluto"}
+# material -> generator style; (area, material) overrides
+_STYLE = {"Sand": "dust", "Ground": "dust", "Rock": "rockfield", "Basalt": "mare", "Snow": "snow", "Glacier": "glacier",
+          "Ice": "ice", "Slate": "regolith", "Salt": "salt", "Mud": "tholin", "CrackedLava": "scorched"}
+_STYLE_AT = {("mars", "Ground"): "dune", ("mars", "Snow"): "frost", ("mercury", "Snow"): "frost",
+             ("saturn", "Sand"): "dune", ("uranus", "Rock"): "grooves", ("neptune", "Rock"): "dimples",
+             ("jupiter", "Slate"): "mottle"}
+
+
+def _rgb(c):
+    c = c.lstrip("#")
+    return np.array([int(c[k:k + 2], 16) / 255.0 for k in (0, 2, 4)])
+
+
+def _hx(c):
+    return c.lstrip("#").upper()
+
+
+def _mix(a, b, t):
+    ra, rb = _rgb(a), _rgb(b)
+    return "".join(f"{int(round(v * 255)):02X}" for v in ra * (1 - t) + rb * t)
+
+
+def _shade(a, k):
+    return "".join(f"{int(round(min(1, v * k) * 255)):02X}" for v in _rgb(a))
+
+
+def _cap(c, cap=0.45):
+    r, g, b = _rgb(c)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    return "".join(f"{int(round(v * 255)):02X}" for v in colorsys.hls_to_rgb(h, l, min(s, cap)))
+
+
+def _land(c, other):
+    """areas.ts landPal: base, dark, light, accent (accent leans to the neighbour colour)."""
+    b = _cap(c)
+    r, g, bb = _rgb(b)
+    bright = 0.2126 * r + 0.7152 * g + 0.0722 * bb > 0.7
+    return (b, _cap(_shade(b, 0.84 if bright else 0.74)), _cap(_mix(b, "FFFFFF", 0.4 if bright else 0.2)),
+            _cap(_mix(b, other, 0.4)))
+
+
+def _planet_tables():
+    data = os.path.join(ROOT, "data")
+    planets = {p["id"]: p for p in json.load(open(os.path.join(data, "planets.json"), encoding="utf-8"))["list"]}
+    worlds = json.load(open(os.path.join(data, "regions.json"), encoding="utf-8"))["WORLDS"]
+    pal, style, regions, names = {}, {}, {}, {}
+    for area, body in PLANET_BODY.items():
+        T = planets[area]["terrain"]
+        W = worlds.get(area, {})
+        colors = W.get("colors") if isinstance(W.get("colors"), dict) else {}
+        mats = W.get("mats") if isinstance(W.get("mats"), dict) else {}
+
+        def color(m):
+            pair = {T.get("ground"): T.get("groundColor"), T.get("accent"): T.get("accentColor"),
+                    T.get("extra"): T.get("extraColor")}
+            return _hx(colors.get(m) or pair.get(m) or _ENGINE.get(m, "808080"))
+        ground = color(T["ground"])
+        reg = {}
+
+        def add(key, mat, c, st, label):
+            t = f"{area}_{key}"
+            if t not in pal:
+                pal[t] = _land(c, ground)
+                style[t] = st
+                names[t] = f"{body}: {label}"
+            return t
+        layer_mat = {"meadow": T.get("ground"), "forest": T.get("accent"), "brush": T.get("extra")}
+        for layer, m in layer_mat.items():
+            if m:
+                reg[layer] = add(m.lower(), m, color(m), _STYLE_AT.get((area, m), _STYLE.get(m, "dust")), m)
+        for key, m in mats.items():
+            if key == "ground":
+                continue
+            reg[f"mat:{key}"] = add(m.lower(), m, color(m), _STYLE_AT.get((area, m), _STYLE.get(m, "dust")), m)
+        if area == "saturn":
+            # Titan: the dunes the map lays with no named material (areas.ts: half ground, half the extra material),
+            # the damp lake shore, and the methane lakes
+            reg["mat:dune"] = add("dune", None, _mix(ground, color(T["extra"]), 0.5), "dune", "tholin dunes")
+            reg["beach"] = add("shore", None, _mix(ground, T["liquidColor"], 0.35), "tholin", "damp lake shore")
+            t = f"{area}_methane"
+            liq = _hx(T["liquidColor"])
+            pal[t] = (liq, _shade(liq, 0.7), _mix(liq, ground, 0.5), "D9A441")
+            style[t] = "methane"
+            names[t] = f"{body}: methane lake"
+            reg["water"] = reg["deep"] = t
+        regions[area] = reg
+    return pal, style, regions, names
+
+
+PLANET_PAL, PLANET_STYLE, PLANET_REGIONS, PLANET_NAMES = _planet_tables()
+PAL.update(PLANET_PAL)
+
+# file stems that differ from the type: terrain/brush.png is the brush bush sprite sheet (b_terrain "brush"), so the
+# brush ground material is written beside it
+FILE_STEM = {"brush": "brush_ground"}
+
+
+def split_type(t):
+    """(region or None, base kind) of a tile type."""
+    if t in PLANET_PAL:
+        return t.split("_", 1)[0], t
+    for r in REGION_PAL:
+        if t.startswith(r + "_"):
+            return r, t[len(r) + 1:]
+    return None, t
 
 
 def hexrgb(h):
@@ -181,6 +339,7 @@ def cap_sat_fast(rgb):
 # ----------------------------------------------------------------------------------------------- tile generators
 def gen(t, seed, n=N, lines=True):
     base, dark, light, acc = (hexrgb(c) for c in PAL[t])
+    region, t = split_type(t)
     S = lambda k: seed * 101 + k  # noqa: E731
     big = fbm(n, S(1), 1, 6, 1.2)
     mid = fbm(n, S(2), 6, 40, 1.4)
@@ -287,6 +446,10 @@ def gen(t, seed, n=N, lines=True):
         lich = np.clip((big - 0.35) * 3, 0, 1) * (mid > 0)
         rgb = mixc(rgb, hexrgb("6E7442"), lich * 0.35)
         h = (f1 / 25) * 0.25 - edge * 0.2 + 0.25 * mid + 0.2 * fine
+    elif t in MOON:
+        rgb, h = moon_ground(t, n, S, big, mid, fine, stops, base, dark, light, acc, lines)
+    elif t in PLANET_PAL:
+        rgb, h = planet_ground(PLANET_STYLE[t], n, S, big, mid, fine, stops, base, dark, light, acc, lines)
     else:  # water
         rip = fbm(n, S(4), 8, 48, 1.1, aniso=(1.0, 1.6))
         tone = 0.5 + 0.25 * big + 0.2 * rip
@@ -295,10 +458,271 @@ def gen(t, seed, n=N, lines=True):
             ca = np.clip((np.abs(fbm(n, S(5), 10, 40, 1.0)) < 0.05) * 1.0, 0, 1)
             rgb = mixc(rgb, light, ca * 0.35)
         h = rip * 0.3
-    sh = shade(h * 3.0, 0.6 if t not in ("shallow_water", "deep_water") else 0.25)
+    if region in REGION_PAL:
+        rgb, h = region_fx(region, t, rgb, h, n, S, big, mid, base, dark, light, acc)
+    sh = shade(h * 3.0, 0.6 if t not in ("shallow_water", "deep_water") and PLANET_STYLE.get(t) != "methane" else 0.25)
     rgb = rgb * sh[..., None]
     rgb = cap_sat_fast(np.clip(rgb, 0, 1))
     return np.clip(rgb, 0, 1)
+
+
+def craters_field(n, count, rmin, rmax, seed, fresh=0.15):
+    """Toroidal craters: returns (height, albedo offset). Bowl below a raised rim; some fresh ones with bright rims."""
+    rng = np.random.default_rng(seed)
+    H = np.zeros((n, n))
+    A = np.zeros((n, n))
+    for _ in range(count):
+        cx, cy = rng.random() * n, rng.random() * n
+        r = rmin + (rmax - rmin) * rng.random() ** 2.2
+        R = int(np.ceil(r * 1.8)) + 1
+        ys = np.arange(int(cy) - R, int(cy) + R + 1)
+        xs = np.arange(int(cx) - R, int(cx) + R + 1)
+        X, Y = np.meshgrid(xs - cx, ys - cy)
+        d = np.sqrt(X * X + Y * Y) / r
+        bowl = -0.55 * np.clip(1 - d * d, 0, 1)
+        rim = 0.3 * np.exp(-((d - 1.0) / 0.28) ** 2)
+        young = rng.random() < fresh
+        a = -0.05 * (d < 0.9) + (0.12 if young else 0.04) * np.exp(-((d - 1.05) / 0.35) ** 2)
+        if young:
+            a = a + 0.05 * np.exp(-np.clip(d - 1, 0, None) / 0.6) * (d > 1)
+        idx = np.ix_(ys % n, xs % n)
+        H[idx] += (bowl + rim) * min(1.0, r / 10.0)
+        A[idx] += a
+    return H, A
+
+
+def moon_ground(t, n, S, big, mid, fine, stops, base, dark, light, acc, lines):
+    """Regolith: fine dust grain, craters of all sizes, scattered blocks; mare: smoother basalt with wrinkle ridges
+    and fewer, softer craters. No saturation (the Moon is grey)."""
+    grain = fbm(n, S(4), n // 4, n // 2, 0.3)
+    if t == "mare":
+        tone = 0.5 + 0.22 * big + 0.15 * mid + 0.08 * grain
+        ridge = np.clip(1 - np.abs(fbm(n, S(5), 3, 10, 1.2)) * 14, 0, 1) * (0.5 if lines else 0.2)
+        Hc, Ac = craters_field(n, 40, 2.0, 12.0, S(6), 0.08)
+        tone = tone + Ac + 0.05 * ridge
+        h = 0.25 * mid + 0.08 * ridge + 0.8 * Hc + 0.05 * grain
+    else:
+        tone = 0.5 + 0.26 * big + 0.2 * mid + 0.08 * grain
+        Hc, Ac = craters_field(n, 90 if t == "regolith" else 70, 1.5, 22.0, S(6), 0.18)
+        tone = tone + Ac
+        h = 0.3 * mid + 1.0 * Hc + 0.06 * grain
+    rgb = ramp(tone, stops)
+    blocks, bt = specks(n, 140 if t != "mare" else 60, 0.7, 1.8, S(7))
+    rgb = mixc(rgb, ramp(0.62 + 0.35 * bt, stops), blocks * 0.8)
+    h = h + blocks * 0.4
+    if t != "mare":
+        dk, _ = specks(n, 60, 0.8, 1.6, S(8))
+        rgb = mixc(rgb, acc, dk * 0.6)
+    return rgb, h
+
+
+def planet_ground(style, n, S, big, mid, fine, stops, base, dark, light, acc, lines):
+    """The planets' materials (section 11). Each returns (rgb, height); colours come from the tile's own ramp."""
+    grain = fbm(n, S(4), n // 4, n // 2, 0.3)
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float64)
+    if style in ("dust", "dune"):
+        # wind-blown dust: ripples (dunes: long crests), a scatter of dark stones, a few soft old craters
+        warp = fbm(n, S(5), 1, 5, 1.0) * (40 if style == "dune" else 24)
+        k = (5, 2) if style == "dune" else (14, 5)
+        rip = np.sin(2 * np.pi * (yy * k[0] / n + xx * k[1] / n) + warp / 8)
+        crest = np.clip(rip, 0, 1) ** (2.5 if style == "dune" else 1.0)
+        tone = 0.5 + 0.28 * big + 0.12 * mid + 0.12 * rip * (0.9 if style == "dune" else 0.4) + 0.06 * grain
+        Hc, Ac = craters_field(n, 12 if style == "dust" else 4, 3.0, 26.0, S(6), 0.05)
+        rgb = ramp(tone + Ac * 0.6, stops)
+        st, stt = specks(n, 160 if style == "dust" else 40, 0.7, 2.2, S(7))
+        rgb = mixc(rgb, ramp(0.2 + 0.25 * stt, stops), st * 0.75)
+        h = (0.45 if style == "dune" else 0.2) * crest + 0.2 * mid + 0.6 * Hc + st * 0.35 + 0.04 * grain
+    elif style == "regolith":
+        Hc, Ac = craters_field(n, 70, 1.5, 22.0, S(6), 0.12)
+        tone = 0.5 + 0.26 * big + 0.2 * mid + 0.08 * grain + Ac
+        rgb = ramp(tone, stops)
+        bl, bt = specks(n, 120, 0.7, 1.8, S(7))
+        rgb = mixc(rgb, ramp(0.62 + 0.35 * bt, stops), bl * 0.7)
+        h = 0.3 * mid + 1.0 * Hc + 0.06 * grain + bl * 0.4
+    elif style == "mare":
+        Hc, Ac = craters_field(n, 30, 2.0, 12.0, S(6), 0.08)
+        ridge = np.clip(1 - np.abs(fbm(n, S(5), 3, 10, 1.2)) * 14, 0, 1) * (0.5 if lines else 0.2)
+        tone = 0.5 + 0.22 * big + 0.15 * mid + 0.05 * grain + Ac + 0.05 * ridge
+        rgb = ramp(tone, stops)
+        h = 0.25 * mid + 0.08 * ridge + 0.8 * Hc + 0.05 * grain
+    elif style in ("rockfield", "dimples", "grooves"):
+        if style == "grooves":
+            # Miranda's coronae: banded ridges and grooves running in sweeping parallel arcs
+            warp = fbm(n, S(5), 1, 4, 1.0) * 60
+            band = np.sin(2 * np.pi * (yy * 9 / n + xx * 2 / n) + warp / 10)
+            tone = 0.5 + 0.2 * big + 0.18 * band + 0.1 * mid + 0.05 * grain
+            rgb = ramp(tone, stops)
+            h = 0.45 * band + 0.2 * mid
+        else:
+            f1, f2, ids = voronoi(n, 100, S(4), 0.9)
+            cell = (ids * 0.6180339) % 1.0
+            if style == "rockfield":
+                # rocky ground: broken outcrop under scattered stones and gravel
+                vis = np.clip((fbm(n, S(8), 2, 10, 1.0) + 0.05) * 3, 0, 1)
+                edge = np.clip(1 - (f2 - f1) / 1.6, 0, 1) * vis * (0.8 if lines else 0.0)
+                tone = 0.48 + 0.1 * (cell - 0.5) + 0.25 * big + 0.2 * mid + 0.08 * grain
+                rgb = ramp(tone, stops)
+                rgb = mixc(rgb, dark * 0.6, edge * 0.7)
+                st, stt = specks(n, 150, 2.5, 7.0, S(11), squash=0.7)
+                st = st ** 0.6
+                rgb = mixc(rgb, ramp(0.55 + 0.4 * stt, stops), st * 0.8)
+                gv, gvt = specks(n, 300, 0.7, 1.5, S(12))
+                rgb = mixc(rgb, ramp(0.3 + 0.6 * gvt, stops), gv * 0.6)
+                h = 0.2 * big + 0.25 * mid - edge * 0.2 + st * 1.2 + gv * 0.3
+            else:
+                # Triton's "cantaloupe" ridges: dimpled cells with raised rims
+                rim = np.clip(1 - (f2 - f1) / 3.0, 0, 1)
+                bowl = np.clip(f1 / 18.0, 0, 1)
+                tone = 0.48 + 0.1 * (cell - 0.5) + 0.2 * big + 0.12 * mid + 0.15 * rim
+                rgb = ramp(tone, stops)
+                h = 0.5 * bowl + 0.35 * rim + 0.15 * mid
+        gr, gt = specks(n, 120, 0.8, 1.8, S(7))
+        rgb = mixc(rgb, acc, gr * 0.5)
+    elif style in ("glacier", "ice"):
+        # smooth ice: long fractures (glacier) or a plate crack net (ice), bluish depth in the cracks, few glints
+        tone = 0.55 + 0.22 * big + 0.12 * mid + 0.04 * grain
+        rgb = ramp(tone, stops)
+        if style == "glacier":
+            # a few long straight-ish fractures, some segments healed over; wind-polished streaks
+            f1, f2, ids = voronoi(n, 12, S(5), 1.0)
+            vis = np.clip((fbm(n, S(8), 1, 6, 1.0) + 0.15) * 3, 0, 1)
+            crack = np.clip(1 - (f2 - f1) / 1.1, 0, 1) * vis * (0.8 if lines else 0.25)
+            pol = fbm(n, S(10), 2, 20, 1.2, aniso=(0.3, 2.0))
+            rgb = mixc(rgb, light, np.clip(pol * 1.5, 0, 1) * 0.35)
+        else:
+            f1, f2, ids = voronoi(n, 36, S(5), 0.8)
+            crack = np.clip(1 - (f2 - f1) / 1.3, 0, 1) * (0.7 if lines else 0.25)
+            plate = (ids * 0.6180339) % 1.0
+            rgb = mixc(rgb, light, (plate > 0.6) * 0.15 + np.zeros_like(plate))
+        rgb = mixc(rgb, mixc(np.broadcast_to(dark, rgb.shape), hexrgb("5A8AA8"), np.full(rgb.shape[:2], 0.35)),
+                   crack * 0.55)
+        gl, _ = specks(n, 30, 0.6, 1.2, S(9))
+        rgb = mixc(rgb, np.array([1.0, 1.0, 1.0]), gl * 0.6)
+        h = 0.15 * big + 0.1 * mid - crack * 0.25
+    elif style in ("snow", "frost"):
+        sas = fbm(n, S(5), 3, 24, 1.2, aniso=(0.6, 1.7))            # sastrugi: soft wind-carved drifts
+        tone = 0.55 + 0.22 * big + 0.1 * mid + 0.06 * sas + 0.03 * grain
+        rgb = ramp(tone, stops)
+        h = 0.2 * sas + 0.2 * mid + 0.1 * big
+        if style == "frost":
+            # thin frost: bare ground showing through in patches and between the grains
+            gap = np.clip((-(big + 0.4 * mid) - 0.05) * 3.5, 0, 1)
+            rgb = mixc(rgb, ramp(np.clip(0.15 + 0.2 * mid, 0, 1), stops) * 0.75 + acc * 0.25, gap * 0.75)
+            h = h - gap * 0.2
+        sp, _ = specks(n, 50, 0.5, 1.0, S(9))
+        rgb = mixc(rgb, np.array([1.0, 1.0, 1.0]), sp * 0.5)
+    elif style == "salt":
+        f1, f2, ids = voronoi(n, 64, S(4), 0.9)
+        edge = np.clip(1 - (f2 - f1) / 2.0, 0, 1) * (1.0 if lines else 0.0)
+        tone = 0.55 + 0.2 * big + 0.15 * mid + 0.1 * fine
+        rgb = ramp(tone, stops)
+        rgb = mixc(rgb, light, edge * 0.7)
+        h = edge * 0.2 + 0.25 * mid
+    elif style == "scorched":
+        # Mercury's sun-side: a baked crust broken into polygons, dark cracks, glassy flecks
+        f1, f2, ids = voronoi(n, 81, S(4), 0.9)
+        crack = np.clip(1 - (f2 - f1) / 1.4, 0, 1) * (1.0 if lines else 0.3)
+        cell = (ids * 0.6180339) % 1.0
+        tone = 0.5 + 0.12 * (cell - 0.5) + 0.22 * big + 0.15 * mid + 0.05 * grain
+        rgb = ramp(tone, stops)
+        rgb = mixc(rgb, dark * 0.45, crack * 0.85)
+        gl, _ = specks(n, 60, 0.5, 1.0, S(9))
+        rgb = mixc(rgb, light, gl * 0.6)
+        h = 0.3 * np.clip(f1 / 14, 0, 1) - crack * 0.3 + 0.15 * mid
+    elif style in ("tholin", "mottle"):
+        # soft organic dust / Europa's dark mottled terrain: blotchy, fine granules, no structure
+        blot = fbm(n, S(5), 3, 24, 1.3)
+        tone = 0.5 + 0.22 * big + 0.22 * blot + 0.08 * grain
+        rgb = ramp(tone, stops)
+        gr, gt = specks(n, 260, 0.6, 1.4, S(7))
+        rgb = mixc(rgb, ramp(0.3 + 0.5 * gt, stops), gr * 0.5)
+        h = 0.25 * blot + 0.15 * mid + gr * 0.15
+    else:  # methane lake: dark, still, slow low ripples, amber glints
+        rip = fbm(n, S(4), 6, 40, 1.2, aniso=(1.0, 1.5))
+        tone = 0.5 + 0.2 * big + 0.12 * rip
+        rgb = ramp(tone, stops)
+        gl = np.clip((fbm(n, S(5), 20, 80, 0.8) - 0.42) * 6, 0, 1)
+        rgb = mixc(rgb, acc, gl * 0.45)
+        h = rip * 0.15
+    return rgb, h
+
+
+def region_fx(region, t, rgb, h, n, S, big, mid, base, dark, light, acc):
+    """Biome accents on top of the base material (art/REQUESTS.md section 9)."""
+    if region == "cinderkeep":
+        if t in ("meadow", "brush", "forest"):
+            cin, _ = specks(n, 220 if t != "forest" else 320, 0.8, 1.8, S(20))
+            rgb = mixc(rgb, hexrgb("2A2826"), cin * 0.75)                       # black cinders
+            if t == "forest":
+                soil = np.clip((-big - 0.15) * 3, 0, 1)
+                rgb = mixc(rgb, hexrgb("2E2A26"), soil * 0.5)                   # dark volcanic soil
+            if t == "brush":
+                pum, _ = specks(n, 80, 0.8, 1.6, S(21))
+                rgb = mixc(rgb, hexrgb("CFC8B8"), pum * 0.6)                   # pale pumice
+        elif t == "sand":
+            sh, st = specks(n, 380, 0.8, 2.0, S(20), squash=0.6)
+            rgb = mixc(rgb, mixc(np.broadcast_to(hexrgb("F6F1E8"), rgb.shape), hexrgb("E6C9BC"), st * 0.8), sh * 0.85)
+            h = h + sh * 0.3
+            cin, _ = specks(n, 90, 0.6, 1.2, S(21))
+            rgb = mixc(rgb, hexrgb("3A3634"), cin * 0.6)
+        elif t == "shallow_water":
+            ca = np.clip(1 - np.abs(fbm(n, S(22), 8, 40, 1.0)) / 0.07, 0, 1)
+            rgb = mixc(rgb, hexrgb("8FD0CC"), ca * 0.4)                       # bright caustic net over pale sand
+            sandy = np.clip((big + 0.1) * 1.5, 0, 1)
+            rgb = mixc(rgb, hexrgb("5FA8A4"), sandy * 0.35)
+    elif region == "america":
+        if t == "meadow":
+            bl = fbm(n, S(20), 30, n // 2, 0.5, aniso=(3.0, 0.6))
+            rgb = mixc(rgb, hexrgb("C2A862"), np.clip(bl * 1.4 + 0.25, 0, 1) * 0.45)   # dry golden grass
+            sd, _ = specks(n, 70, 1.0, 1.6, S(21))
+            rgb = mixc(rgb, hexrgb("D8C690"), sd * 0.7)
+        elif t == "forest":
+            duff = np.clip(0.55 + 0.4 * mid, 0, 1)
+            rgb = mixc(rgb, hexrgb("5A3A28"), duff * 0.5)                      # redwood duff under the needles
+            nd, nt = specks(n, 1500, 1.2, 3.0, S(20), squash=0.25)
+            rgb = mixc(rgb, mixc(np.broadcast_to(hexrgb("7A4A32"), rgb.shape), hexrgb("9A6440"), nt), nd * 0.8)
+            fern, _ = specks(n, 50, 3.0, 6.0, S(21), squash=0.35)
+            rgb = mixc(rgb, hexrgb("4E6A34"), fern * 0.6)                      # redwood litter + sorrel / fern
+            h = h + nd * 0.25 + fern * 0.4
+        elif t == "brush":
+            sage, _ = specks(n, 120, 2.0, 5.0, S(20), squash=0.6)
+            rgb = mixc(rgb, hexrgb("7C8466"), sage * 0.55)
+        elif t == "shallow_water":
+            kelp = np.clip((fbm(n, S(20), 4, 20, 1.2) - 0.35) * 3, 0, 1)
+            rgb = mixc(rgb, hexrgb("2E4A3A"), kelp * 0.5)
+    elif region == "amazon":
+        if t == "forest":
+            lf, lt = specks(n, 700, 2.5, 5.5, S(20), squash=0.5)
+            leaves = mixc(np.broadcast_to(hexrgb("5A4A2E"), rgb.shape), hexrgb("6E7A3A"), lt * 0.7)
+            rgb = mixc(rgb, leaves, lf * 0.75)
+            hum = np.clip((-mid - 0.1) * 3, 0, 1)
+            rgb = mixc(rgb, hexrgb("1E1A12"), hum * 0.45)                      # dark humus
+            h = h + lf * 0.5
+        elif t in ("meadow", "brush"):
+            cl, _ = specks(n, 160, 3.0, 6.0, S(20))
+            rgb = mixc(rgb, dark * 0.85, cl * 0.5)
+        elif t == "sand":
+            wet = np.clip((fbm(n, S(20), 2, 10, 1.2, aniso=(0.3, 1.0)) - 0.1) * 2.5, 0, 1)
+            rgb = mixc(rgb, hexrgb("6E5E44"), wet * 0.5)                       # muddy bank
+        elif t in ("shallow_water", "deep_water"):
+            sw = fbm(n, S(20), 2, 18, 1.2, aniso=(0.35, 1.0))
+            rgb = mixc(rgb, hexrgb("8A7A58" if t == "shallow_water" else "5E5640"), np.clip(sw * 1.5, 0, 1) * 0.45)
+    elif region == "india":
+        if t in ("meadow", "brush"):
+            lat = np.clip((fbm(n, S(20), 2, 12, 1.3) - (0.05 if t == "meadow" else -0.1)) * 3.5, 0, 1)
+            rgb = mixc(rgb, mixc(np.broadcast_to(hexrgb("A85A3A"), rgb.shape), hexrgb("8A4630"),
+                                 np.clip(mid + 0.5, 0, 1)), lat * 0.7)         # red laterite through dry grass
+            h = h - lat * 0.1
+        elif t == "forest":
+            soil = np.clip((big + 0.2) * 2, 0, 1)
+            rgb = mixc(rgb, hexrgb("9A6A48"), soil * 0.45)
+            fr, ft = specks(n, 220, 4.0, 9.0, S(20), squash=0.16)
+            rgb = mixc(rgb, mixc(np.broadcast_to(hexrgb("9A8450"), rgb.shape), hexrgb("6E7A3E"), ft * 0.6), fr * 0.7)
+            h = h + fr * 0.35                                                  # palm-frond litter in the shade
+        elif t == "sand":
+            gr, _ = specks(n, 120, 0.6, 1.2, S(20))
+            rgb = mixc(rgb, hexrgb("A85A3A"), gr * 0.6)
+    return rgb, h
 
 
 def to_img(rgb, alpha=None):
@@ -429,16 +853,74 @@ def transitions():
     return mask_img, lip_img, foam_img
 
 
+def _grad_max(a):
+    """Largest gradient of a 64 px periodic field, in field units per piece width (64 px)."""
+    gy, gx = np.gradient(np.pad(a, 1, mode="wrap"))
+    return float(np.sqrt(gx ** 2 + gy ** 2)[1:-1, 1:-1].max() * a.shape[0])
+
+
+def shore_transitions():
+    """Shore pieces (water / land pairs), same index layout as transitions(): land coverage + the foam cut for it.
+
+    The generic masks bend their contour with strong 2-10 cycle noise (up to ~14 px), which breaks a water / sand
+    edge into specks and a ragged line. Here the contour is the bilinear corner field's 0.5 line moved by noise whose
+    gradient stays below the field's own (|grad f| >= 1 piece-width units along the contour of every non-saddle piece),
+    so f + noise crosses 0.5 exactly once along any line across the shore: one contour per piece, no islands. The
+    edge is a 2-3 px smoothstep. Saddles (two opposite land corners) get a centre bump so the land joins in a neck.
+    Edge matching: the common noise is 64 px periodic, the per-variation noise is windowed to zero at the border and
+    f on a border depends only on that border's two corners, so every piece meets every other piece.
+    Foam lies on the water side only: a bright band hugging the sand and a broken wave line ~10 px out, both cut by the
+    water coverage (1 - land), in f units so they meet across piece borders too."""
+    n = 64
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float64)
+    u, v = (xx + 0.5) / n, (yy + 0.5) / n
+    common = fbm(n, 211, 1, 3, 1.4) * 0.075 + fbm(n, 212, 3, 5, 1.0) * 0.018
+    brk_common = fbm(n, 261, 2, 7, 1.0)
+    shore_img = Image.new("RGBA", (n * 16, n * 2), (255, 255, 255, 0))
+    foam_img = Image.new("RGBA", (n * 16, n * 2), (0, 0, 0, 0))
+    W = 0.045                                     # smoothstep width in f units (~2.9 px across a straight shore)
+    report = []
+    for var in range(2):
+        noise = common + fbm(n, 231 + var, 2, 5, 1.2) * 0.035 * window(n, 18)
+        g = _grad_max(noise)
+        if g > 0.7:
+            noise *= 0.7 / g
+        brk = brk_common * 0.7 + fbm(n, 271 + var, 3, 9, 1.0) * 0.5 * window(n, 12)
+        brk = np.clip((brk + 0.15) * 3.0, 0, 1)
+        for idx in range(16):
+            tl, tr, br, bl = (idx >> 0) & 1, (idx >> 1) & 1, (idx >> 2) & 1, (idx >> 3) & 1
+            f = (tl * (1 - u) * (1 - v) + tr * u * (1 - v) + br * u * v + bl * (1 - u) * v)
+            if idx in (5, 10):
+                f = f + 0.2 * (16 * u * (1 - u) * v * (1 - v))
+            sd = f + noise - 0.5
+            m = np.clip(sd / W + 0.5, 0, 1)
+            m = m * m * (3 - 2 * m)
+            if idx == 0:
+                m = np.zeros_like(m)
+            if idx == 15:
+                m = np.ones_like(m)
+            shore_img.paste(to_img(np.ones((n, n, 3)), m), (idx * n, var * n))
+            inner = np.clip(1 - np.abs(sd + 0.026) / 0.03, 0, 1) ** 0.8
+            outer = np.clip(1 - np.abs(sd + 0.16) / 0.02, 0, 1)
+            foam = (inner * (0.7 + 0.3 * brk) * 0.92 + outer * brk * 0.5) * (1 - m) * (0 < idx < 15)
+            foam_img.paste(to_img(np.ones((n, n, 3)) * np.array([0xCF, 0xE0, 0xDA]) / 255.0, np.clip(foam, 0, 1)),
+                           (idx * n, var * n))
+            report.append((var, idx, m))
+    return shore_img, foam_img, report
+
+
 def main():
     a = sys.argv[1:]
     types = list(PAL)
     if "--types" in a:
         types = a[a.index("--types") + 1].split(",")
     os.makedirs(OUT, exist_ok=True)
+    if "--transitions-only" in a:
+        types = []
     info = {}
     t0 = time.time()
     for k, t in enumerate(PAL):
-        fn = f"terrain/{t}.png"
+        fn = f"terrain/{FILE_STEM.get(t, t)}.png"
         vfn = f"terrain/{t}_var.png"
         if t in types:
             gen_t = time.time()
@@ -449,19 +931,40 @@ def main():
         else:
             rects = {"v1": [[i * 64, 0, 64, 64] for i in range(8)], "v2": [[i * 128, 64, 128, 128] for i in range(4)],
                      "v4": [[i * 256, 192, 256, 256] for i in range(2)]}
-        info[t] = dict(name=NAMES[t], file=fn, size=N, variants=dict(file=vfn, **rects), base="#" + PAL[t][0],
-                       map="#" + PAL[t][0], hard=t in HARD, water=t.endswith("water"),
-                       priority=PRIORITY.index(t) if t in PRIORITY else PRIORITY.index("sand"))
-    water_normal().save(os.path.join(OUT, "water_normal.png"), optimize=True)
-    wa, wh = water_anim()
-    wa.save(os.path.join(OUT, "water_anim.png"), optimize=True)
-    wh.save(os.path.join(OUT, "water_height.png"), optimize=True)
-    m, lip, foam = transitions()
+        region, kind = split_type(t)
+        stand = MOON_AS.get(kind, kind)
+        name = (NAMES.get(t) or MOON_NAMES.get(t) or PLANET_NAMES.get(t)
+                or f"{REGION_TITLE.get(region, region)}: {NAMES[kind]}")
+        info[t] = dict(name=name, file=fn, size=N, variants=dict(file=vfn, **rects), base="#" + PAL[t][0],
+                       map="#" + PAL[t][0], hard=stand in HARD, water=kind.endswith("water"),
+                       priority=PRIORITY.index(stand) if stand in PRIORITY else PRIORITY.index("sand"))
+        if t in PLANET_PAL:
+            info[t].update(area=region, water=PLANET_STYLE[t] == "methane",
+                           layers=sorted(k for k, v in PLANET_REGIONS[region].items() if v == t))
+        elif region or t in MOON:
+            info[t].update(area=region or "moon", layer=LAYER_OF.get(kind, kind))
+    if "--transitions-only" not in a:
+        water_normal().save(os.path.join(OUT, "water_normal.png"), optimize=True)
+        wa, wh = water_anim()
+        wa.save(os.path.join(OUT, "water_anim.png"), optimize=True)
+        wh.save(os.path.join(OUT, "water_height.png"), optimize=True)
+    m, lip, _old_foam = transitions()
     m.save(os.path.join(OUT, "transitions.png"), optimize=True)
     lip.save(os.path.join(OUT, "transitions_lip.png"), optimize=True)
+    shore, foam, _ = shore_transitions()
+    shore.save(os.path.join(OUT, "transitions_shore.png"), optimize=True)
     foam.save(os.path.join(OUT, "transitions_foam.png"), optimize=True)
+    regions = {r: {LAYER_OF[k]: f"{r}_{k}" for k in sets} for r, sets in REGION_PAL.items()}
+    regions["moon"] = {"meadow": "regolith", "dark": "regolith_dark", "mare": "mare"}
+    regions.update(PLANET_REGIONS)
     block = dict(
-        cell=64, tiles=info, waterNormal="terrain/water_normal.png",
+        cell=64, tiles={t: info[t] for t in BASE_TYPES}, waterNormal="terrain/water_normal.png",
+        regionTiles={t: info[t] for t in info if t not in BASE_TYPES}, regions=regions,
+        regionUse="per-area material sets: regions[area][layer] names a regionTiles entry (same shape as tiles); "
+                  "load only the active area's set. Layers as terrain.ts useMaterials (meadow, forest, brush, beach, "
+                  "water, deep); the Moon's 'dark' and 'mare' are patches for the sim map to place; the planets "
+                  "map meadow / forest / brush (their palette's ground / accent / extra) and every 'mat:<key>' tile "
+                  "tag (src/sim/planetmap.ts) to a tile",
         waterAnim=dict(file="terrain/water_anim.png", height="terrain/water_height.png", size=256, frames=16, cols=4,
                        fps=8, tiles=True, loops=True,
                        use="tangent-space normals (+Z up) for shallow_water and deep_water; sample by world position "
@@ -469,11 +972,13 @@ def main():
                            "cross-fade to the next frame; light the water tile with it (strength 0.6 shallow, "
                            "0.35 deep); height (0-1) can brighten crests for foam glints in shallow water"),
         transitions=dict(file="terrain/transitions.png", lip="terrain/transitions_lip.png",
-                         foam="terrain/transitions_foam.png", size=64, pieces=16,
+                         foam="terrain/transitions_foam.png", shore="terrain/transitions_shore.png", size=64, pieces=16,
                          variations=2, index="TL*1 + TR*2 + BR*4 + BL*8 (bit = higher-priority tile at that corner)",
                          priority=PRIORITY, lipFor=sorted(HARD), shoreline="drawn on the water side",
                          foamFor=["shallow_water", "deep_water"],
-                         foamUse="draw the foam piece over the water side of any water/land pair (same index)"),
+                         foamUse="draw the foam piece over the water side of any water/land pair (same index)",
+                         shoreUse="water / land pairs: the water layer covers 1 - shore piece (same index as the land "
+                                  "piece); the foam pieces are cut for these masks"),
         sampling="material texture sampled by world position: cell (cx, cy) -> square ((cx*64) mod 512, (cy*64) mod 512)")
     sys.path.insert(0, HERE)
     import pack

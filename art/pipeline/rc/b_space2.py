@@ -1381,20 +1381,37 @@ def shield_dome_generator(ctx):
 
 
 # =============================================================================================== EMP mine (12)
-@building("emp_mine", frames=1, idle=True, pad=6)
+@building("emp_mine", frames=1, idle=True, pad=6, variants=["armed", "spent"],
+          meta={"states": "row armed = live (lamp lit), row spent = discharged (scorched, prongs bent, lamp dark)"})
 def emp_mine(ctx):
+    spent = ctx.variant == "spent"
     cloud_skirt(ctx)
+    if spent:   # scorch ring on the deck around the discharged mine
+        geo.cyl(0.5, 0.004, (0, 0, 0.004), (0, 0, 0), M.get('decal', color='2A2622', edge=0.55, noise_amt=0.4, ash=0.7),
+                segs=32, bev=0, name="scorch")
     geo.cyl(0.36, 0.06, (0, 0, 0.03), (0, 0, 0), comp(), segs=24, name="base")
-    geo.uvsphere(0.3, (0, 0, 0.06), cer(0.1), 32, 10, scale=(1, 1, 0.28), cut_below=0.0, name="shell")
-    geo.torus(0.27, 0.022, (0, 0, 0.09), (0, 0, 0), foil(), 32, 6, name="coil")
+    shell = M.get('ceramic', tone='5E5852', seams=0.0, dust=0.35) if spent else cer(0.1)
+    geo.uvsphere(0.3, (0, 0, 0.06), shell, 32, 10, scale=(1, 1, 0.28), cut_below=0.0, name="shell")
+    geo.torus(0.27, 0.022, (0, 0, 0.09), (0, 0, 0), M.get('metal', kind='dark', rust=0.3, wear=0.6) if spent else foil(),
+              32, 6, name="coil")
     armed = glow(LAMP['bad'], 6.0, 'armed')
     for k in range(3):
         a = math.pi / 2 + k * 2 * math.pi / 3
-        kit.beam((0.12 * math.cos(a), 0.12 * math.sin(a), 0.12), (0.2 * math.cos(a), 0.2 * math.sin(a), 0.19), 0.02,
-                 0.02, ti(), 0.0, name="prong")
-        geo.uvsphere(0.018, (0.2 * math.cos(a), 0.2 * math.sin(a), 0.2), ti_dark(), 8, 4)
+        if spent:   # prongs blown outward and down
+            tip = (0.27 * math.cos(a + 0.25), 0.27 * math.sin(a + 0.25), 0.11 + 0.03 * k)
+        else:
+            tip = (0.2 * math.cos(a), 0.2 * math.sin(a), 0.19)
+        kit.beam((0.12 * math.cos(a), 0.12 * math.sin(a), 0.12), tip, 0.02, 0.02, ti_dark() if spent else ti(), 0.0,
+                 name="prong")
+        geo.uvsphere(0.018, (tip[0], tip[1], tip[2] + 0.01), ti_dark(), 8, 4)
     geo.cyl(0.05, 0.03, (0, 0, 0.145), (0, 0, 0), ti_dark(), segs=16)
-    geo.uvsphere(0.035, (0, 0, 0.165), armed, 12, 6, name="armedlamp")
+    if spent:   # the lamp is gone: a cracked dark socket and two burst seams in the shell
+        geo.uvsphere(0.03, (0, 0, 0.16), M.get('plain', color='1E1C1A', rough=0.9), 12, 6, name="deadlamp")
+        for a in (0.4, 2.6):
+            geo.box((0.16, 0.012, 0.03), (0.12 * math.cos(a), 0.12 * math.sin(a), 0.135), (0, 0.25, a),
+                    M.get('plain', color='15130F', rough=0.95), 0.0, name="crack")
+    else:
+        geo.uvsphere(0.035, (0, 0, 0.165), armed, 12, 6, name="armedlamp")
     kit.mark(ctx, -0.12, -0.355, 0.035, size=0.13)
     return dict(idle=lambda: set_emit([armed], 0.08))
 

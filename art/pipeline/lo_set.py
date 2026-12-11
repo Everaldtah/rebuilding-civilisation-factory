@@ -21,7 +21,13 @@ PUB = pack.PUB
 
 
 def half(im, sharpen=True):
-    a = np.asarray(im.convert("RGBA")).astype(np.float64) / 255.0
+    im = im.convert("RGBA")
+    if im.width % 2 or im.height % 2:
+        # pad odd frames with a transparent px instead of stretching them to (W + 1) / 2 (a sub-pixel scale error)
+        pad = Image.new("RGBA", (im.width + im.width % 2, im.height + im.height % 2), (0, 0, 0, 0))
+        pad.paste(im, (0, 0))
+        im = pad
+    a = np.asarray(im).astype(np.float64) / 255.0
     pm = a.copy()
     pm[..., :3] *= pm[..., 3:4]
     W, H = im.size
@@ -78,7 +84,9 @@ def main():
             if e.get("overlay"):
                 o = e["overlay"]
                 of, ow, oh = regrid(o["file"], o["frameW"], o["frameH"])
-                lo["overlay"] = dict(file=of, x=round(o["x"] / 2), y=round(o["y"] / 2), frameW=ow, frameH=oh)
+                lo["overlay"] = dict(file=of, x=o["x"] // 2, y=o["y"] // 2, frameW=ow, frameH=oh)
+                if o["x"] % 2 or o["y"] % 2:
+                    print(f"[lo] {k}: overlay offset ({o['x']}, {o['y']}) is odd: re-pack it (pack.py snaps to even)")
             e["lo"] = lo
             n += 1
         return n

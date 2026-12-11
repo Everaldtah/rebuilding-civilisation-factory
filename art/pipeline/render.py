@@ -32,7 +32,8 @@ from rc import geo, mat, rig, specs  # noqa: E402
 from rc import registry  # noqa: E402
 
 MODULES = ["rc.b_arc1", "rc.b_logistics", "rc.b_arc2", "rc.b_arc3", "rc.b_arc4", "rc.b_arc5", "rc.b_space", "rc.b_fx",
-           "rc.b_terrain", "rc.b_chars", "rc.b_space3", "rc.b_space2"]
+           "rc.b_terrain", "rc.b_chars", "rc.b_combat", "rc.b_orrery", "rc.b_mechs", "rc.b_space3", "rc.b_space2",
+           "rc.b_voyage", "rc.b_moon", "rc.b_planet"]
 for m in MODULES:
     try:
         importlib.import_module(m)
@@ -51,6 +52,9 @@ except Exception as _e:  # never let the icon library break building renders
 
 OUT = os.environ.get("RC_OUT") or os.path.abspath(os.path.join(HERE, "..", "out", "raw"))
 
+
+
+VIEW_BOX = {}     # flat-view rig: id -> camera-plane (lo, hi) over every variant and pose (prefit)
 
 def args():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -179,6 +183,24 @@ def _build(e, sp, var, fit):
         res = e.fn(ctx) or {}
         fr.fit(**(res.get("fit") or {}))
         return fr, cam, root, None, ctx, res, time.time() - t0
+    if e.rig == "view":
+        # flat-view rig (journeys): no projection, no ground; the frame is the union box of every variant and pose
+        # (prefit measures it into VIEW_BOX, then every variant renders with the same camera)
+        vm = e.meta or {}
+        rig.reset_view(vm.get("view", "side"), vm.get("world"), vm.get("light", 1.0))
+        mat.reset_cache()
+        root = geo.new_root()
+        fr = rig.ViewFrame(vm.get("view", "side"), vm.get("ppu", 64), e.pad)
+        cam = fr.camera()
+        ctx = registry.Ctx(e.id, w, d, h, sp, var, fr)
+        t0 = time.time()
+        res = e.fn(ctx) or {}
+        box = VIEW_BOX.get(e.id)
+        if box:
+            fr.set_box(*box)
+            if res.get("anchor"):          # builders lifted off the ground (grime-free) name their anchor point
+                fr.anchor = fr.to_px(*res["anchor"])
+        return fr, cam, root, None, ctx, res, time.time() - t0
     rig.reset()
     mat.reset_cache()
     proj = rig.projection()
@@ -201,14 +223,34 @@ def prefit(e, sp):
     need = [0, 0, 0, 0]
     if e.rig == "icon":
         return need
+    if e.rig == "view":
+        VIEW_BOX.pop(e.id, None)
+        lo, hi = [1e9, 1e9], [-1e9, -1e9]
+        for var in e.variants:
+            fr, cam, root, ground, ctx, res, _ = _build(e, sp, var, fit)
+            poses = [None]
+            if res.get("idle"):
+                poses.append(lambda: res["idle"]())
+            if res.get("anim"):
+                poses += [(lambda k: (lambda: res["anim"](k, e.frames)))(k) for k in range(e.frames)]
+            for pose in poses:
+                if pose:
+                    pose()
+                a, b = fr.measure()
+                lo = [min(lo[0], a[0]), min(lo[1], a[1])]
+                hi = [max(hi[0], b[0]), max(hi[1], b[1])]
+        VIEW_BOX[e.id] = (lo, hi)
+        return need
     for var in e.variants:
         fr, cam, root, ground, ctx, res, _ = _build(e, sp, var, fit)
         poses = [None]
         if res.get("idle"):
             poses.append(lambda: res["idle"]())
         if res.get("anim") and e.frames > 1:
-            poses += [(lambda k: (lambda: res["anim"](k, e.frames)))(k)
-                      for k in sorted({0, e.frames // 4, e.frames // 2, 3 * e.frames // 4})]
+            # 8-facing unit sheets (b_combat) measure every frame: attacks lunge and deaths fall outside the spread
+            ks = range(e.frames) if (e.meta or {}).get("dirs") == 8 else \
+                sorted({0, e.frames // 4, e.frames // 2, 3 * e.frames // 4})
+            poses += [(lambda k: (lambda: res["anim"](k, e.frames)))(k) for k in ks]
         for pose in poses:
             if pose:
                 pose()
@@ -238,7 +280,7 @@ def _render_entry(e, sp, quick, fit):
     fr = None
     for vi, var in enumerate(e.variants):
         fr, cam, root, ground, ctx, res, build_t = _build(e, sp, var, fit)
-        need = fit_needed(fr, root, e.shadow) if e.rig != "icon" else (0, 0, 0, 0)
+        need = fit_needed(fr, root, e.shadow) if e.rig not in ("icon", "view") else (0, 0, 0, 0)
         if any(need):
             # safety net (prefit covers this): grow and start the id again so all variants share one frame size
             for i in range(4):
@@ -350,9 +392,17 @@ def main():
             try:
                 for var in e.variants:
                     fr, cam, root, ground, ctx, res, bt = _build(e, sp := spec_for(e, S), var, [0, 0, 0, 0])
+                if res.get("anim") and e.frames > 1:      # pose every frame once (catches animation errors)
+                    for k in range(e.frames):
+                        res["anim"](k, e.frames)
                 n = len([ob for ob in bpy.context.scene.objects if ob.type == "MESH"])
+                size = ""
+                if e.rig == "view":
+                    prefit(e, sp)
+                    fr = _build(e, sp, e.variants[0], [0, 0, 0, 0])[0]
+                    size = f", frame {fr.W} x {fr.H} anchor {fr.anchor[0]:.0f},{fr.anchor[1]:.0f}"
                 print(f"[dry] {i}: ok {n} meshes, build {bt:.2f}s" +
-                      (f", ortho {cam.data.ortho_scale:.3f}" if e.rig == "icon" else ""), flush=True)
+                      (f", ortho {cam.data.ortho_scale:.3f}" if e.rig == "icon" else "") + size, flush=True)
             except Exception:
                 traceback.print_exc()
                 bad.append(i)

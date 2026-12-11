@@ -113,6 +113,10 @@ def pack_id(i, entries, trim=True):
             y0 = max(0, min(b[1] for b in boxes) - 2)
             x1 = min(W, max(b[2] for b in boxes) + 2)
             y1 = min(H, max(b[3] for b in boxes) + 2)
+    # even origin and size: the 32 px set (lo_set.py) halves frames exactly, so the lo anchor, frame grid and
+    # overlay offset land on whole pixels (crop past the frame edge pads with transparent pixels)
+    x0, y0 = x0 - x0 % 2, y0 - y0 % 2
+    x1, y1 = x0 + (x1 - x0 + 1) // 2 * 2, y0 + (y1 - y0 + 1) // 2 * 2
     FW, FH = x1 - x0, y1 - y0
     ov = overlay_box(frames, vs, nf, (x0, y0, x1, y1), m)
     nf_all = nf
@@ -175,6 +179,10 @@ def pack_id(i, entries, trim=True):
     if m.get("ppc", 64) != 64:
         e["ppc"] = m["ppc"]                   # px per cell of this sheet (arm parts: 128, draw at 0.5 scale)
     pv = em.get("points_v") or {}
+    if pv and len(vs) > 1 and not (m.get("extra") or {}).get("parts"):
+        # attach points per row (8-facing flyers: cargo / light; turrets: muzzle / striker), frame px of that row
+        e["rowPoints"] = {v: {k: [round(p[0] - x0, 1), round(p[1] - y0, 1)] for k, p in pv[v].items()}
+                          for v in vs if v in pv}
     if m.get("extra"):
         e.update(m["extra"])
     if e.get("parts") is True:
@@ -214,6 +222,10 @@ def overlay_box(frames, vs, nf, box, m):
     ys, xs = np.nonzero(mask)
     bx0, by0 = max(0, xs.min() - 2), max(0, ys.min() - 2)
     bx1, by1 = min(x1 - x0, xs.max() + 3), min(y1 - y0, ys.max() + 3)
+    # snap to even px (the trimmed frame starts on an even px and has an even size): lo_set halves the overlay
+    # offset and size exactly, so the 32 px overlay sits on the 32 px base without a half-pixel shift
+    bx0, by0 = bx0 - bx0 % 2, by0 - by0 % 2
+    bx1, by1 = min(x1 - x0, bx1 + bx1 % 2), min(y1 - y0, by1 + by1 % 2)
     if (bx1 - bx0) * (by1 - by0) > OVERLAY_MAX_AREA * (x1 - x0) * (y1 - y0):
         return None
     return (int(bx0), int(by0), int(bx1), int(by1))

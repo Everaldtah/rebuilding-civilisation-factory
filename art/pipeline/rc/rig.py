@@ -347,3 +347,124 @@ class IconFrame:
 
     def meta(self):
         return dict(frameW=ICON_PX, frameH=ICON_PX, anchorX=self.anchor[0], anchorY=self.anchor[1], ppc=ICON_PX)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Flat-view rig (journeys: the Lodestar from above, the rocket side-on and from behind, the launch tower, lane gates and
+# rocks). Not the world projection: an orthographic camera either straight down (`top`: +Y up the screen) or level,
+# looking along +Y (`side`: +Z up the screen, +X right). Light from the upper left of the screen in both. `ppu` = shipped
+# px per Blender unit; the frame is the union bounding box of every variant and pose plus `pad`, so all rows share it.
+# The anchor is the world origin's pixel (ship: hull centre; rocket and tower: base centre; gate and rock: centre).
+VIEW_KEY = 4.0
+
+
+def reset_view(view, world=None, k=1.0):
+    """world "space": a near-black environment (lane objects: no sky in their reflections); k scales the lights."""
+    s = reset()
+    for ob in [o for o in bpy.data.objects if o.type == 'LIGHT' and o.get("rig")]:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    if world == "space":
+        bg = s.world.node_tree.nodes.get("Background")
+        bg.inputs["Color"].default_value = (0.02, 0.02, 0.026, 1.0)
+        bg.inputs["Strength"].default_value = 1.0
+    if view == "top":
+        # upper left of the screen = from -X, +Y: travelling toward +X, -Y
+        _sun("key", 52.0, -45.0, VIEW_KEY * k, 3.0, True)
+        _sun("fill", 62.0, 135.0, VIEW_KEY * 0.3 * k, 12.0, False)
+    else:
+        # key from the upper left and a little in front; fill from the right; rim from behind
+        _sun("key", 38.0, 30.0, VIEW_KEY * k, 3.0, True)
+        _sun("fill", 12.0, 150.0, VIEW_KEY * 0.28 * k, 12.0, False)
+        _sun("rim", 25.0, -100.0, VIEW_KEY * 0.45 * k, 6.0, False)
+    return s
+
+
+class ViewFrame:
+    def __init__(self, view, ppu, pad=8):
+        self.view, self.P, self.pad = view, float(ppu), pad
+        self.cam = None
+        self.box = None
+        self.W = self.H = 2
+        self.anchor = (0, 0)
+
+    def camera(self):
+        s = bpy.context.scene
+        cd = bpy.data.cameras.new("vcam")
+        cd.type = 'ORTHO'
+        cd.sensor_fit = 'HORIZONTAL'
+        cd.clip_start = 0.01
+        cd.clip_end = 400.0
+        cam = bpy.data.objects.new("vcam", cd)
+        s.collection.objects.link(cam)
+        s.camera = cam
+        cam.rotation_euler = (0.0, 0.0, 0.0) if self.view == "top" else (math.pi / 2, 0.0, 0.0)
+        cam["rig"] = True
+        self.cam = cam
+        return cam
+
+    def _rot(self):
+        import mathutils
+        return mathutils.Euler(self.cam.rotation_euler).to_matrix()
+
+    def measure(self):
+        """Camera-plane bounding box (lo, hi) of every visible mesh in its current pose."""
+        import numpy as np
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        R = np.array(self._rot())
+        lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        for ob in bpy.data.objects:
+            if ob.get("rig") or ob.type not in ('MESH', 'CURVE', 'SURFACE', 'META', 'FONT'):
+                continue
+            if ob.hide_render or not ob.visible_camera:
+                continue
+            ev = ob.evaluated_get(dg)
+            try:
+                me = ev.to_mesh()
+            except Exception:
+                continue
+            if me is None or not len(me.vertices):
+                ev.to_mesh_clear()
+                continue
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            co = co.reshape(-1, 3)
+            M4 = np.array(ev.matrix_world)
+            p = co @ M4[:3, :3].T + M4[:3, 3]
+            q = p @ R                      # world -> camera axes (columns of R are the camera axes)
+            lo = np.minimum(lo, q[:, :2].min(axis=0))
+            hi = np.maximum(hi, q[:, :2].max(axis=0))
+            ev.to_mesh_clear()
+        return lo, hi
+
+    def set_box(self, lo, hi):
+        """Frame the camera-plane box: size in px (even), camera centred on it, anchor at the world origin."""
+        import mathutils
+        P, pad = self.P, self.pad
+        self.box = (tuple(lo), tuple(hi))
+        W = int(math.ceil((hi[0] - lo[0]) * P + 2 * pad))
+        H = int(math.ceil((hi[1] - lo[1]) * P + 2 * pad))
+        self.W, self.H = W + W % 2, H + H % 2
+        cx = lo[0] - pad / P + self.W / (2 * P)
+        cy = hi[1] + pad / P - self.H / (2 * P)
+        R = self._rot()
+        D = 120.0
+        self.cam.location = R @ mathutils.Vector((cx, cy, D))
+        self.cam.data.ortho_scale = self.W / P
+        s = bpy.context.scene
+        s.render.resolution_x = self.W * SS
+        s.render.resolution_y = self.H * SS
+        s.render.resolution_percentage = 100
+        self.anchor = self.to_px(0.0, 0.0, 0.0)
+
+    def to_px(self, x, y, z):
+        import mathutils
+        if self.box is None:
+            return (0.0, 0.0)
+        q = self._rot().transposed() @ mathutils.Vector((x, y, z))
+        (lx, ly), (hx, hy) = self.box
+        return ((q.x - lx) * self.P + self.pad, (hy - q.y) * self.P + self.pad)
+
+    def meta(self):
+        return dict(frameW=self.W, frameH=self.H, anchorX=round(self.anchor[0], 1), anchorY=round(self.anchor[1], 1),
+                    ppc=64, ppu=self.P, view=self.view)

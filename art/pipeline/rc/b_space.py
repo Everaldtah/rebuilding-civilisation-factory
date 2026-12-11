@@ -564,18 +564,32 @@ def cargo_port(ctx):
 
 
 # =============================================================================================== coilgun turret (10)
-@building("coilgun_turret", frames=1, idle=True, h=1.3)
+# Turret heads turn to their target (art/REQUESTS.md section 5): one sheet row per heading, rows N, NE, E, SE, S, SW,
+# W, NW (the head / barrel points that way; the base is the same in every row). points.muzzle / points.striker per
+# row (sprites.json `points_v`) = where the tracer or the arc leaves.
+AIM8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+AIM_META = {"aim": "rows = the head's heading (N, NE, E, SE, S, SW, W, NW): pick the row nearest the target bearing"}
+
+
+def aim_yaw(ctx):
+    """Yaw (rad, about +Z) that turns a +Y-facing part to the row's heading (unknown variant: north)."""
+    return -AIM8.index(ctx.variant) * math.pi / 4 if ctx.variant in AIM8 else 0.0
+
+
+@building("coilgun_turret", frames=1, idle=True, h=1.3, variants=AIM8, meta=AIM_META)
 def coilgun_turret(ctx):
     skirt(ctx, color='6E685E')
     Z0 = deck(ctx, seams=0.5)
     coil = glow('8FB8FF', 3.5, 'coil')
     geo.cyl(0.78, 0.16, (0, 0.05, Z0 + 0.08), (0, 0, 0), comp(), segs=40, name="ring")
     geo.cyl(0.62, 0.12, (0, 0.05, Z0 + 0.22), (0, 0, 0), cer(0.25), segs=40, name="turntable")
-    tg = geo.group("turret", (0, 0.05, Z0 + 0.28), (0, 0, -0.5))
+    # the barrel runs along the turret's -Y: turn it by pi so row N aims north; held level, a touch elevated
+    yaw, pitch = math.pi + aim_yaw(ctx), -0.08
+    tg = geo.group("turret", (0, 0.05, Z0 + 0.28), (0, 0, yaw))
     with geo.under(tg):
         for s in (-1, 1):
             geo.box((0.12, 0.3, 0.55), (s * 0.3, 0, 0.28), (0, 0, 0), cer(0.25), 0.03, name="yoke")
-        gg = geo.group("gun", (0, 0, 0.5), (0.55, 0, 0))
+        gg = geo.group("gun", (0, 0, 0.5), (pitch, 0, 0))
         with geo.under(gg):
             geo.box((0.42, 0.5, 0.36), (0, 0.05, 0), (0, 0, 0), ti_dark(), 0.04, name="breech")
             geo.cyl(0.09, 1.55, (0, -0.85, 0), (0, 0, 0), comp(), segs=16, axis='Y', name="barrel")
@@ -589,6 +603,9 @@ def coilgun_turret(ctx):
                 geo.cyl(0.08, 0.32, (s * 0.28, 0.12, 0.05), (0, 0, 0), cer(0.0), segs=14, axis='Y', name="capacitor")
     kit.mark(ctx, -0.55, -0.97, Z0 + 0.08, size=0.2)
     geo.box((0.5, 0.06, 0.18), (-0.55, -0.93, Z0 + 0.09), (0, 0, 0), cer(0.25), 0.01)
+    # muzzle in world space: turret (0, 0.05, Z0 + 0.28) yaw, gun +0.5 up, pitch, muzzle at local -Y 1.68
+    my, mz = -1.68 * math.cos(pitch), -1.68 * math.sin(pitch)
+    muzzle = (-math.sin(yaw) * my, 0.05 + math.cos(yaw) * my, Z0 + 0.28 + 0.5 + mz)
 
     def anim(i, n):
         set_emit([coil], 1.0)
@@ -596,11 +613,11 @@ def coilgun_turret(ctx):
     def idle():
         set_emit([coil], 0.1)
 
-    return dict(anim=anim, idle=idle)
+    return dict(anim=anim, idle=idle, points={"muzzle": muzzle})
 
 
 # =============================================================================================== tesla coil tower (10)
-@building("tesla_coil_tower", frames=1, idle=True, h=2.55)
+@building("tesla_coil_tower", frames=1, idle=True, h=2.55, variants=AIM8, meta=AIM_META)
 def tesla_coil_tower(ctx):
     skirt(ctx, color='6E685E')
     Z0 = deck(ctx, seams=0.5)
@@ -625,6 +642,14 @@ def tesla_coil_tower(ctx):
     geo.torus(0.36, 0.1, (0, 0.05, H1 + 0.08), (0, 0, 0), M.get('metal', kind='alu', rust=0.0, rough=0.2), 40, 12,
               name="toroid")
     geo.uvsphere(0.07, (0, 0.05, H1 + 0.2), tor, 16, 8)
+    # striker: a swivelling arm on the toroid with a ball electrode, turned to the target heading
+    yaw = aim_yaw(ctx)
+    with geo.under(geo.group("striker", (0, 0.05, H1 + 0.08), (0, 0, yaw))):
+        geo.cyl(0.12, 0.1, (0, 0, 0.13), (0, 0, 0), ti_dark(), segs=16, name="swivel")
+        kit.beam((0, 0.0, 0.16), (0, 0.52, 0.24), 0.09, 0.07, ti_dark(), 0.01, name="arm")
+        geo.uvsphere(0.11, (0, 0.6, 0.25), M.get('metal', kind='alu', rust=0.0, rough=0.2), 18, 9, name="electrode")
+        geo.uvsphere(0.06, (0, 0.69, 0.25), tor, 12, 6, name="tip")
+    tip = (-math.sin(yaw) * 0.72, 0.05 + math.cos(yaw) * 0.72, H1 + 0.33)
     kit.mark(ctx, -0.42, -0.41, Z0 + 0.12, size=0.16)
 
     def anim(i, n):
@@ -633,4 +658,4 @@ def tesla_coil_tower(ctx):
     def idle():
         set_emit([st, tor], 0.05)
 
-    return dict(anim=anim, idle=idle, emit=[(0.3, 0.05, H1 + 0.1, "arc_sparks")])
+    return dict(anim=anim, idle=idle, emit=[(0.0, 0.05, H1 + 0.25, "arc_sparks")], points={"striker": tip})

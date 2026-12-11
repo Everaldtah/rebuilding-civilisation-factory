@@ -19,8 +19,10 @@ height caps, belts, terrain).
 | `modal_render.py` | Modal app: renders ids in parallel on Modal, Volume `rc-factory-sprites`, downloads to `art/out/raw/` |
 | `render.sh` | Local quick-look wrapper: `lg run --slot gpu --mem 8G --cpu 75 -- blender -b --factory-startup -t 8 -P render.py -- <args>` |
 | `render.py` | Blender entry. Loads the builders, renders frames + shadow pass to `art/out/raw/<id>/`, writes `meta.json` |
-| `pack.py` | Downsamples (2x box, premultiplied), sharpens, trims to the union bbox, packs sheets to `public/sprites/<group>/`, updates `sprites.json` under a lock |
+| `pack.py` | Downsamples (2x box, premultiplied), sharpens, trims to the union bbox (snapped to even px), packs sheets to `public/sprites/<group>/`, updates `sprites.json` under a lock |
 | `terrain_tiles.py` | numpy: terrain materials 512 x 512, detail variants, water normal map, transition masks (`_terrain` block) |
+| `space_tiles.py` | numpy: `stars_tile`, `body_moon`, `body_earth`, `ship_wake` (voyage group) |
+| `planet_bodies.py` | numpy: lane destination discs `body_<dest>` (the giant planet behind its moon), `sky_body_*`, `sun_disc` / `sun_glare`, `warp_streaks`, Venus' `cloud_sea` layers |
 | `icon_sheet.py` | Item icon review sheet: each icon at 128 (nearest), 64, 32, 16 on dark and light, plus its 16 px silhouette (`--ids`, `--filter`, `--cat`, `--out`) |
 | `contact_sheet.py` | `art/out/contact_sheet.png`: every packed sprite with shadow, footprint outline and anchor cross |
 | `preview.py` | One sprite on a ground colour, scaled: `art/out/preview/<id>.png` |
@@ -38,6 +40,9 @@ height caps, belts, terrain).
 | `rc/b_logistics.py` | Belts, splitter, underground belt, unloader, inserters (base + arm parts), chests, storehouse, poles |
 | `rc/b_terrain.py` | Deposits, trees, brush, decoratives (group `terrain`) |
 | `rc/b_chars.py` | Characters: placeholder figures or `art/characters/<id>.glb` |
+| `rc/b_combat.py` | Combat sheets (art/REQUESTS.md): the raider and story-boss people (`raider`, `corve`, `orrin`, `soren`, `halden`; these override b_chars), creatures (`deer`, `boar`, `lion`), logistics flyers (`drone`, `robot_construction`, `robot_logistic`); the shared 8-facing rig helpers and frame layouts |
+| `rc/b_orrery.py` | ORRERY robots (`warden`, `hush_drone`, `harvester_crawler`, `gorgon_walker`, `phalanx`, `lithic_sentinel`, `interceptor`, `stray_bloom`) and the `custodian` |
+| `rc/b_mechs.py` | Mech Bay machines (`lancer_rover`, `atlas_frame`, `titan_ward`, `hornet_swarm`) |
 | `rc/icons.py` | Item icons: parametric icon families (heap, ingot, sack, fluid vessel, gas cylinder, pack, kit...), the item -> family assignment table, building/block item icons from the building models |
 | `rc/icons_parts.py` | Icon families for manufactured parts (gears, plates, circuits, tools, machines...) |
 
@@ -79,6 +84,12 @@ call. 169 icons took 33 s wall and cost about $0.03. Downloads go through server
 calls in parallel; 439 ids / 352 MB in about 4 minutes) because fetching files one by one cost about 17 s per id;
 `download_slow` is the old path. A `--force` render always re-downloads what it rendered, even if the hash is the
 same (helper-only edits). If a run dies during download, `--download-only` resumes it.
+
+After the last `ok=True` line the client downloads: one `[modal] bundle:` line per tar, then `downloaded`. With
+stdout sent to a file this can be quiet for several minutes on a slow line (the app shows one running task, the
+bundle); it is not stuck. If a client is stopped anyway, the renders are on the volume: run `--download-only` for the
+same ids. `--download-only` skips an id whose local `meta.json` hash matches the volume, so after a `--force` render of
+a helper-only edit (same hash), move `art/out/raw/<id>/meta.json` aside first, or the new frames are not fetched.
 
 On Windows set `PYTHONIOENCODING=utf-8 PYTHONUTF8=1` before `modal run`, or the CLI fails with a `charmap` error.
 
@@ -171,7 +182,7 @@ lower (0.4-0.6) for dirty or frosted glass; `glow` adds a lamp-lit tint.
 
 ## Output and the sprites.json shape actually written
 
-`public/sprites/<group>/<id>.png` (groups: `buildings`, `terrain`, `characters`) and `<id>_shadow.png`.
+`public/sprites/<group>/<id>.png` (groups: `buildings`, `terrain`, `characters`, `units`) and `<id>_shadow.png`.
 Sheet layout: one row per variant (direction), one column per frame; frame 0 is the idle frame when `idle` is set.
 A row wider than 4096 px wraps (`cols`). Frames are trimmed to the union bounding box of all frames and shadows of
 the id, so the anchor is identical for every frame; this replaces ART_DIRECTION's fixed `64 w + 32` frame formula,
@@ -186,6 +197,7 @@ which would clip long shadows.
   "idle": [0, 0], "work": [1, 8],          // optional: idle frame range, working loop range
   "emit": [{"x": 108.5, "y": 31.0, "type": "woodsmoke"}],     // optional emitter anchors (frame px)
   "points": {"pivot": [53.0, 40.1]},       // optional named points (frame px)
+  "rowPoints": {"N": {"muzzle": [70.2, 18.0]}, ...},  // optional: the same points per row (multi-row ids)
   "rows": ["N", "E", "S", "W"], "dirs": 4, // directional ids
   "cols": 24,                              // only when a row wraps
   "shadowFrames": 32,                      // only when the shadow sheet has one shadow per frame
@@ -204,6 +216,10 @@ Overlay splitting compares premultiplied colour between frames. An animated emis
 of the whole frame unless its `emission_sampling` is `'NONE'` (see `set_emit` in `rc/b_space3.py`); without that, a
 large building ships as a full animated sheet.
 
+The trimmed frame starts on an even px and has an even width and height, and the overlay box is snapped to even px
+too, so `lo_set.py` halves frames, anchors and overlay offsets exactly (an odd offset used to put the 32 px overlay
+half a pixel off its base). `lo_set.py` pads an odd frame with a transparent px instead of stretching it.
+
 For the `lo` set, halve the full-size `points` and `emit` values. Arm parts (`ppc: 128`) have no `lo` copy: draw them
 from the same sheet at 1/4 scale.
 
@@ -219,13 +235,40 @@ from the same sheet at 1/4 scale.
   (+Y, up the screen) from its pivot; rotate it in 2D about `pivot`, then attach the next part's pivot at `end`.
 - Characters: `public/sprites/characters/<id>.png`, rows = 8 facings `N, NE, E, SE, S, SW, W, NW`, `anims:
   {idle: [0, 1], walk: [2, 9], work: [10, 15]}`, `dirs: 8`, `model`: the GLB path that replaces the placeholder.
+- Combat sheets (rc/b_combat.py, b_orrery.py, b_mechs.py): rows = the 8 facings, one shadow per frame
+  (`shadowFrames`), `dirs: 8`, `anims` at 8 fps. Layouts: full `idle 0-1, walk 2-9, attack 10-15, hit 16-17, death
+  18-23`; without an attack `idle 0-1, walk 2-9, hit 10-11, death 12-17`; story bosses who are also crowd workers
+  (`orrin`, `soren`, `halden`) keep `work 10-15` and add `attack 16-21, hit 22-23, death 24-29`. Flyers carry `fly` and
+  `walk` (same range) and `flying: true`. Loops: idle, walk/fly, work, attack; `hit` and `death` play once and hold the
+  last frame (`death` = lying body / wreck). People go to `characters/`, everything else to `units/`. Drawn at the
+  authored size (`cellsW` x `cellsH`).
+- Logistics flyers `drone`, `robot_construction`, `robot_logistic` (`units/`): rows = 8 headings, 4 frames of the rotor
+  loop at 16 fps, no shadow sheet (the renderer draws the ground shadow), the anchor is the body centre (lift it to
+  flight height), `rowPoints.<row>.cargo` = where the carried item hangs, `rowPoints.<row>.light` = status light.
+- Turrets `coilgun_turret`, `tesla_coil_tower`: rows `N, NE, E, SE, S, SW, W, NW` = the heading of the barrel /
+  striker (pick the row nearest the target bearing; the base is identical in every row, `rows` still contains N/E/S/W
+  so rotation lookups keep working), `rowPoints.<row>.muzzle` / `.striker` = where the tracer or arc leaves.
+  `emp_mine`: rows `armed`, `spent`.
 - Terrain resources (group `terrain`): deposits `deposit_<type>` with 24 rows `s<stage>_<k>` (4 richness stages x 6
   variations, stage-major), trees `tree_<species>` (3 rows; maple row 2 is the red one), `brush` (4 rows),
   `deco_*` decoratives.
 - `_terrain` block (written by `terrain_tiles.py`): `tiles.<type> = {file, size: 512, variants: {file, v1, v2, v4
-  rects}, base, map, hard, water, priority}`, `transitions = {file, lip, size: 64, pieces: 16, variations: 2,
-  index: "TL*1 + TR*2 + BR*4 + BL*8", priority}`, `waterNormal`. Material textures are sampled by world position:
+  rects}, base, map, hard, water, priority}`, `transitions = {file, lip, foam, shore, size: 64, pieces: 16,
+  variations: 2, index: "TL*1 + TR*2 + BR*4 + BL*8", priority}`, `waterNormal`. Material textures are sampled by world position:
   cell (cx, cy) uses the 64 px square at ((cx*64) mod 512, (cy*64) mod 512).
+- Per-area material sets live beside `tiles`, not in it, so the default load stays small: `regionTiles.<name>` (same
+  shape, plus `area` and `layer` / `layers`) and `regions.<area> = {<layer or "mat:<key>">: <regionTiles name>}` for
+  the Earth regions (cinderkeep, america, amazon, india: `<region>_<meadow|forest|brush|sand|shallow_water|
+  deep_water>`), the Moon (`regolith`, `regolith_dark`, `mare`) and the planets (`<area>_<material>` in the colour
+  `src/render/areas.ts materialColor` gives, from data/planets.json + data/regions.json WORLDS). The brush ground
+  material is `terrain/brush_ground.png` (`terrain/brush.png` is the brush bush sheet).
+
+## Flat views (`rig="view"`)
+
+Lane and launch art (b_voyage) is not on the ortho world camera: `rig.reset_view(view, world, k)` sets a top or side
+ortho camera with its own lights, `rig.ViewFrame` fits the union box of every variant and pose (prefit) at the
+entry's `ppu` (px per world unit), and a builder may return `anchor` (a world point) for the sheet anchor. Meta keys
+the renderer scales by: `hullPx`, `bodyPx`, `rocketX`, `radiusPx`, `ppu`.
 
 ## Item icons
 
@@ -258,9 +301,13 @@ a fixed 3/4 camera (pitch 35, yaw -30), key + fill + rim light, no ground or sha
 
 - `terrain_tiles.py` also writes `terrain/water_anim.png`: 16 frames of 256 px tangent-space ripple normals in a 4 x 4
   grid. They tile in space and loop in time (integer wave vectors and integer phase cycles), plus
-  `terrain/water_height.png` (same layout, 0-1 height for crest glints). It also writes `terrain/transitions_foam.png`
-  (same 16 x 2 piece layout as `transitions.png`), a broken foam band on the water side of each shoreline piece.
-  These are described in `_terrain.waterAnim` and `_terrain.transitions.foam`.
+  `terrain/water_height.png` (same layout, 0-1 height for crest glints). It also writes `terrain/transitions_shore.png`
+  and `terrain/transitions_foam.png` (same 16 x 2 piece layout as `transitions.png`): the shore pieces are the land
+  coverage of a water / land pair (one smooth contour per piece, 2-3 px edge, no specks: the noise that bends the
+  contour has a smaller gradient than the corner field), the water layer takes `1 - shore` of the land index; the foam
+  pieces are cut for those masks (a band hugging the sand plus a broken wave line ~10 px out, water side only). These
+  are described in `_terrain.waterAnim` and `_terrain.transitions.shore` / `.foam`. `--transitions-only` rewrites just
+  the transition atlases and the `_terrain` block.
 - `deposit_crude_oil_sheen`: an emission-only mask of the oil pools in every crude-oil variation (same rows and anchor
   as `deposit_crude_oil`). The renderer can tint it with a slowly cycling hue at about 20 % to make the oil shimmer.
   Deposits use a stable seed (`registry.hash_str`), so the mask always lines up with the body.
