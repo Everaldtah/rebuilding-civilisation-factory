@@ -85,15 +85,15 @@ def pile_builder(item, color):
                     a = rng.uniform(0, 2 * math.pi)
                     heap(r * rng.uniform(0.55, 0.7), r * 0.7 * math.cos(a), r * 0.6 * math.sin(a), loose_m(color),
                          rng, squash=0.45, stretch=(1.2, 0.9))
-                top = r * 0.55 * 0.35 * 2
-                for k in range(7):                      # clods half buried in the slope
-                    a = rng.uniform(0, 2 * math.pi)
-                    d = r * rng.uniform(0.2, 0.8)
-                    s_ = rng.uniform(0.03, 0.05)
-                    z = top * math.sqrt(max(0.0, 1 - (d / (r * 1.1)) ** 2))
-                    geo.rock(s_, (d * math.cos(a), d * math.sin(a), max(s_ * 0.3, z - s_ * 0.4)), ground_m(
-                        rng.choice([dark, tone(color, 1.12)]), 2.0), seed=rng.randint(0, 9999), squash=0.7,
-                        rough=0.4, subdiv=1)
+                for k in range(8):                      # clods of the same soil half buried all over the heap (on
+                    a = rng.uniform(0, 2 * math.pi)     # its surface: an ellipsoid r x 1.15, centre z 0.19 r, 0.55 r tall)
+                    re = r * math.hypot(1.15 * math.cos(a), math.sin(a))
+                    d = re * math.sqrt(rng.uniform(0.0, 0.8))
+                    s_ = rng.uniform(0.032, 0.05)
+                    z = r * 0.1925 + r * 0.55 * math.sqrt(max(0.0, 1 - (d / re) ** 2))
+                    geo.rock(s_, (d * math.cos(a), d * math.sin(a), max(s_ * 0.3, z - s_ * 0.35)),
+                             loose_m(tone(color, rng.choice([0.82, 0.9, 1.06]))), seed=rng.randint(0, 9999),
+                             squash=0.65, rough=0.45, subdiv=1)
                 for k in range(5 + i % 3):              # clods at the foot of the heap
                     a = rng.uniform(0, 2 * math.pi)
                     d = r * rng.uniform(0.95, 1.35)

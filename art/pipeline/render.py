@@ -33,7 +33,7 @@ from rc import registry  # noqa: E402
 
 MODULES = ["rc.b_arc1", "rc.b_logistics", "rc.b_arc2", "rc.b_arc3", "rc.b_arc4", "rc.b_arc5", "rc.b_space", "rc.b_fx",
            "rc.b_terrain", "rc.b_chars", "rc.b_combat", "rc.b_orrery", "rc.b_mechs", "rc.b_space3", "rc.b_space2",
-           "rc.b_voyage", "rc.b_moon", "rc.b_planet"]
+           "rc.b_voyage", "rc.b_moon", "rc.b_planet", "rc.b_rockets", "rc.b_suit"]
 for m in MODULES:
     try:
         importlib.import_module(m)

@@ -263,6 +263,49 @@ def voronoi(n, cells, seed, jitter=1.0):
     return f1, f2, ids
 
 
+def stones(n, count, rmin, rmax, seed):
+    """Toroidal angular stones: irregular convex polygons (5-7 sides) with a flat top and bevelled facets lit from
+    the upper left. Returns (coverage, tint, shade -1..1, contact shadow, height: planar facets up to a flat top)."""
+    rng = np.random.default_rng(seed)
+    cov = np.zeros((n, n))
+    tint = np.zeros((n, n))
+    shade = np.zeros((n, n))
+    shad = np.zeros((n, n))
+    hgt = np.zeros((n, n))
+    la = -0.75 * np.pi                                     # light from the upper left (image y down)
+    for _ in range(count):
+        cx, cy = rng.random() * n, rng.random() * n
+        r = rng.uniform(rmin, rmax)
+        m = int(rng.integers(5, 8))
+        a0 = rng.uniform(0, 2 * np.pi)
+        ths = a0 + 2 * np.pi * (np.arange(m) + rng.uniform(-0.25, 0.25, m)) / m
+        rk = rng.uniform(0.75, 1.1, m) * np.where(np.arange(m) % 2 == 0, 1.0, rng.uniform(0.6, 1.0))
+        R = int(np.ceil(r * 1.4)) + 4
+        ys = (np.arange(int(cy) - R, int(cy) + R + 1)) % n
+        xs = (np.arange(int(cx) - R, int(cx) + R + 1)) % n
+        X, Y = np.meshgrid(np.arange(int(cx) - R, int(cx) + R + 1) - cx, np.arange(int(cy) - R, int(cy) + R + 1) - cy)
+
+        def poly(X, Y):
+            ds = np.stack([(X * np.cos(t) + Y * np.sin(t)) / (r * k) for t, k in zip(ths, rk)])
+            return ds.max(0), ds.argmax(0)
+        d, kk = poly(X, Y)
+        c = np.clip((1 - d) * r / 1.1, 0, 1)
+        top = 0.55 + rng.uniform(-0.1, 0.1)
+        sh = np.where(d < top, 0.25, np.cos(ths[kk] - la))
+        ds_, _ = poly(X - 1.8, Y - 2.2)
+        sw = np.clip((1 - ds_) * r / 2.0, 0, 1)
+        idx = np.ix_(ys, xs)
+        sub = cov[idx]
+        t = rng.random()
+        newer = c > sub
+        tint[idx] = np.where(newer, t, tint[idx])
+        shade[idx] = np.where(newer, sh, shade[idx])
+        cov[idx] = np.maximum(sub, c)
+        shad[idx] = np.maximum(shad[idx], sw)
+        hgt[idx] = np.maximum(hgt[idx], np.clip(np.minimum(1 - d, 1 - top), 0, None) * r * 0.22)
+    return np.clip(cov, 0, 1), tint, shade, np.clip(shad - cov, 0, 1), hgt
+
+
 def specks(n, count, rmin, rmax, seed, squash=1.0):
     """Toroidal soft blobs: returns coverage [0,1] and a per-blob random tint field."""
     rng = np.random.default_rng(seed)
@@ -478,11 +521,16 @@ def craters_field(n, count, rmin, rmax, seed, fresh=0.15):
         ys = np.arange(int(cy) - R, int(cy) + R + 1)
         xs = np.arange(int(cx) - R, int(cx) + R + 1)
         X, Y = np.meshgrid(xs - cx, ys - cy)
-        d = np.sqrt(X * X + Y * Y) / r
-        bowl = -0.55 * np.clip(1 - d * d, 0, 1)
-        rim = 0.3 * np.exp(-((d - 1.0) / 0.28) ** 2)
+        th = np.arctan2(Y, X)
+        p0, p1, p2 = rng.uniform(0, 2 * np.pi, 3)
+        # not a ring: the outline wanders, the rim is high on one side and slumped on the other, the floor is soft
+        d = np.sqrt(X * X + Y * Y) / r * (1 + 0.07 * np.sin(3 * th + p1) + 0.04 * np.sin(5 * th + p2))
+        side = np.clip(0.55 + 0.45 * np.cos(th - p0) + 0.15 * np.sin(4 * th + p2), 0.1, 1.2)
+        bowl = -0.5 * np.clip(1 - d * d, 0, 1) ** 0.8
+        rim = 0.23 * side * np.exp(-((d - 1.02) / 0.34) ** 2)
         young = rng.random() < fresh
-        a = -0.05 * (d < 0.9) + (0.12 if young else 0.04) * np.exp(-((d - 1.05) / 0.35) ** 2)
+        a = (-0.045 * np.clip((0.95 - d) / 0.25, 0, 1)
+             + (0.1 if young else 0.02) * side * np.exp(-((d - 1.05) / 0.4) ** 2))
         if young:
             a = a + 0.05 * np.exp(-np.clip(d - 1, 0, None) / 0.6) * (d > 1)
         idx = np.ix_(ys % n, xs % n)
@@ -563,12 +611,14 @@ def planet_ground(style, n, S, big, mid, fine, stops, base, dark, light, acc, li
                 tone = 0.48 + 0.1 * (cell - 0.5) + 0.25 * big + 0.2 * mid + 0.08 * grain
                 rgb = ramp(tone, stops)
                 rgb = mixc(rgb, dark * 0.6, edge * 0.7)
-                st, stt = specks(n, 150, 2.5, 7.0, S(11), squash=0.7)
-                st = st ** 0.6
-                rgb = mixc(rgb, ramp(0.55 + 0.4 * stt, stops), st * 0.8)
+                st, stt, sts, stsh, sth = stones(n, 130, 2.5, 7.5, S(11))
+                rgb = mixc(rgb, dark * 0.55, stsh * 0.6)
+                # stones a shade off the ground (lighter or darker), their facets lit from the upper left
+                stone_t = np.where(stt > 0.5, 0.72 + 0.2 * stt, 0.12 + 0.3 * stt) + 0.18 * sts
+                rgb = mixc(rgb, ramp(np.clip(stone_t, 0, 1), stops), st)
                 gv, gvt = specks(n, 300, 0.7, 1.5, S(12))
                 rgb = mixc(rgb, ramp(0.3 + 0.6 * gvt, stops), gv * 0.6)
-                h = 0.2 * big + 0.25 * mid - edge * 0.2 + st * 1.2 + gv * 0.3
+                h = 0.2 * big + 0.25 * mid - edge * 0.2 + sth + gv * 0.3
             else:
                 # Triton's "cantaloupe" ridges: dimpled cells with raised rims
                 rim = np.clip(1 - (f2 - f1) / 3.0, 0, 1)
@@ -771,7 +821,7 @@ def water_normal(seed=7):
     return to_img(rgb)
 
 
-def water_anim(n=256, frames=16, seed=3, waves=48):
+def water_anim(n=256, frames=16, seed=3, waves=48, kmin=2, kmax=7, slope=0.035, speed=0.9):
     """Animated water ripple normals that tile in space AND loop in time: a sum of travelling cosine waves whose
     wave vectors are integer cycles per tile and whose phase speeds are integer cycles per loop, so frame `frames`
     equals frame 0 and every frame tiles seamlessly. Gradients are analytic (no finite-difference seams).
@@ -784,11 +834,11 @@ def water_anim(n=256, frames=16, seed=3, waves=48):
         while True:
             kx, ky = int(rng.integers(-9, 10)), int(rng.integers(-9, 10))
             k = math.hypot(kx, ky)
-            if 2 <= k <= 7:
+            if kmin <= k <= kmax:
                 break
         a = 1.0 / k ** 1.3                                    # longer waves stronger
         # deep-water dispersion feel: speed ~ sqrt(k); integer cycles per loop keeps it seamless
-        m = max(1, int(round(math.sqrt(k) * 0.9))) * int(rng.choice([-1, 1]))
+        m = max(1, int(round(math.sqrt(k) * speed))) * int(rng.choice([-1, 1]))
         ks.append((kx, ky, a, m, rng.uniform(0, 2 * math.pi)))
     cols = 4
     atlas = Image.new("RGB", (n * cols, n * ((frames + cols - 1) // cols)))
@@ -804,7 +854,7 @@ def water_anim(n=256, frames=16, seed=3, waves=48):
             sn = -a * np.sin(arg) * 2 * math.pi
             gx += sn * kx
             gy += sn * ky
-        s_ = 0.035                                           # slope scale -> gentle ripples
+        s_ = slope                                           # slope scale -> gentle ripples
         nx, ny, nz = -gx * s_, -gy * s_, np.ones_like(h)
         L = np.sqrt(nx * nx + ny * ny + nz * nz)
         rgb = np.dstack([nx / L * 0.5 + 0.5, ny / L * 0.5 + 0.5, nz / L * 0.5 + 0.5])
@@ -941,6 +991,12 @@ def main():
         if t in PLANET_PAL:
             info[t].update(area=region, water=PLANET_STYLE[t] == "methane",
                            layers=sorted(k for k, v in PLANET_REGIONS[region].items() if v == t))
+            if PLANET_STYLE[t] == "methane":
+                info[t]["waterAnim"] = dict(
+                    file="terrain/methane_anim.png", height="terrain/methane_height.png", size=256, frames=16, cols=4,
+                    fps=4, tiles=True, loops=True, strength=0.4,
+                    use="as _terrain.waterAnim but for this liquid: slow, low swells (play at fps 4, light at "
+                        "strength 0.4); amber glints from the height on the crests")
         elif region or t in MOON:
             info[t].update(area=region or "moon", layer=LAYER_OF.get(kind, kind))
     if "--transitions-only" not in a:
@@ -948,6 +1004,10 @@ def main():
         wa, wh = water_anim()
         wa.save(os.path.join(OUT, "water_anim.png"), optimize=True)
         wh.save(os.path.join(OUT, "water_height.png"), optimize=True)
+        # Titan's methane lakes: long, low swells (wave numbers 1-3 per tile, 1 cycle per loop, half the slope)
+        ma, mh = water_anim(seed=11, waves=20, kmin=1, kmax=3.2, slope=0.016, speed=0.5)
+        ma.save(os.path.join(OUT, "methane_anim.png"), optimize=True)
+        mh.save(os.path.join(OUT, "methane_height.png"), optimize=True)
     m, lip, _old_foam = transitions()
     m.save(os.path.join(OUT, "transitions.png"), optimize=True)
     lip.save(os.path.join(OUT, "transitions_lip.png"), optimize=True)

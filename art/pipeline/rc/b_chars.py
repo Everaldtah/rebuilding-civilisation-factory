@@ -91,8 +91,10 @@ def pose(parts, name, ph):
         parts[f"leg{side}"].rotation_euler = (0, 0, 0)
         parts[f"arm{side}"].rotation_euler = (0, 0, 0)
     parts["torso"].location.z = parts["torso"]["z0"]
-    parts["tool"].hide_render = name != "work"
-    parts["tool"].hide_set(name != "work")
+    # hide_render on the tool's group empty alone does not hide its meshes: hide the children too
+    for ob in [parts["tool"]] + list(parts["tool"].children_recursive):
+        ob.hide_render = name != "work"
+        ob.hide_set(name != "work")
     if name == "idle":
         parts["torso"].location.z += 0.01 * math.sin(t)
     elif name == "walk":

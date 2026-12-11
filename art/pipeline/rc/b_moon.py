@@ -41,8 +41,8 @@ def mn_crater(color=GROUND, rim='A6A39E', floor='6E6C68', edge=0.72):
     v = g.coords('Object', False)
     n = g.noise(g.scale(v, 9.0), 1.0, 5.0, 0.6)
     fine = g.noise(g.scale(v, 48.0), 1.0, 3.0)
-    rr = g.math('ADD', r, g.math('MULTIPLY', g.math('SUBTRACT', n.outputs['Fac'], 0.5), 0.18))
-    base = g.ramp(rr, [(0.0, floor), (0.42, floor), (0.58, color), (0.66, rim), (0.8, color), (1.0, color)])
+    rr = g.math('ADD', r, g.math('MULTIPLY', g.math('SUBTRACT', n.outputs['Fac'], 0.5), 0.3))
+    base = g.ramp(rr, [(0.0, floor), (0.36, floor), (0.6, color), (0.7, rim), (0.86, color), (1.0, color)])
     base = g.mix(g.math('MULTIPLY', g.fr(fine.outputs['Fac'], 0.5, 0.72), 0.16), base, 'B2AEA6')
     a = g.math('SUBTRACT', 1.0, g.fr(rr, edge, 1.0, 'SMOOTH'))
     g.principled(base, 0.97, normal=g.bump(fine.outputs['Fac'], 0.3, 0.01), spec=0.15, alpha=a)
@@ -194,7 +194,9 @@ def node_ice(ctx):
     ice = M.get('pl_ice')
 
     def build(rng, full, i):
-        patch(0.28 if full else 0.24, 0.23 if full else 0.2, 'DCE6EA', rng.randint(0, 99), edge=0.65)
+        # a soft, broken frost patch (not a bright disc on dark ground)
+        kit.ground_patch(0, 0, 0.3 if full else 0.26, 0.25 if full else 0.22, color='B9C4CA', seed=rng.randint(0, 99),
+                         edge=0.3, noise_amt=0.75, rough=0.98)
         if full:
             blocks = [(0.15, 0.0, 0.02, 1.25)] + [(rng.uniform(0.07, 0.1), rng.uniform(-0.2, 0.2),
                                                     rng.uniform(-0.16, 0.16), rng.uniform(0.9, 1.4))
@@ -278,15 +280,25 @@ def node_relay_wreck(ctx):
 # =============================================================================================== craters
 def _crater(rng, R, rocks, fresh):
     """Raised rim and a shallow floor, all above z 0; ejecta blocks on the rim; fresh craters get a bright halo."""
-    h = 0.17 * R
-    prof = [(0.0, 0.004), (R * 0.45, 0.008), (R * 0.66, h * 0.45), (R * 0.8, h), (R * 0.98, h * 0.5), (R * 1.25, 0.0)]
-    sx, sy = rng.uniform(0.92, 1.08), rng.uniform(0.92, 1.08)
-    ob = kit.lathe(prof, 48, M.get('mn_crater', color=GROUND, rim=ROCK if fresh else 'A09C96', floor='6E6C68',
-                                   edge=0.74), name="crater")
+    h = 0.14 * R
+    prof = [(0.0, 0.004), (R * 0.4, 0.008), (R * 0.62, h * 0.4), (R * 0.82, h), (R * 1.02, h * 0.45),
+            (R * 1.3, 0.0)]
+    sx, sy = rng.uniform(0.9, 1.1), rng.uniform(0.9, 1.1)
+    ob = kit.lathe(prof, 64, M.get('mn_crater', color=GROUND, rim='9C9890' if fresh else '949089', floor='6E6C68',
+                                   edge=0.7), name="crater")
     ob.scale = (sx, sy, 1.0)
+    # break the ring: the rim height and radius wander round the crater (slumped walls, a lower side, a lobe)
+    ph = [rng.uniform(0, 2 * math.pi) for _ in range(4)]
+    for v in ob.data.vertices:
+        a = math.atan2(v.co.y, v.co.x)
+        hw = 0.55 + 0.3 * math.sin(a + ph[0]) + 0.2 * math.sin(3 * a + ph[1]) + 0.12 * math.sin(7 * a + ph[2])
+        rw = 1.0 + 0.06 * math.sin(2 * a + ph[3]) + 0.035 * math.sin(5 * a + ph[1])
+        v.co.x *= rw
+        v.co.y *= rw
+        v.co.z = max(0.0, v.co.z * max(0.15, hw))
     if fresh:
-        kit.ground_patch(0, 0, R * 1.9 * sx, R * 1.9 * sy, color='B2AEA6', seed=rng.randint(0, 99), edge=0.35,
-                         noise_amt=0.55, rough=0.98, z=0.001)
+        kit.ground_patch(0, 0, R * 1.9 * sx, R * 1.9 * sy, color='A29E97', seed=rng.randint(0, 99), edge=0.2,
+                         noise_amt=0.8, rough=0.98, z=0.001)
     for _ in range(rocks):
         a = rng.uniform(0, 2 * math.pi)
         d = R * rng.uniform(0.85, 1.2)
