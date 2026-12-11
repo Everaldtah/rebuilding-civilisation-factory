@@ -9131,6 +9131,125 @@
   },
   "sampling": "material texture sampled by world position: cell (cx, cy) -> square ((cx*64) mod 512, (cy*64) mod 512)"
  },
+ "abyssal_lantern": {
+  "file": "units/abyssal_lantern.png",
+  "frameW": 250,
+  "frameH": 254,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 112,
+  "anchorY": 132,
+  "cellsW": 3.5,
+  "cellsH": 3.5,
+  "indexed": true,
+  "shadow": "units/abyssal_lantern_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 48,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/abyssal_lantern.png",
+   "frameW": 125,
+   "frameH": 127,
+   "anchorX": 56.0,
+   "anchorY": 66.0,
+   "ppc": 24,
+   "shadow": "lo/units/abyssal_lantern_shadow.png"
+  }
+ },
+ "acid_drone": {
+  "file": "units/acid_drone.png",
+  "frameW": 88,
+  "frameH": 92,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 30,
+  "anchorY": 51,
+  "cellsW": 0.8,
+  "cellsH": 0.8,
+  "shadow": "units/acid_drone_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/acid_drone.png",
+   "frameW": 44,
+   "frameH": 46,
+   "anchorX": 15.0,
+   "anchorY": 25.5,
+   "ppc": 32,
+   "shadow": "lo/units/acid_drone_shadow.png"
+  }
+ },
  "aerostat_platform": {
   "file": "buildings/aerostat_platform.png",
   "frameW": 403,
@@ -10251,6 +10370,65 @@
    "shadow": "lo/terrain/brush_shadow.png"
   }
  },
+ "caloris_furnace": {
+  "file": "units/caloris_furnace.png",
+  "frameW": 208,
+  "frameH": 200,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 80,
+  "anchorY": 114,
+  "cellsW": 4.0,
+  "cellsH": 4.0,
+  "indexed": true,
+  "shadow": "units/caloris_furnace_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 19,
+  "cols": 19,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 50,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/caloris_furnace.png",
+   "frameW": 104,
+   "frameH": 100,
+   "anchorX": 40.0,
+   "anchorY": 57.0,
+   "ppc": 25,
+   "shadow": "lo/units/caloris_furnace_shadow.png"
+  }
+ },
  "campfire": {
   "file": "buildings/campfire.png",
   "frameW": 78,
@@ -10496,6 +10674,65 @@
    "shadow": "lo/buildings/clinic_shadow.png"
   }
  },
+ "cloud_citadel": {
+  "file": "units/cloud_citadel.png",
+  "frameW": 238,
+  "frameH": 246,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 88,
+  "anchorY": 138,
+  "cellsW": 4.0,
+  "cellsH": 4.0,
+  "indexed": true,
+  "shadow": "units/cloud_citadel_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 17,
+  "cols": 17,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 50,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/cloud_citadel.png",
+   "frameW": 119,
+   "frameH": 123,
+   "anchorX": 44.0,
+   "anchorY": 69.0,
+   "ppc": 25,
+   "shadow": "lo/units/cloud_citadel_shadow.png"
+  }
+ },
  "cloud_intake": {
   "file": "buildings/cloud_intake.png",
   "frameW": 159,
@@ -10676,6 +10913,65 @@
    "anchorY": 85.0,
    "ppc": 32,
    "shadow": "lo/buildings/cold_habitat_shadow.png"
+  }
+ },
+ "cold_heart": {
+  "file": "units/cold_heart.png",
+  "frameW": 224,
+  "frameH": 224,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 112,
+  "anchorY": 112,
+  "cellsW": 5.0,
+  "cellsH": 5.0,
+  "indexed": true,
+  "shadow": "units/cold_heart_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 18,
+  "cols": 18,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 38,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/cold_heart.png",
+   "frameW": 112,
+   "frameH": 112,
+   "anchorX": 56.0,
+   "anchorY": 56.0,
+   "ppc": 19,
+   "shadow": "lo/units/cold_heart_shadow.png"
   }
  },
  "collector_fab": {
@@ -11383,6 +11679,65 @@
    "shadow": "lo/terrain/deco_rubble_shadow.png"
   }
  },
+ "deep_harvester": {
+  "file": "units/deep_harvester.png",
+  "frameW": 248,
+  "frameH": 254,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 101,
+  "anchorY": 138,
+  "cellsW": 3.5,
+  "cellsH": 3.5,
+  "indexed": true,
+  "shadow": "units/deep_harvester_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 50,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/deep_harvester.png",
+   "frameW": 124,
+   "frameH": 127,
+   "anchorX": 50.5,
+   "anchorY": 69.0,
+   "ppc": 25,
+   "shadow": "lo/units/deep_harvester_shadow.png"
+  }
+ },
  "deer": {
   "file": "units/deer.png",
   "frameW": 128,
@@ -12044,6 +12399,125 @@
    "shadow": "lo/buildings/dune_harvester_shadow.png"
   }
  },
+ "dust_devil": {
+  "file": "units/dust_devil.png",
+  "frameW": 112,
+  "frameH": 120,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 36,
+  "anchorY": 69,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "shadow": "units/dust_devil_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/dust_devil.png",
+   "frameW": 56,
+   "frameH": 60,
+   "anchorX": 18.0,
+   "anchorY": 34.5,
+   "ppc": 32,
+   "shadow": "lo/units/dust_devil_shadow.png"
+  }
+ },
+ "dust_shepherd": {
+  "file": "units/dust_shepherd.png",
+  "frameW": 248,
+  "frameH": 252,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 92,
+  "anchorY": 141,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "indexed": true,
+  "shadow": "units/dust_shepherd_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 52,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/dust_shepherd.png",
+   "frameW": 124,
+   "frameH": 126,
+   "anchorX": 46.0,
+   "anchorY": 70.5,
+   "ppc": 26,
+   "shadow": "lo/units/dust_shepherd_shadow.png"
+  }
+ },
  "dyson_collector": {
   "file": "voyage/dyson_collector.png",
   "frames": 2,
@@ -12075,6 +12549,7 @@
   "cellsW": 16,
   "cellsH": 16,
   "loops": true,
+  "indexed": true,
   "use": "the completed Dyson swarm round the Sun (replaces the Sun's disc); anchor = the Sun's centre, scale by radiusPx; 8 frames in a 4 x 2 grid (cols 4), slow turn, loops",
   "lo": {
    "file": "lo/voyage/dyson_shell.png",
@@ -12630,6 +13105,65 @@
    "shadow": "lo/buildings/fermentation_vat_shadow.png"
   }
  },
+ "ferrous_tempest": {
+  "file": "units/ferrous_tempest.png",
+  "frameW": 246,
+  "frameH": 242,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 102,
+  "anchorY": 134,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "indexed": true,
+  "shadow": "units/ferrous_tempest_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 48,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/ferrous_tempest.png",
+   "frameW": 123,
+   "frameH": 121,
+   "anchorX": 51.0,
+   "anchorY": 67.0,
+   "ppc": 24,
+   "shadow": "lo/units/ferrous_tempest_shadow.png"
+  }
+ },
  "fission_plant": {
   "file": "buildings/fission_plant.png",
   "frameW": 303,
@@ -12775,6 +13309,65 @@
     "frameW": 27,
     "frameH": 126
    }
+  }
+ },
+ "geyser_sovereign": {
+  "file": "units/geyser_sovereign.png",
+  "frameW": 246,
+  "frameH": 256,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 94,
+  "anchorY": 142,
+  "cellsW": 4.5,
+  "cellsH": 4.5,
+  "indexed": true,
+  "shadow": "units/geyser_sovereign_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 46,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/geyser_sovereign.png",
+   "frameW": 123,
+   "frameH": 128,
+   "anchorX": 47.0,
+   "anchorY": 71.0,
+   "ppc": 23,
+   "shadow": "lo/units/geyser_sovereign_shadow.png"
   }
  },
  "geyser_tap": {
@@ -12925,6 +13518,59 @@
    "anchorY": 52.5,
    "ppc": 32,
    "shadow": "lo/units/gorgon_walker_shadow.png"
+  }
+ },
+ "grapple_strider": {
+  "file": "units/grapple_strider.png",
+  "frameW": 244,
+  "frameH": 252,
+  "frames": 18,
+  "fps": 8,
+  "anchorX": 102,
+  "anchorY": 134,
+  "cellsW": 3.5,
+  "cellsH": 3.5,
+  "shadow": "units/grapple_strider_shadow.png",
+  "shadowFrames": 18,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "hit": [
+    10,
+    11
+   ],
+   "death": [
+    12,
+    17
+   ]
+  },
+  "lo": {
+   "file": "lo/units/grapple_strider.png",
+   "frameW": 122,
+   "frameH": 126,
+   "anchorX": 51.0,
+   "anchorY": 67.0,
+   "ppc": 32,
+   "shadow": "lo/units/grapple_strider_shadow.png"
   }
  },
  "greenhouse": {
@@ -13353,6 +13999,61 @@
    "anchorY": 16.5,
    "ppc": 32,
    "shadow": "lo/units/hush_drone_shadow.png"
+  }
+ },
+ "ice_mite": {
+  "file": "units/ice_mite.png",
+  "frameW": 64,
+  "frameH": 66,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 27,
+  "anchorY": 35,
+  "cellsW": 0.7,
+  "cellsH": 0.7,
+  "shadow": "units/ice_mite_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/ice_mite.png",
+   "frameW": 32,
+   "frameH": 33,
+   "anchorX": 13.5,
+   "anchorY": 17.5,
+   "ppc": 32,
+   "shadow": "lo/units/ice_mite_shadow.png"
   }
  },
  "ice_vault": {
@@ -21456,6 +22157,124 @@
    "shadow": "lo/buildings/kilopower_reactor_shadow.png"
   }
  },
+ "kingdom_colossus": {
+  "file": "units/kingdom_colossus.png",
+  "frameW": 230,
+  "frameH": 242,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 79,
+  "anchorY": 136,
+  "cellsW": 5.5,
+  "cellsH": 5.5,
+  "indexed": true,
+  "shadow": "units/kingdom_colossus_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 17,
+  "cols": 17,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 38,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/kingdom_colossus.png",
+   "frameW": 115,
+   "frameH": 121,
+   "anchorX": 39.5,
+   "anchorY": 68.0,
+   "ppc": 19,
+   "shadow": "lo/units/kingdom_colossus_shadow.png"
+  }
+ },
+ "kraken_frame": {
+  "file": "units/kraken_frame.png",
+  "frameW": 244,
+  "frameH": 248,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 90,
+  "anchorY": 139,
+  "cellsW": 3.5,
+  "cellsH": 3.5,
+  "indexed": true,
+  "shadow": "units/kraken_frame_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 58,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/kraken_frame.png",
+   "frameW": 122,
+   "frameH": 124,
+   "anchorX": 45.0,
+   "anchorY": 69.5,
+   "ppc": 29,
+   "shadow": "lo/units/kraken_frame_shadow.png"
+  }
+ },
  "lake_pump": {
   "file": "buildings/lake_pump.png",
   "frameW": 145,
@@ -22368,6 +23187,65 @@
    }
   }
  },
+ "methane_kraken": {
+  "file": "units/methane_kraken.png",
+  "frameW": 246,
+  "frameH": 250,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 112,
+  "anchorY": 130,
+  "cellsW": 4.5,
+  "cellsH": 4.5,
+  "indexed": true,
+  "shadow": "units/methane_kraken_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 44,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/methane_kraken.png",
+   "frameW": 123,
+   "frameH": 125,
+   "anchorX": 56.0,
+   "anchorY": 65.0,
+   "ppc": 22,
+   "shadow": "lo/units/methane_kraken_shadow.png"
+  }
+ },
  "methane_turbine": {
   "file": "buildings/methane_turbine.png",
   "frameW": 213,
@@ -22438,6 +23316,63 @@
    "anchorY": 42.0,
    "ppc": 32,
    "shadow": "lo/buildings/mining_drill_shadow.png"
+  }
+ },
+ "mirror_sentry": {
+  "file": "units/mirror_sentry.png",
+  "frameW": 172,
+  "frameH": 180,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 63,
+  "anchorY": 101,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "shadow": "units/mirror_sentry_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 23,
+  "cols": 23,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/mirror_sentry.png",
+   "frameW": 86,
+   "frameH": 90,
+   "anchorX": 31.5,
+   "anchorY": 50.5,
+   "ppc": 32,
+   "shadow": "lo/units/mirror_sentry_shadow.png"
   }
  },
  "mist_condenser": {
@@ -22670,6 +23605,66 @@
    "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/nim_shadow.png"
+  }
+ },
+ "nitrogen_wisp": {
+  "file": "units/nitrogen_wisp.png",
+  "frameW": 84,
+  "frameH": 88,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 30,
+  "anchorY": 49,
+  "cellsW": 0.8,
+  "cellsH": 0.8,
+  "shadow": "units/nitrogen_wisp_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/nitrogen_wisp.png",
+   "frameW": 42,
+   "frameH": 44,
+   "anchorX": 15.0,
+   "anchorY": 24.5,
+   "ppc": 32,
+   "shadow": "lo/units/nitrogen_wisp_shadow.png"
   }
  },
  "node_blacksand": {
@@ -23363,6 +24358,65 @@
    "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/orlo_shadow.png"
+  }
+ },
+ "orrery_avatar": {
+  "file": "units/orrery_avatar.png",
+  "frameW": 242,
+  "frameH": 254,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 89,
+  "anchorY": 141,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "indexed": true,
+  "shadow": "units/orrery_avatar_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 52,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/orrery_avatar.png",
+   "frameW": 121,
+   "frameH": 127,
+   "anchorX": 44.5,
+   "anchorY": 70.5,
+   "ppc": 26,
+   "shadow": "lo/units/orrery_avatar_shadow.png"
   }
  },
  "orrin": {
@@ -24857,6 +25911,120 @@
    "shadow": "lo/characters/royce_shadow.png"
   }
  },
+ "rubble_king": {
+  "file": "units/rubble_king.png",
+  "frameW": 248,
+  "frameH": 248,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 94,
+  "anchorY": 141,
+  "cellsW": 4.0,
+  "cellsH": 4.0,
+  "indexed": true,
+  "shadow": "units/rubble_king_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 48,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/rubble_king.png",
+   "frameW": 124,
+   "frameH": 124,
+   "anchorX": 47.0,
+   "anchorY": 70.5,
+   "ppc": 24,
+   "shadow": "lo/units/rubble_king_shadow.png"
+  }
+ },
+ "rubble_shard": {
+  "file": "units/rubble_shard.png",
+  "frameW": 92,
+  "frameH": 96,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 32,
+  "anchorY": 54,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "shadow": "units/rubble_shard_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/rubble_shard.png",
+   "frameW": 46,
+   "frameH": 48,
+   "anchorX": 16.0,
+   "anchorY": 27.0,
+   "ppc": 32,
+   "shadow": "lo/units/rubble_shard_shadow.png"
+  }
+ },
  "saffi": {
   "file": "characters/saffi.png",
   "frameW": 90,
@@ -25131,6 +26299,65 @@
    "anchorY": 130.5,
    "ppc": 32,
    "shadow": "lo/buildings/shipyard_shadow.png"
+  }
+ },
+ "shroud_serpent": {
+  "file": "units/shroud_serpent.png",
+  "frameW": 252,
+  "frameH": 256,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 108,
+  "anchorY": 135,
+  "cellsW": 3.5,
+  "cellsH": 3.5,
+  "indexed": true,
+  "shadow": "units/shroud_serpent_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 52,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/shroud_serpent.png",
+   "frameW": 126,
+   "frameH": 128,
+   "anchorX": 54.0,
+   "anchorY": 67.5,
+   "ppc": 26,
+   "shadow": "lo/units/shroud_serpent_shadow.png"
   }
  },
  "sky_body_charon": {
@@ -25751,6 +26978,65 @@
    }
   }
  },
+ "stillness_engine": {
+  "file": "units/stillness_engine.png",
+  "frameW": 212,
+  "frameH": 218,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 79,
+  "anchorY": 121,
+  "cellsW": 5.0,
+  "cellsH": 5.0,
+  "indexed": true,
+  "shadow": "units/stillness_engine_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 19,
+  "cols": 19,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 38,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/stillness_engine.png",
+   "frameW": 106,
+   "frameH": 109,
+   "anchorX": 39.5,
+   "anchorY": 60.5,
+   "ppc": 19,
+   "shadow": "lo/units/stillness_engine_shadow.png"
+  }
+ },
  "stone_block": {
   "file": "buildings/stone_block.png",
   "frameW": 114,
@@ -26075,6 +27361,66 @@
    "anchorX": 256.0,
    "anchorY": 256.0,
    "ppc": 32
+  }
+ },
+ "sun_moth": {
+  "file": "units/sun_moth.png",
+  "frameW": 88,
+  "frameH": 90,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 29,
+  "anchorY": 51,
+  "cellsW": 0.9,
+  "cellsH": 0.9,
+  "shadow": "units/sun_moth_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/sun_moth.png",
+   "frameW": 44,
+   "frameH": 45,
+   "anchorX": 14.5,
+   "anchorY": 25.5,
+   "ppc": 32,
+   "shadow": "lo/units/sun_moth_shadow.png"
   }
  },
  "sunfield": {
@@ -26530,6 +27876,112 @@
    "shadow": "lo/buildings/thatch_block_shadow.png"
   }
  },
+ "tholin_crawler": {
+  "file": "units/tholin_crawler.png",
+  "frameW": 82,
+  "frameH": 84,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 38,
+  "anchorY": 42,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "shadow": "units/tholin_crawler_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/tholin_crawler.png",
+   "frameW": 41,
+   "frameH": 42,
+   "anchorX": 19.0,
+   "anchorY": 21.0,
+   "ppc": 32,
+   "shadow": "lo/units/tholin_crawler_shadow.png"
+  }
+ },
+ "tidebreaker": {
+  "file": "units/tidebreaker.png",
+  "frameW": 216,
+  "frameH": 224,
+  "frames": 18,
+  "fps": 8,
+  "anchorX": 78,
+  "anchorY": 126,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "shadow": "units/tidebreaker_shadow.png",
+  "shadowFrames": 18,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "hit": [
+    10,
+    11
+   ],
+   "death": [
+    12,
+    17
+   ]
+  },
+  "lo": {
+   "file": "lo/units/tidebreaker.png",
+   "frameW": 108,
+   "frameH": 112,
+   "anchorX": 39.0,
+   "anchorY": 63.0,
+   "ppc": 32,
+   "shadow": "lo/units/tidebreaker_shadow.png"
+  }
+ },
  "titan_dome": {
   "file": "buildings/titan_dome.png",
   "frameW": 338,
@@ -26945,6 +28397,65 @@
    "anchorX": 11.0,
    "anchorY": 16.0,
    "ppc": 32
+  }
+ },
+ "verona_colossus": {
+  "file": "units/verona_colossus.png",
+  "frameW": 244,
+  "frameH": 250,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 79,
+  "anchorY": 145,
+  "cellsW": 5.0,
+  "cellsH": 5.0,
+  "indexed": true,
+  "shadow": "units/verona_colossus_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 16,
+  "cols": 16,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 42,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ]
+  },
+  "lo": {
+   "file": "lo/units/verona_colossus.png",
+   "frameW": 122,
+   "frameH": 125,
+   "anchorX": 39.5,
+   "anchorY": 72.5,
+   "ppc": 21,
+   "shadow": "lo/units/verona_colossus_shadow.png"
   }
  },
  "veyra": {
@@ -27693,6 +29204,70 @@
    "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/wynn_shadow.png"
+  }
+ },
+ "wynn_air": {
+  "file": "units/wynn_air.png",
+  "frameW": 212,
+  "frameH": 216,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 78,
+  "anchorY": 121,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "indexed": true,
+  "shadow": "units/wynn_air_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 19,
+  "cols": 19,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "ppc": 56,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/wynn_air.png",
+   "frameW": 106,
+   "frameH": 108,
+   "anchorX": 39.0,
+   "anchorY": 60.5,
+   "ppc": 28,
+   "shadow": "lo/units/wynn_air_shadow.png"
   }
  }
 }
