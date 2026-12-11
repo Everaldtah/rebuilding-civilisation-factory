@@ -368,7 +368,7 @@ def atlas_frame(ctx):
 
 
 # ================================================================================================ titan ward
-@unit("titan_ward", NOATK, size=(2.75, 2.75), h=2.8, pad=10, samples=48)
+@unit("titan_ward", NOATK, size=(2.75, 2.75), h=2.8, pad=10, samples=48, ppc=58)   # 64 made a 4320 px sheet
 def titan_ward(ctx):
     """Heavy back-kneed walker: titanium hull clad in gold heat foil, glass cockpit, a radiator halo, a flak pod, a
     plasma lance (orange) on the right arm and a foil tower shield on the left. The dome is drawn by the renderer."""

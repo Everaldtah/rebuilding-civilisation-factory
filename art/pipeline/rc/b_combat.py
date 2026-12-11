@@ -48,7 +48,7 @@ class Seq:
 
 
 def unit(uid, spec=FULL, size=(1.0, 1.0), h=1.0, fly=False, group="units", pad=8, samples=None, shadow=True,
-         meta=None, fps=8):
+         meta=None, fps=8, ppc=None):
     """@building for an 8-facing combat sheet (one shadow per frame)."""
     seq = SEQ[uid] = Seq(spec)
     m = {"anims": seq.anims(fly), "dirs": 8}
@@ -56,7 +56,7 @@ def unit(uid, spec=FULL, size=(1.0, 1.0), h=1.0, fly=False, group="units", pad=8
         m["flying"] = True
     m.update(meta or {})
     return building(uid, frames=seq.n, fps=fps, variants=list(DIRS8), size=size, h=h, kind="unit", group=group,
-                    pad=pad, samples=samples, shadow=shadow, shadow_frames=shadow, meta=m)
+                    pad=pad, samples=samples, shadow=shadow, shadow_frames=shadow, meta=m, ppc=ppc)
 
 
 # ------------------------------------------------------------------------------------------------ rig helpers

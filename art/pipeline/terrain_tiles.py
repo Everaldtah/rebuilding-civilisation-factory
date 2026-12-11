@@ -506,7 +506,28 @@ def gen(t, seed, n=N, lines=True):
     sh = shade(h * 3.0, 0.6 if t not in ("shallow_water", "deep_water") and PLANET_STYLE.get(t) != "methane" else 0.25)
     rgb = rgb * sh[..., None]
     rgb = cap_sat_fast(np.clip(rgb, 0, 1))
+    if n == N:
+        rgb = flatten_macro(rgb)
     return np.clip(rgb, 0, 1)
+
+
+MACRO_CAP = 2.0 / 255      # max std of the tile-period luminance (<= 3 cycles per tile)
+
+
+def flatten_macro(rgb, cap=MACRO_CAP, band=3.0):
+    """The tile repeats every 8 cells, so a blob at 1-3 cycles per tile reads as bands across the map (Mars sand,
+    round 6). Scale that part of the luminance down to `cap` (a gain, so hues keep); finer detail is untouched and
+    the tile still wraps. Tiles already under the cap come out unchanged."""
+    n = rgb.shape[0]
+    L = rgb @ np.array([0.299, 0.587, 0.114])
+    f = np.fft.fftfreq(n) * n
+    r = np.sqrt(f[None, :] ** 2 + f[:, None] ** 2)
+    low = np.real(np.fft.ifft2(np.fft.fft2(L) * ((r > 0) & (r <= band))))
+    sd = low.std()
+    if sd <= cap:
+        return rgb
+    cut = low * (1 - cap / sd)
+    return rgb * ((L - cut) / np.maximum(L, 1e-3))[..., None]
 
 
 def craters_field(n, count, rmin, rmax, seed, fresh=0.15):
@@ -656,7 +677,9 @@ def planet_ground(style, n, S, big, mid, fine, stops, base, dark, light, acc, li
         h = 0.2 * sas + 0.2 * mid + 0.1 * big
         if style == "frost":
             # thin frost: bare ground showing through in patches and between the grains
-            gap = np.clip((-(big + 0.4 * mid) - 0.05) * 3.5, 0, 1)
+            # patches from 3-12 cycles per tile (`big` has a 1-cycle blob that repeats as a motif every 8 cells)
+            patch = fbm(n, S(13), 3, 12, 1.2)
+            gap = np.clip((-(patch + 0.4 * mid) - 0.05) * 3.5, 0, 1)
             rgb = mixc(rgb, ramp(np.clip(0.15 + 0.2 * mid, 0, 1), stops) * 0.75 + acc * 0.25, gap * 0.75)
             h = h - gap * 0.2
         sp, _ = specks(n, 50, 0.5, 1.0, S(9))
@@ -704,7 +727,7 @@ def region_fx(region, t, rgb, h, n, S, big, mid, base, dark, light, acc):
             cin, _ = specks(n, 220 if t != "forest" else 320, 0.8, 1.8, S(20))
             rgb = mixc(rgb, hexrgb("2A2826"), cin * 0.75)                       # black cinders
             if t == "forest":
-                soil = np.clip((-big - 0.15) * 3, 0, 1)
+                soil = np.clip((-fbm(n, S(24), 3, 12, 1.2) - 0.15) * 3, 0, 1)
                 rgb = mixc(rgb, hexrgb("2E2A26"), soil * 0.5)                   # dark volcanic soil
             if t == "brush":
                 pum, _ = specks(n, 80, 0.8, 1.6, S(21))
@@ -718,7 +741,7 @@ def region_fx(region, t, rgb, h, n, S, big, mid, base, dark, light, acc):
         elif t == "shallow_water":
             ca = np.clip(1 - np.abs(fbm(n, S(22), 8, 40, 1.0)) / 0.07, 0, 1)
             rgb = mixc(rgb, hexrgb("8FD0CC"), ca * 0.4)                       # bright caustic net over pale sand
-            sandy = np.clip((big + 0.1) * 1.5, 0, 1)
+            sandy = np.clip((fbm(n, S(25), 3, 12, 1.2) + 0.1) * 1.5, 0, 1)
             rgb = mixc(rgb, hexrgb("5FA8A4"), sandy * 0.35)
     elif region == "america":
         if t == "meadow":
@@ -764,7 +787,7 @@ def region_fx(region, t, rgb, h, n, S, big, mid, base, dark, light, acc):
                                  np.clip(mid + 0.5, 0, 1)), lat * 0.7)         # red laterite through dry grass
             h = h - lat * 0.1
         elif t == "forest":
-            soil = np.clip((big + 0.2) * 2, 0, 1)
+            soil = np.clip((fbm(n, S(23), 3, 12, 1.2) + 0.2) * 2, 0, 1)
             rgb = mixc(rgb, hexrgb("9A6A48"), soil * 0.45)
             fr, ft = specks(n, 220, 4.0, 9.0, S(20), squash=0.16)
             rgb = mixc(rgb, mixc(np.broadcast_to(hexrgb("9A8450"), rgb.shape), hexrgb("6E7A3E"), ft * 0.6), fr * 0.7)

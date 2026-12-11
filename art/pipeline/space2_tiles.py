@@ -463,6 +463,9 @@ def dyson_shell(frames=8, n=1024):
     open_band = {3: 0, 9: 1}                  # two belts of open bays (every other panel; the pattern repeats per 22.5 deg)
     panel_tone = rng.uniform(-0.025, 0.025, (bands, 2))
     halo = np.exp(-np.clip(rr - 1, 0, None) / 0.06) * (rr >= 1) * 0.9 + np.exp(-np.clip(rr - 1, 0, None) / 0.25) * 0.35
+    # fade the glow to 0 before the frame edge (inscribed circle, 3 px in), so no box shows round the shell
+    re = (n / 2 - 3) / R
+    halo = halo * (1 - smooth((rr - 1.03) / (re - 1.03)))
     for f in range(frames):
         lon = lon0 + (2 * math.pi / 16) * f / frames
         sl = (lon / (2 * math.pi)) % 1.0 * secs

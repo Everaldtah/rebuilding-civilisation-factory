@@ -371,11 +371,13 @@ def sun_frames(frames=4, R=200):
         for k in range(5):
             a0 = rng.uniform(-np.pi, np.pi)
             w = rng.uniform(0.05, 0.12)
-            hgt = rng.uniform(0.06, 0.14) * (1 + 0.25 * math.sin(ph + k))
+            hgt = rng.uniform(0.04, 0.085) * (1 + 0.25 * math.sin(ph + k))
             da = np.angle(np.exp(1j * (ang - a0)))
             arch = np.exp(-(da / w) ** 2) * np.exp(-np.clip(rr - 1, 0, None) / hgt) * (rr >= 1)
             prom = np.maximum(prom, arch * (0.6 + 0.4 * np.sin(da / w * 3 + ph) ** 2))
-        ga = np.clip(glow * 0.55 + prom * 0.9, 0, 1)
+        # fade to 0 before the frame edge (inscribed circle, 3 px in): no flare is cut off straight
+        re = (N / 2 - 3) / R
+        ga = np.clip(glow * 0.55 + prom * 0.9, 0, 1) * (1 - smooth(1.1, re, rr))
         gcol = np.dstack([np.ones_like(rr), 0.55 + 0.25 * glow, 0.25 * np.ones_like(rr)])
         rgb = np.where(d["inside"][..., None], rgb, gcol)
         a = np.maximum(a, ga * (rr >= 1))

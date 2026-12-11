@@ -287,6 +287,8 @@ def kingdom_colossus(ctx):
                                     beam = piv("beam", (0, 1.16, 0))
                                     with geo.under(beam):    # a flare at the lens; the beam is the effects layer's
                                         ball(0.16, (0, 0.04, 0), beam_m, scale=(1, 0.6, 1), name="flare")
+                                    lens_pt = piv("lens_pt", (0, 1.16, 0))         # beam start (sheet point)
+                                    aim_pt = piv("aim_pt", (0, 3.16, 0))           # 2 units down the beam
                                 else:           # chain coilgun
                                     geo.cyl(0.14, 0.8, (0, 0.3, 0), (math.pi / 2, 0, 0), dark(), segs=16, name="coilgun")
                                     for q in range(5):
@@ -348,4 +350,12 @@ def kingdom_colossus(ctx):
             ln = 0.6 * e
         glows_to([coils, cab], e)
         glows_to([lens], ln)
-    return dict(anim=anim)
+
+    # sheet points for the Solar Lance in the firing pose (attack frame 3; the beam fires on 2-4), per facing row:
+    # `lens` = where the beam starts, `beamAim` = 2 units further along it (screen direction of the beam)
+    import bpy
+    k = next(i for i, row in enumerate(table) if row[0] == "attack" and row[2] == 3)
+    anim(k, len(table))
+    bpy.context.view_layer.update()
+    pts = {"lens": tuple(lens_pt.matrix_world.translation), "beamAim": tuple(aim_pt.matrix_world.translation)}
+    return dict(anim=anim, points=pts)

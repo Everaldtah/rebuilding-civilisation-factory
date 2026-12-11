@@ -175,7 +175,8 @@ def torchbearer(c, gl):
 
 
 def longwind(c, gl):
-    """Tier 3, solar-electric ion: a slender hull, two long solar wings on booms, three gridded ion thrusters."""
+    """Tier 3, solar-electric ion: a slender hull, two tall solar wings on short booms (tips ~4.8 hull radii out, so
+    the rear view does not cover the lane), three gridded ion thrusters."""
     R = 0.26
     sh, tr = shell(c["shell"]), trim_m(c["trim"])
     kit.lathe([(0.0, 0.42), (0.34, 0.42), (0.34, 0.5), (0.3, 1.4), (0.0, 1.4)], 40, sh, name="service")
@@ -193,8 +194,9 @@ def longwind(c, gl):
     frame = trim_m(c["trim"])
     for az in (0.0, math.pi):
         cc = math.cos(az)
-        rod((cc * R, 0, 3.75), (cc * 0.55, 0, 3.75), 0.025, ti(), segs=8)
-        panel(0.55, 2.75, 3.4, 4.1, cells, frame, az, ribs=8, name="wing")
+        for z in (3.2, 4.3):
+            rod((cc * R, 0, z), (cc * 0.42, 0, z), 0.025, ti(), segs=8)
+        panel(0.42, 1.25, 2.7, 4.8, cells, frame, az, ribs=4, name="wing")
     legs(3, 0.3, 1.0, 0.7, ti(), az0=math.pi / 2)
     return dict(H=7.25, R=R, bells=[(-0.17, 0.07), (0.0, 0.07), (0.17, 0.07)], z_exit=0.27)
 
@@ -437,7 +439,7 @@ for _tid, _T in TIERS.items():
              pad=8, shadow=False, rig="view",
              meta={"view": "side", "ppu": _p, "bodyPx": BODY_PX, "tierScale": _T["scale"],
                    "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx"})(side_builder(_tid))
-    _rp = {"pathfinder": 120, "torchbearer": 100, "longwind": 62, "stormglass": 100, "daybreak": 70,
+    _rp = {"pathfinder": 120, "torchbearer": 100, "longwind": 110, "stormglass": 100, "daybreak": 70,
            "warpship": 64}[_tid]
     building(f"rocket_{_tid}_rear", frames=8 if _tid == "warpship" else F(4), fps=10, size=(1, 1), h=1.0,
              kind="vessel", group="voyage", pad=8, shadow=False, rig="view",
