@@ -5,6 +5,7 @@
 //   ?ui=0            hide the interface                         ?debug=1   fps / draw-time readout
 //   ?title=0         skip the title screen (play mode)
 //   ?sprites=0       ignore public/sprites (procedural fallback only)
+//   ?versus=http://127.0.0.1:8790&vsuser=Name   Versus on a local node (tools/versus-local.mjs)
 // Desktop (Electron) only: saves go to files in app data. No-op in the browser. Keep it the first import.
 import './platform/desktop';
 import { createWorld, debug, type World } from './sim/index';
@@ -82,6 +83,8 @@ async function boot(): Promise<void> {
   window.rcDebug = debug;
   game.start();
   window.rcReady = true;
+  // Versus (?versus=<local node>&vsuser=<name>, a saved local node, or Zenith.net's launcher token): in the background
+  void game.connectVersus().catch((e: unknown) => console.warn('[versus]', e));
 }
 
 boot().catch((e) => {

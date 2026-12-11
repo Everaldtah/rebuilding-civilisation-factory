@@ -15,13 +15,24 @@ export interface HowTo {
 }
 
 /**
- * ACTIONS ids not playable in this edition yet. 'raid' is the source's multiplayer Versus raid on a rival player's
- * system (Galaxy, Scout, the crossing, breaching vaults): Versus is not in this edition. The Hangar it loads (the raid
- * fleet: O) is ported, but the fleet only flies with a Versus raid, so the entry stays "later".
+ * ACTIONS ids not playable in this edition yet (none today: Versus raids came with the Versus port, on K).
  */
-export const LATER = new Set(['raid']);
+export const LATER = new Set<string>([]);
 
 const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
+  raid: {
+    key: 'K',
+    name: 'Raid a rival system (Versus)',
+    steps: [
+      'Versus opens once the Sun track is done. Press K, then Enter Versus: your Dawnhold keeps everything you built, and new systems get a 72-hour shield.',
+      'Galaxy: Search lists rival systems near your power. Scout one to see its defences, vaults and the loot you could take.',
+      'Raid costs 1 Transfer Rocket from Earth\'s storehouse and sends your Hangar loadout (O): Strike Squads, mechs and the Colossus. Every unit that falls is lost. Live raid fights the owner when they are online.',
+      'The attack swarm is your Dyson swarm\'s Defence share: it strikes their turrets and shield domes, so set Defence at the Swarm Control Hub.',
+      'Wait at the drop pod for the fight, then breach their vaults before the clock runs out: WASD move, Space attack, X throw, H heal, P pilot a mech, B assist, Backspace retreat.',
+      'Loot (up to 20% of each stored stack) reaches Earth\'s storehouse once the Versus service has checked the raid. Tick Conquer for a full win to make them your vassal: 10% tribute for 72 h.',
+    ],
+    tip: 'Scout first: shield domes and Tesla towers need a bigger fleet. Your swarm hits turrets and domes before anything else.',
+  },
   travel: {
     key: 'J',
     name: 'Travel, sail and explore',
@@ -218,7 +229,7 @@ const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
       'Click it: the Stellar Observatory window opens beside it. The galaxy map shows the other Dawnholds as stars: size is power, colour is what they are doing.',
       'Click a star\'s row to see that base\'s outline and its crew. Switch worlds with the buttons; < Galaxy goes back.',
       'Hide system keeps yours off the Observatory.',
-      'Until Versus arrives the other systems are rival Dawnholds grown from the same tech tree as yours, and visiting one in person comes later.',
+      'These systems are rival Dawnholds grown from the same tech tree as yours. Other players\' systems are in Versus (K): find, scout and raid them there.',
     ],
     tip: 'Scout the rivals: their power tells you how far ahead or behind you are.',
   },

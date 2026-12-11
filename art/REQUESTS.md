@@ -246,3 +246,29 @@ no sheet are drawn as procedural robots. Same rows as section 2 (8 facings; `idl
 Also: `corve` (section 3) now fights in Cinderkeep; the machines `grapple_strider` (14 studs), `tidebreaker` (12) and
 `kingdom_colossus` (22, now pilotable) from section 4; low priority, a `strike_squad` sheet (5 small walkers) for a
 future raid arena.
+
+## Versus
+
+### 17. The raid arena (from the Versus agent)
+
+`src/render/versus.ts` (`drawRaid`) draws the whole arena procedurally today: the plate, the ring, the drop pod, vaults
+as hexagons, defences as coloured rings and triangles, guards and fighters as discs with HP bars, and shots / zaps /
+blasts as lines and rings. These are wanted next. Using them needs a small lookup in `drawRaid` (by `id` / `kind`,
+the way `combatActors` does), so add one line here when a sheet lands and the Versus code will pick it up. Units are
+arena studs (1 cell = 4 studs at the home scale); the arena is seen from the top-down camera like the home map.
+
+| id (sheet key) | what | size | anims | notes |
+|---|---|---|---|---|
+| `raid_plate` | the defender's arena floor, tileable | 64 x 64 studs tile | static | Dawnhold paving with faint grid lines; neutral, so the defender's colours read on top |
+| `raid_ring` | the raid boundary marker posts | 6 x 6 studs | idle (slow pulse) | placed every 40 studs on the 450-stud ring; raiders' red `#E05A4A` light |
+| `drop_pod` | the raiders' landing pod at the ring's south edge | 36 x 36 studs | idle, open (one-shot), steam | scorched hull, red-brown trim `#8E3B2E`; the respawn point |
+| `vault_core` | the core vault (the defender's main storehouse, rebuilt) | storehouse footprint | idle, hit, breached (holds) | amber core light `#F5B041`; breached = cracked, light out |
+| `vault` | the other vaults (up to 2 more storehouses) | storehouse footprint | idle, hit, breached | as `vault_core`, smaller light |
+| `sentry_drone` | the defender's guard drones (2 + Sentinel Bay) | 3 x 3 studs | fly, attack, hit, death | 8 facings; defender blue `#4A8FE0` |
+| `raider_player` | the raider overlay on the player rig (live and async) | a person | uses the people's anims | red team band `#E05A4A` |
+| `defender_player` | the live defender overlay | a person | uses the people's anims | blue team band `#4A8FE0` |
+| `fx_breach` | a vault breach burst | 24 x 24 studs | one-shot, 10 frames | amber shards |
+| `fx_sail_strike` | a defence sail / attack swarm strike from the sky | 10 x 40 studs beam | one-shot, 6 frames | white-gold beam, scorch ring at the foot |
+
+The defences themselves (Watchtower, Tesla tower, coilgun turret, sonic emitter, EMP mine, shield dome) and the fleet
+units should reuse their home-map / combat sheets; no new variants are needed.

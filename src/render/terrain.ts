@@ -11,7 +11,7 @@ import { fbm, hash3, rng, smoothstep } from './noise';
 import { HEIGHT_PX, P } from './projection';
 import { SheenLayer } from './sheen';
 import type { SkyLook } from './sky';
-import { ctx2d, makeCanvas, Sheet, type Sprite, type TransitionImages } from './sprites';
+import { ctx2d, makeCanvas, Sheet, type Sprite, type TerrainTile, type TransitionImages } from './sprites';
 
 /** Decorative sheets (sprites.json `deco_*`) and where they grow: [id, ground, chance per cell]. Sparse on purpose:
  * the procedural decals carry the density, these are the accents. */
@@ -20,8 +20,17 @@ const DECO: [string, 'forest' | 'meadow' | 'brush' | 'beach', number][] = [
   ['deco_flowers', 'meadow', 0.03], ['deco_boulder', 'meadow', 0.007], ['deco_rubble', 'meadow', 0.005],
   ['deco_flowers', 'brush', 0.012], ['deco_boulder', 'brush', 0.012], ['deco_fern', 'brush', 0.01],
   ['deco_rubble', 'beach', 0.006],
+  // the Moon's small craters (sheets marked `moon`: on the Moon only)
+  ['deco_crater_small', 'meadow', 0.03], ['deco_crater', 'meadow', 0.008],
 ];
 const DECO_IDS = [...new Set(DECO.map((d) => d[0]))];
+/** decoratives a bare world shows (no grass, flowers or logs) */
+const BARE_DECO = new Set(['deco_boulder', 'deco_crater', 'deco_crater_small']);
+/**
+ * Dual-grid overlays and tiles the chunks bake in when shipped (procedural otherwise): crater floors, deck and Colony
+ * Platform plates and their edges.
+ */
+const TERRAIN_SHEETS = ['crater_rim', 'deck_plate', 'deck_edge', 'platform_plate', 'platform_edge'];
 
 /**
  * Keys a deposit frame's ground pad out of RGBA pixels in place, frame by frame: the pad colour is the median of the
@@ -133,8 +142,6 @@ export function keyOutPad(px: Uint8ClampedArray, w: number, h: number, fw: numbe
 }
 
 /** Use the sprite pipeline's shoreline masks + foam pieces (`?shore=pipeline`); default is the procedural foam band. */
-const PIPELINE_SHORE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('shore') === 'pipeline';
-
 export const CHUNK = 16;
 /** px-per-cell levels terrain chunks are cached at; above the last one chunks are upscaled */
 export const TERRAIN_LEVELS = [16, 24, 32, 48, 64] as const;
@@ -172,6 +179,26 @@ interface Layer {
   crater?: boolean;
 }
 
+/** This file's corner config (TL*1 + TR*2 + BL*4 + BR*8) as the pipeline's piece index (TL*1 + TR*2 + BR*4 + BL*8). */
+export function pipelineIndex(cfg: number): number {
+  return (cfg & 3) | (((cfg >> 3) & 1) << 2) | (((cfg >> 2) & 1) << 3);
+}
+
+/** A dual-grid overlay atlas: 16 pieces of `size` px across, `rows` variation rows. */
+interface EdgeAtlas {
+  img: CanvasImageSource;
+  size: number;
+  rows: number;
+}
+
+interface PlateArt {
+  deck?: HTMLCanvasElement;
+  floor?: HTMLCanvasElement;
+  deckEdge?: EdgeAtlas;
+  platformEdge?: EdgeAtlas;
+  platformDeep?: EdgeAtlas;
+}
+
 /**
  * The pipeline's transition atlas (16 pieces x N variation rows of `size` px, index TL*1 + TR*2 + BR*4 + BL*8) as a
  * MaskSet in this file's config order (TL*1 + TR*2 + BL*4 + BR*8).
@@ -183,8 +210,7 @@ interface Layer {
 function atlasSet(img: HTMLImageElement, size: number, rows: number, under?: 'mask' | 'edge'): HTMLCanvasElement[][] {
   const out: HTMLCanvasElement[][] = [];
   for (let cfg = 0; cfg < 16; cfg++) {
-    const src = under ? 15 - cfg : cfg;
-    const idx = (src & 3) | (((src >> 3) & 1) << 2) | (((src >> 2) & 1) << 3);
+    const idx = pipelineIndex(under ? 15 - cfg : cfg);
     const vs: HTMLCanvasElement[] = [];
     for (let v = 0; v < VARIANTS; v++) {
       const c = makeCanvas(size, size);
@@ -480,6 +506,8 @@ export type Pal4 = readonly [string, string, string, string];
 
 /** An area's terrain colours (ART_DIRECTION 7.2 layout: base / dark / light / accent per tile). */
 export interface TerrainPalette {
+  /** the area id (render/areas.ts): picks the area's own materials (`_terrain.regions[area]`) */
+  area?: string;
   meadow: Pal4;
   forest: Pal4;
   brush: Pal4;
@@ -490,7 +518,10 @@ export interface TerrainPalette {
   chart?: { meadow?: string; forest?: string; beach?: string; water?: string };
   /** keep the procedural ground (no pipeline materials) */
   procedural?: boolean;
-  /** no vegetation: no grass / flower decals, only the stone accents (the Moon) */
+  /**
+   * no vegetation: no grass / flower decals, only the stone accents (the Moon, the planets); such a world takes only
+   * its own materials (`_terrain.regions[area]`), never the cape's grass, sand or water
+   */
   bare?: boolean;
   /** pipeline material ids per layer (default: the cape's) */
   material?: { meadow?: string };
@@ -552,6 +583,10 @@ export class Terrain {
   private floorTex: HTMLCanvasElement | undefined;
   private deckPat = new Map<number, CanvasPattern>();
   private floorPat = new Map<number, CanvasPattern>();
+  /** the shipped plate textures and edge atlases (deck_plate tinted by the deck colour), made once per sheet set */
+  private plates: PlateArt | undefined;
+  /** platform_edge's `deep` image (over the void), once loaded */
+  private platformDeep: HTMLImageElement | undefined;
   /** void worlds: the ground under the decks (a masked layer, the rest of the chunk stays transparent) */
   private groundLayer: Layer | undefined;
   private scratch2: HTMLCanvasElement | undefined;
@@ -640,6 +675,18 @@ export class Terrain {
           let allWater = true;
           for (let dz = -2; dz <= 2 && allWater; dz++) for (let dx = -2; dx <= 2; dx++) if (!waterAt(x + dx, z + dz)) { allWater = false; break; }
           deep[i] = allWater ? 1 : 0;
+          // sand under the shore too: between the soft sand mask and the crisp shore pieces no meadow shows
+          let land = false;
+          for (let dz = -1; dz <= 1 && !land; dz++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx;
+              const zz = z + dz;
+              if (xx < 0 || zz < 0 || xx >= this.w || zz >= this.h) continue;
+              const j = zz * this.w + xx;
+              if (!this.water[j] && !this.void[j]) { land = true; break; }
+            }
+          }
+          beach[i] = land ? 1 : 0;
         } else if (!this.void[i]) {
           let near = false;
           for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (waterAt(x + dx, z + dz) && (x + dx >= 0 && z + dz >= 0 && x + dx < this.w && z + dz < this.h)) { near = true; break; }
@@ -784,20 +831,24 @@ export class Terrain {
   }
 
   /**
-   * Swaps in the art pipeline's terrain materials (sprites.json `_terrain`). Land layers take the pipeline's transition
-   * masks; water keeps its procedural shore unless the pipeline ships foam pieces (`transitions.foam`), which are cut
-   * for its masks: then the shore uses both and the procedural foam band goes.
+   * Swaps in the art pipeline's terrain materials (sprites.json `_terrain`): the cape's `tiles`, overridden by the area's
+   * own set (`region`: `_terrain.regions[area]`, terrain layer name -> image, as SpriteStore.regionOf gives it). A bare
+   * world (the Moon, the planets) takes only its own set: a layer it does not name keeps its procedural texture. Land
+   * layers take the pipeline's transition masks; water takes the shore masks (`transitions.shore`) with the foam
+   * pieces cut for them, and the procedural foam band goes.
    */
-  useMaterials(tiles: Map<string, HTMLImageElement>, trans?: TransitionImages): void {
-    // an area that keeps its procedural ground (the Moon's regolith: no grass materials there)
+  useMaterials(tiles: Map<string, HTMLImageElement>, trans?: TransitionImages, region?: { tiles: Map<string, HTMLImageElement> }): void {
     if (this.pal.procedural) return;
-    const meadow = tiles.get(this.pal.material?.meadow ?? 'meadow');
-    if (meadow) {
+    const own = !!this.pal.bare;
+    const reg = region?.tiles;
+    const pick = (layer: string, earth?: string) => reg?.get(layer) ?? (own || !earth ? undefined : tiles.get(earth));
+    const meadow = pick('meadow', this.pal.material?.meadow ?? 'meadow');
+    if (meadow && meadow !== this.meadowTex) {
       this.meadowTex = meadow;
       this.meadowPat.clear();
     }
-    const deep = tiles.get('deep_water');
-    if (deep) {
+    const deep = pick('deep', 'deep_water');
+    if (deep && deep !== this.deepTex) {
       this.deepTex = deep;
       this.deepPat.clear();
     }
@@ -808,16 +859,18 @@ export class Terrain {
     };
     const masks = trans ? atlasSet(trans.img, trans.size, trans.rows) : undefined;
     const lips = trans?.lip ? atlasSet(trans.lip, trans.size, trans.rows) : undefined;
-    // water is the lowest priority: its shore takes the land pieces' complement, the foam the land pieces' index.
-    // Off unless PIPELINE_SHORE is set: the pipeline's current shore masks leave water specks on the sand and a ragged
-    // edge, so the procedural foam band stays the default until those masks are re-cut.
-    const foam = PIPELINE_SHORE && trans?.foam && masks && trans.foamFor.includes('shallow_water') ? atlasSet(trans.foam, trans.size, trans.rows, 'edge') : undefined;
-    const waterMasks = foam ? atlasSet(trans!.img, trans!.size, trans!.rows, 'mask') : undefined;
+    // water is the lowest priority: its shore takes the shore pieces' complement, the foam the land pieces' index. The
+    // Earth's seas only (Titan's methane lake keeps its own shore and the procedural band in its colours).
+    const shore = !own && trans?.shore && trans.foam && trans.foamFor.includes('shallow_water');
+    const foam = shore ? atlasSet(trans!.foam!, trans!.size, trans!.rows, 'edge') : undefined;
+    const waterMasks = shore ? atlasSet(trans!.shore!, trans!.size, trans!.rows, 'mask') : undefined;
     let foamed = false;
+    let any = !!meadow;
     for (const layer of this.layers) {
       const mat = by[layer.name];
-      const t = mat ? tiles.get(mat) : undefined;
+      const t = pick(layer.name, mat);
       if (!t) continue;
+      any = true;
       layer.tex = t;
       layer.scaled.clear();
       // land materials take the pipeline's organic edges; water keeps its own shore masks, or takes the pipeline's
@@ -828,11 +881,18 @@ export class Terrain {
         layer.lip = foam;
         foamed = true;
       }
-      if (lips && trans!.lipFor.includes(mat!)) layer.lip = lips;
+      if (lips && mat && t === tiles.get(mat) && trans!.lipFor.includes(mat)) layer.lip = lips;
     }
     for (const layer of this.layers) if (layer.name === 'foam') layer.off = foamed;
+    if (!any) return;
     this.real = true;
     for (const ch of this.chunks.values()) ch.dirty = true;
+  }
+
+  /** The region tile behind a layer (its entry: a liquid's own ripples, Titan's methane) for the water effects. */
+  static liquidOf(region: { names: Record<string, string>; entries: Record<string, TerrainTile> } | undefined): TerrainTile | undefined {
+    const n = region?.names['water'];
+    return n ? region!.entries[n] : undefined;
   }
 
   private pattern(cache: Map<number, CanvasPattern>, tex: Tex, L: number, g: CanvasRenderingContext2D): CanvasPattern {
@@ -866,9 +926,15 @@ export class Terrain {
    * Hands the terrain its sprite sheets (call whenever sprites load). Chunks rebuild only when a sheet appeared,
    * vanished or was replaced.
    */
-  useSprites(get: (id: string) => Sprite | undefined): void {
+  useSprites(get: (id: string) => Sprite | undefined, image?: (rel: string | undefined) => HTMLImageElement | undefined): void {
     let changed = false;
-    for (const id of this.propIds()) {
+    const pe = get('platform_edge');
+    const deep = pe && !pe.procedural ? image?.(pe.e['deep'] as string | undefined) : undefined;
+    if (deep !== this.platformDeep) {
+      this.platformDeep = deep;
+      changed = true;
+    }
+    for (const id of [...this.propIds(), ...TERRAIN_SHEETS]) {
       const sp = get(id);
       const usable = sp && !sp.procedural ? sp : undefined;
       if (this.props.get(id) !== usable || !this.props.has(id)) {
@@ -876,7 +942,10 @@ export class Terrain {
         this.props.set(id, usable);
       }
     }
-    if (changed) for (const ch of this.chunks.values()) ch.dirty = true;
+    if (changed) {
+      this.plates = undefined;
+      for (const ch of this.chunks.values()) ch.dirty = true;
+    }
     this.useSheens(get);
   }
 
@@ -937,7 +1006,8 @@ export class Terrain {
     let u = hash3(x, z, 913);
     for (const [id, gr, p] of DECO) {
       if (gr !== ground) continue;
-      if (this.pal.bare && id !== 'deco_boulder') continue; // the cape's rubble is overgrown
+      if (this.pal.bare ? !BARE_DECO.has(id) : id.startsWith('deco_crater')) continue; // the cape's rubble is overgrown
+      if (id.startsWith('deco_crater') && this.pal.area !== 'moon') continue; // the Moon's craters
       if (u < p) {
         const sp = this.props.get(id);
         if (!sp) return undefined;
@@ -1042,21 +1112,25 @@ export class Terrain {
     if (!any) return;
     const t = Math.max(1, Math.round(L * 0.09));
     const k = L / P;
-    // drop shadow on the ground (not over the void: the sky lies far below)
-    g.fillStyle = 'rgba(20,18,16,0.28)';
-    g.beginPath();
-    for (let z = z0 - 1; z <= z0 + CHUNK; z++) {
-      for (let x = x0 - 1; x <= x0 + CHUNK; x++) {
-        if (!solid(x, z)) continue;
-        const px = (x - x0) * L;
-        const pz = (z - z0) * L;
-        if (!solid(x + 1, z) && !voidAt(x + 1, z)) g.rect(px + L, pz + L * 0.12, L * 0.16, L);
-        if (!solid(x, z + 1) && !voidAt(x, z + 1)) g.rect(px + L * 0.12, pz + L, L, L * 0.22);
+    const art = this.plateArt();
+    const edges = art.deckEdge && art.platformEdge;
+    // drop shadow on the ground (not over the void: the sky lies far below); the shipped edges carry their own
+    if (!edges) {
+      g.fillStyle = 'rgba(20,18,16,0.28)';
+      g.beginPath();
+      for (let z = z0 - 1; z <= z0 + CHUNK; z++) {
+        for (let x = x0 - 1; x <= x0 + CHUNK; x++) {
+          if (!solid(x, z)) continue;
+          const px = (x - x0) * L;
+          const pz = (z - z0) * L;
+          if (!solid(x + 1, z) && !voidAt(x + 1, z)) g.rect(px + L, pz + L * 0.12, L * 0.16, L);
+          if (!solid(x, z + 1) && !voidAt(x, z + 1)) g.rect(px + L * 0.12, pz + L, L, L * 0.22);
+        }
       }
+      g.fill();
     }
-    g.fill();
     // plates
-    for (const [cells, tex, cache] of [[this.deck, this.deckTex, this.deckPat], [this.floor, this.floorTex, this.floorPat]] as const) {
+    for (const [cells, tex, cache] of [[this.deck, art.deck ?? this.deckTex, this.deckPat], [this.floor, art.floor ?? this.floorTex, this.floorPat]] as const) {
       if (!tex) continue;
       g.beginPath();
       let n = 0;
@@ -1071,6 +1145,10 @@ export class Terrain {
       if (!n) continue;
       g.fillStyle = this.pattern(cache, tex, L, g);
       g.fill();
+    }
+    if (edges) {
+      this.drawPlateEdges(g, L, x0, z0, art, solid, voidAt);
+      return;
     }
     // front faces: the slab's edge where the plating ends to the south (deep where it hangs over the void)
     const trim = (this.pal.deck ?? PLATFORM_PAL)[3];
@@ -1125,6 +1203,92 @@ export class Terrain {
     g.fill();
   }
 
+  /**
+   * The shipped plating (sprites.json `deck_plate`, `platform_plate`, `deck_edge`, `platform_edge` + its `deep` copy):
+   * the deck plate is neutral grey, multiplied here by the deck colour (`pal.deck[0]`) once.
+   */
+  private plateArt(): PlateArt {
+    if (this.plates) return this.plates;
+    const art: PlateArt = {};
+    const dp = this.props.get('deck_plate');
+    if (dp) {
+      const sh = dp.sheet;
+      const c = makeCanvas(sh.fw, sh.fh);
+      const cg = ctx2d(c);
+      cg.drawImage(sh.src, 0, 0, sh.fw, sh.fh, 0, 0, sh.fw, sh.fh);
+      cg.globalCompositeOperation = 'multiply';
+      cg.fillStyle = (this.pal.deck ?? PLATFORM_PAL)[0];
+      cg.fillRect(0, 0, sh.fw, sh.fh);
+      cg.globalCompositeOperation = 'destination-in';
+      cg.drawImage(sh.src, 0, 0, sh.fw, sh.fh, 0, 0, sh.fw, sh.fh);
+      art.deck = c;
+    }
+    const pp = this.props.get('platform_plate');
+    if (pp) {
+      const sh = pp.sheet;
+      const c = makeCanvas(sh.fw, sh.fh);
+      ctx2d(c).drawImage(sh.src, 0, 0, sh.fw, sh.fh, 0, 0, sh.fw, sh.fh);
+      art.floor = c;
+    }
+    const edgeOf = (sp: Sprite | undefined, src?: CanvasImageSource): EdgeAtlas | undefined => sp ? {
+      img: src ?? sp.sheet.src, size: (sp.e['size'] as number | undefined) ?? sp.e.frameW,
+      rows: (sp.e['variations'] as number | undefined) ?? 1,
+    } : undefined;
+    art.deckEdge = edgeOf(this.props.get('deck_edge'));
+    const pe = this.props.get('platform_edge');
+    art.platformEdge = edgeOf(pe);
+    if (pe && this.platformDeep) art.platformDeep = edgeOf(pe, this.platformDeep);
+    this.plates = art;
+    return art;
+  }
+
+  /**
+   * The shipped plating edges, dual-grid pieces on the cell corners (bit = a plated cell, deck or platform as one): the
+   * deck set where a deck cell meets the corner, else the platform set (its deep copy where the corner looks over the
+   * void).
+   */
+  private drawPlateEdges(g: CanvasRenderingContext2D, L: number, x0: number, z0: number, art: PlateArt,
+    solid: (x: number, z: number) => boolean, voidAt: (x: number, z: number) => boolean): void {
+    for (let j = z0; j <= z0 + CHUNK; j++) {
+      for (let i = x0; i <= x0 + CHUNK; i++) {
+        const a = solid(i - 1, j - 1);
+        const b = solid(i, j - 1);
+        const c = solid(i - 1, j);
+        const d = solid(i, j);
+        const cfg = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
+        if (cfg === 0 || cfg === 15) continue;
+        let deck = false;
+        let open = false;
+        for (const [x, z, on] of [[i - 1, j - 1, a], [i, j - 1, b], [i - 1, j, c], [i, j, d]] as const) {
+          const inside = x >= 0 && z >= 0 && x < this.w && z < this.h;
+          if (on) { if (inside && this.deck[z * this.w + x] === 1) deck = true; }
+          else if (voidAt(x, z)) open = true;
+        }
+        const set = deck ? art.deckEdge! : open ? art.platformDeep ?? art.platformEdge! : art.platformEdge!;
+        const v = Math.floor(hash3(i, j, 79) * set.rows);
+        g.drawImage(set.img, pipelineIndex(cfg) * set.size, v * set.size, set.size, set.size, (i - x0 - 0.5) * L, (j - z0 - 0.5) * L, L, L);
+      }
+    }
+  }
+
+  /**
+   * Crater floors from the shipped `crater_rim` pieces (dual grid, bit = a crater cell at the corner): floor tint, the
+   * north-west wall in shadow, the south-east wall lit, the raised rim outside; the variation row by a hash of the corner.
+   */
+  private drawCraterRim(g: CanvasRenderingContext2D, layer: Layer, rim: Sprite, L: number, x0: number, z0: number): void {
+    const size = (rim.e['size'] as number | undefined) ?? rim.e.frameW;
+    const rows = (rim.e['variations'] as number | undefined) ?? 1;
+    const src = rim.sheet.src;
+    for (let j = z0; j <= z0 + CHUNK; j++) {
+      for (let i = x0; i <= x0 + CHUNK; i++) {
+        const cfg = this.cell(layer, i - 1, j - 1) | (this.cell(layer, i, j - 1) << 1) | (this.cell(layer, i - 1, j) << 2) | (this.cell(layer, i, j) << 3);
+        if (cfg === 0) continue;
+        const v = Math.floor(hash3(i, j, 83) * rows);
+        g.drawImage(src, pipelineIndex(cfg) * size, v * size, size, size, (i - x0 - 0.5) * L, (j - z0 - 0.5) * L, L, L);
+      }
+    }
+  }
+
   private build(L: number, kx: number, kz: number, reuse?: HTMLCanvasElement): HTMLCanvasElement {
     const S = CHUNK * L;
     const c = reuse ?? makeCanvas(S, S);
@@ -1174,7 +1338,9 @@ export class Terrain {
       if (layer.off) continue;
       if (!this.maskInto(sg, layer, L, x0, z0, S)) continue;
       if (layer.crater) {
-        this.drawCraters(g, sc, L, S);
+        const rim = this.props.get('crater_rim');
+        if (rim) this.drawCraterRim(g, layer, rim, L, x0, z0);
+        else this.drawCraters(g, sc, L, S);
         continue;
       }
       sg.globalCompositeOperation = 'source-in';

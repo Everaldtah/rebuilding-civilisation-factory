@@ -32,6 +32,7 @@ import { suitDash, suitLifeline, suitMove, suitPing, suitPlace, suitPulse, suitR
 import { launchCargo, routeCreate, routeDelete, routeEdit, setRequest } from './spaceops';
 import { setAlloc } from './dyson';
 import { setObsPrivacy } from './observatory';
+import { vsAway, vsEquip, vsOptIn, vsOptOut, vsUpgrade } from './versus';
 import type { Result } from './types';
 import { BELTISH, def, notify, type UndoEntry, type World } from './world';
 
@@ -103,6 +104,11 @@ export type Command =
   | { type: 'repairMech'; bay: string; index: number }
   | { type: 'stowMech'; bay: string; index: number }
   | { type: 'cureMech'; vid?: string }
+  // Versus (versus.ts): opt in / out, a Stellar Upgrade, a cosmetic; `now` = unix seconds (the sim never reads the clock)
+  | { type: 'versus'; op: 'optin'; now: number; name: string; days?: number }
+  | { type: 'versus'; op: 'optout'; now: number; cancel?: boolean }
+  | { type: 'versus'; op: 'upgrade'; now: number; id: string }
+  | { type: 'versus'; op: 'equip'; kind: string; id?: string }
   // the raid fleet's Hangar (fleet.ts): a loadout { unit: n }, a repair, the Hangar opened
   | { type: 'fleetLoad'; manifest: Record<string, number> }
   | { type: 'fleetRepair'; unit: string }
@@ -308,7 +314,14 @@ function capturedRemovals(w: World, c: Extract<Command, { type: 'bpCopy' }>): { 
   return out;
 }
 
+/** Commands that need the player's body, which waits while it is away in a Versus raid arena. */
+const BODY = new Set<Command['type']>([
+  'movePlayer', 'gather', 'fillWater', 'attack', 'throw', 'revive', 'travel', 'sail', 'launch', 'board', 'unboard', 'deploy', 'fire',
+  'suitDash', 'suitThrust',
+]);
+
 export function apply(w: World, c: Command): Result<unknown> {
+  if (BODY.has(c.type) && vsAway(w)) return fail('You are away on a Versus raid');
   const rec = recorded(w, c);
   if (rec) return rec;
   switch (c.type) {
@@ -371,6 +384,11 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'repairMech': return repairMech(w, c.bay, c.index);
     case 'stowMech': return stowMech(w, c.bay, c.index);
     case 'cureMech': return cureMech(w, c.vid);
+    case 'versus':
+      if (c.op === 'optin') return vsOptIn(w, c.now, c.name, c.days);
+      if (c.op === 'optout') return vsOptOut(w, c.now, c.cancel);
+      if (c.op === 'upgrade') return vsUpgrade(w, c.id, c.now);
+      return vsEquip(w, c.kind, c.id);
     case 'fleetLoad': return fleetLoad(w, c.manifest);
     case 'fleetRepair': return fleetRepair(w, c.unit);
     case 'fleetSeen': return fleetSeen(w);

@@ -17,6 +17,7 @@ import { storyCheck } from './story';
 import { projectsSecond } from './projects';
 import { stepSpaceOps } from './spaceops';
 import { stepDyson } from './dyson';
+import { stepVersus } from './versus';
 import { stepSea } from './sea';
 import { stepTravel } from './travel';
 import { stepVoyage } from './voyage';
@@ -91,6 +92,8 @@ function tick(w: World): void {
   stepSuit(w);
   if (w.state.tick % w.db.hz === 0) stepHazards(w);
   if (w.state.tick % w.db.hz === 0) storyCheck(w);
+  // Versus: tribute while conquered, once a sim second (versus.ts)
+  if (w.state.versus && w.state.tick % w.db.hz === 0) stepVersus(w);
 }
 
 /** Advances the world by n ticks (default 1). */

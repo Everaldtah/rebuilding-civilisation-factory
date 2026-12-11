@@ -82,9 +82,16 @@ export function landPal(base: string, accent?: string): Pal4 {
 }
 
 /** A deposit Pal4 (exempt from the cap: deposits read as resources, ART_DIRECTION 7.2). */
-function depositPal(c: string): Pal4 {
+function depositPal(c: string, ground?: string): Pal4 {
   const b = hx(c);
-  return [b, shade(b, 0.7), mix(b, '#FFFFFF', 0.28), shade(b, 0.86)];
+  if (!ground) return [b, shade(b, 0.7), mix(b, '#FFFFFF', 0.28), shade(b, 0.86)];
+  // a planet's ore patch: the planet's own ground with the ore's pebbles in it (an olive ore colour, Mars' thorium,
+  // would otherwise lay a meadow-green patch on the red sand). The light tone covers half the patch: a pale ore (ice,
+  // salt, frost) keeps its own so it reads white; a dark or coloured ore shows only in its pebbles and blots.
+  const base = capSat(mix(ground, b, 0.35));
+  const [r, g, bl] = hexRgb(b);
+  const pale = (0.299 * r + 0.587 * g + 0.114 * bl) / 255 > 0.6;
+  return [base, capSat(shade(base, 0.78)), pale ? mix(b, '#FFFFFF', 0.2) : capSat(mix(base, '#FFFFFF', 0.2)), b];
 }
 
 /** Earth's WorldGen material colours (a planet's material not set by its terrain or WORLDS colours keeps these). */
@@ -155,7 +162,7 @@ function planetPalette(id: string): TerrainPalette {
   const rank = (k: string) => (MAT_ORDER.includes(k) ? MAT_ORDER.indexOf(k) : MAT_ORDER.length);
   keys.sort((a, b) => rank(a) - rank(b));
   const deposits: Record<string, Pal4> = {};
-  for (const d of P.deposits ?? []) deposits[d.item] = depositPal(d.color);
+  for (const d of P.deposits ?? []) deposits[d.item] = depositPal(d.color, ground);
   const sky = SKY_COLOR[id] ?? '#05060A';
   const pal: TerrainPalette = {
     meadow: landPal(ground, extra),
@@ -166,7 +173,7 @@ function planetPalette(id: string): TerrainPalette {
     shallow: liquid ? water(mix(liquid, ground, 0.25), liquid, mix(liquid, ground, 0.5), '#6E5C40') : water('#3A3A3E', '#2A2A2E', '#4A4A50'),
     deep: liquid ? [shade(liquid, 0.8), shade(liquid, 0.62), liquid, shade(liquid, 0.9)] : ['#202024', '#18181B', '#2A2A2F', '#26262A'],
     chart: { meadow: capSat(ground), forest: capSat(accent), beach: capSat(mix(ground, liquid ?? ground, 0.35)), water: liquid ?? sky },
-    procedural: true,
+    // the planet's own materials (`_terrain.regions[id]`) where shipped, its procedural colours elsewhere
     bare: true,
     mats: keys.map((k) => [k, landPal(mats[k] ? materialColor(id, mats[k]!) : mix(ground, materialColor(id, extraMat!), 0.5), ground)] as const),
     deposits,
@@ -225,13 +232,14 @@ export const AREA_PALETTES: Record<string, TerrainPalette> = {
     brush: ['#82807C', '#5E5C59', '#9C9994', '#4D4C4A'], beach: ['#9C9890', '#76736C', '#B2AEA6', '#C4C0B8'],
     shallow: water('#3A3A3E', '#2A2A2E', '#4A4A50'), deep: ['#202024', '#18181B', '#2A2A2F', '#26262A'],
     chart: { meadow: '#7E7C78', forest: '#6E6C68', beach: '#8C8880', water: '#26262A' },
-    procedural: true,
+    // regolith from `_terrain.regions.moon` once loaded (no grass materials: a bare world takes only its own set)
     bare: true,
     edge: 'land',
     sky: SKY_COLOR['moon'],
   },
 };
 for (const id of PLANETS) AREA_PALETTES[id] = planetPalette(id);
+for (const [id, pal] of Object.entries(AREA_PALETTES)) pal.area = id;
 
 export function paletteOf(area: string): TerrainPalette {
   return AREA_PALETTES[area] ?? DEFAULT_PALETTE;

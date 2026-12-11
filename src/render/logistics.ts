@@ -11,7 +11,14 @@ import { brackets, hatch } from './overlays';
 import { haloText } from './procedural';
 import { COMPASS, P, SHADOW_DX, SHADOW_DZ } from './projection';
 import type { Scene } from './scene';
-import { ctx2d, frameCell, makeCanvas, type SpriteStore } from './sprites';
+import { ctx2d, frameCell, makeCanvas, pointAt, type SpriteStore } from './sprites';
+
+const HEADINGS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+/** A flyer's sheet row name from its heading (screen radians, 0 = east): the nearest of the 8 facings. */
+export function headingRow(heading: number): (typeof HEADINGS)[number] {
+  return HEADINGS[((Math.round((heading + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8]!;
+}
 
 export type FlyerKind = 'drone' | 'construction' | 'logistic';
 
@@ -175,8 +182,21 @@ function drawFlyer(g: CanvasRenderingContext2D, c: LogisticsCtx, f: FlyerDraw, o
   const key = f.kind === 'drone' ? 'drone' : `robot_${f.kind}`;
   const sp = c.store.get(key);
   if (sp && !sp.procedural) {
-    const [col, row] = frameCell(sp, sp.e.frames > 1 ? Math.floor(now * (sp.e.fps || 12)) % sp.e.frames : 0, 0);
+    // 8 headings x rotor frames; the crate hangs at the row's `cargo` point, the battery light sits at `light`
+    const name = headingRow(f.heading);
+    const r = sp.rowOf.get(name) ?? 0;
+    const [col, row] = frameCell(sp, sp.e.frames > 1 ? Math.floor(now * (sp.e.fps || 12)) % sp.e.frames : 0, r);
+    const cargo = f.item ? pointAt(sp.e, 'cargo', px, py, s, name) : undefined;
+    const q = Math.max(6, Math.round(0.26 * s));
     sp.sheet.draw(g, col, row, px, py, sp.e.anchorX, sp.e.anchorY, s);
+    if (cargo) g.drawImage(c.icons.worldItem(f.item!, q), Math.round(cargo[0] - q / 2), Math.round(cargo[1] - q / 2), q, q);
+    const light = f.e !== undefined ? pointAt(sp.e, 'light', px, py, s, name) : undefined;
+    if (light) {
+      g.fillStyle = f.charging ? AMBER[400] : f.e! < 0.25 ? STATE.bad : STATE.ok;
+      g.beginPath();
+      g.arc(light[0], light[1], Math.max(1, 0.035 * s), 0, Math.PI * 2);
+      g.fill();
+    }
   } else {
     const body = Math.max(3, 0.2 * s);
     const arm = body * 1.15;

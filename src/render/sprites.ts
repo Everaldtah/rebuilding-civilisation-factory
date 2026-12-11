@@ -43,6 +43,9 @@ export interface SpriteEntry {
    * `light`, habitats `respawn`, the warp cradle's `bow` / `stern` (read them with pointAt / pointCells)
    */
   points?: Record<string, [number, number]>;
+  /** per-row named points (row name -> point name -> frame px), e.g. a flyer's `cargo` / `light` per heading or a
+   * turret's `muzzle` per facing; read with pointAt(e, name, ..., row) (falls back to `points`) */
+  rowPoints?: Record<string, Record<string, [number, number]>>;
   /** sheet px per cell when not 64 (inserter arm parts: 128) */
   ppc?: number;
   /** the 32 px per cell copy (art/pipeline lo_set.py): same grid, half size; `overlay` keeps the full set's frames */
@@ -84,16 +87,34 @@ export interface ItemAtlas {
   index: Record<string, number>;
 }
 
+/** A `_terrain` material: a tileable image sampled by world position (64 texture px per cell). */
+export interface TerrainTile {
+  file: string;
+  size: number;
+  base?: string;
+  map?: string;
+  water?: boolean;
+  priority?: number;
+  /** regionTiles: the area it belongs to */
+  area?: string;
+  /** a liquid's own ripples (Titan's methane), same shape as `_terrain.waterAnim` plus the light's strength */
+  waterAnim?: TerrainBlock['waterAnim'] & { strength?: number };
+}
+
 /** sprites.json `_terrain` block (art/pipeline terrain_tiles.py): 512 px materials sampled by world position. */
 export interface TerrainBlock {
   cell: number;
-  tiles: Record<string, { file: string; size: number; base?: string; map?: string; water?: boolean; priority?: number }>;
+  tiles: Record<string, TerrainTile>;
+  /** per-area material sets: not in `tiles`, loaded only for the area on screen (SpriteStore.useArea) */
+  regionTiles?: Record<string, TerrainTile>;
+  /** area id -> terrain layer name (meadow, forest, brush, beach, water, deep, mat:<key>) -> regionTiles name */
+  regions?: Record<string, Record<string, string>>;
   /**
    * dual-grid transition atlas (16 pieces x `variations` rows, index TL*1 + TR*2 + BR*4 + BL*8): `lip` = dark edge for
    * `lipFor` materials, `foam` = a broken foam band on the water side of each water / land piece (same index)
    */
   transitions?: {
-    file: string; lip?: string; foam?: string; size: number; pieces: number; variations: number; lipFor?: string[];
+    file: string; lip?: string; foam?: string; shore?: string; size: number; pieces: number; variations: number; lipFor?: string[];
     foamFor?: string[]; priority?: string[];
   };
   waterNormal?: string;
@@ -109,6 +130,8 @@ export interface TransitionImages {
   img: HTMLImageElement;
   lip?: HTMLImageElement;
   foam?: HTMLImageElement;
+  /** water / land masks (same index as the land piece; water covers 1 - piece), the foam pieces are cut for them */
+  shore?: HTMLImageElement;
   size: number;
   rows: number;
   lipFor: string[];
@@ -413,11 +436,26 @@ export function drawOverlay(g: CanvasRenderingContext2D, sp: Sprite, working: bo
  * A named point of a sprite (sprites.json `points`, frame px of the full-size sheet: `pivot`, `wire`, `light`,
  * `respawn`, `bow`, `stern`...) on screen, for the sprite drawn with its anchor at (ax, ay) at zoom s.
  */
-export function pointAt(e: SpriteEntry, name: string, ax: number, ay: number, s: number): [number, number] | undefined {
-  const p = e.points?.[name];
+export function pointAt(e: SpriteEntry, name: string, ax: number, ay: number, s: number, row?: string): [number, number] | undefined {
+  const p = (row !== undefined ? e.rowPoints?.[row]?.[name] : undefined) ?? e.points?.[name];
   if (!p) return undefined;
   const k = s / (e.ppc ?? P);
   return [ax + (p[0] - e.anchorX) * k, ay + (p[1] - e.anchorY) * k];
+}
+
+/**
+ * Draws frame (col, row) of a sprite with its anchor at (x, y), at `k` screen px per sheet px: scenes drawn at any
+ * scale (skies, voyages, effects). Mips and the `lo` copy are picked as for the map.
+ */
+export function drawScaled(g: CanvasRenderingContext2D, sp: Sprite, col: number, row: number, x: number, y: number, k: number): void {
+  sp.sheet.draw(g, col, row, x, y, sp.e.anchorX, sp.e.anchorY, k * sp.sheet.ppc);
+}
+
+/** [col, sheet row] of a looping sprite at clock `t` (seconds) in its row `r`; `once`: plays once and holds the last frame. */
+export function loopCell(sp: Sprite, t: number, r = 0, once = false): [number, number] {
+  const n = Math.max(1, sp.e.frames);
+  const i = sp.e.fps > 0 && n > 1 ? Math.max(0, Math.floor(t * sp.e.fps)) : 0;
+  return frameCell(sp, once ? Math.min(n - 1, i) : i % n, r);
 }
 
 /**
@@ -455,6 +493,17 @@ export function proceduralSprite(id: string, e: SpriteEntry, body: HTMLCanvasEle
   return makeSprite(id, e, body, body.width, body.height, mult, true);
 }
 
+/**
+ * Sheet folders loaded on first use (SpriteStore.get) instead of at start: combat units and bosses (some sheets
+ * decode to 60 MB), the voyage scenes and the suit effects. Until one has loaded, get() answers undefined and the
+ * caller draws its procedural fallback.
+ */
+const LAZY_DIRS = ['units/', 'voyage/', 'fx/'];
+
+export function lazySheet(e: SpriteEntry): boolean {
+  return LAZY_DIRS.some((d) => e.file.startsWith(d));
+}
+
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -475,6 +524,8 @@ export class SpriteStore {
   private pending = new Set<string>();
   private failed = new Set<string>();
   private proc = new Map<string, Sprite>();
+  /** lazy sheets listed but not loaded yet (id -> entry signature) */
+  private lazy = new Map<string, string>();
   private listeners = new Set<Listener>();
   private lastText = '';
   private timer: number | undefined;
@@ -538,8 +589,14 @@ export class SpriteStore {
       const sig = JSON.stringify(e);
       if (this.loadedSig.get(id) === sig || this.pending.has(id)) continue;
       this.failed.delete(id);
+      // a lazy sheet loads when first asked for; one already in use reloads at once when its entry changes
+      if (lazySheet(e) && !this.loaded.has(id)) {
+        this.lazy.set(id, sig);
+        continue;
+      }
       void this.load(id, e, sig);
     }
+    if (this.area !== undefined) void this.loadRegion(this.area);
   }
 
   private async load(id: string, e: SpriteEntry, sig: string): Promise<void> {
@@ -628,10 +685,12 @@ export class SpriteStore {
         const img = await loadImage(`${this.base}sprites/${tr.file}?v=${v}`);
         let lip: HTMLImageElement | undefined;
         let foam: HTMLImageElement | undefined;
+        let shore: HTMLImageElement | undefined;
         if (tr.lip) lip = await loadImage(`${this.base}sprites/${tr.lip}?v=${v}`).catch(() => undefined);
         if (tr.foam) foam = await loadImage(`${this.base}sprites/${tr.foam}?v=${v}`).catch(() => undefined);
+        if (tr.shore) shore = await loadImage(`${this.base}sprites/${tr.shore}?v=${v}`).catch(() => undefined);
         trans = {
-          img, lip, foam, size: tr.size || 64, rows: tr.variations || 1, lipFor: tr.lipFor ?? [],
+          img, lip, foam, shore, size: tr.size || 64, rows: tr.variations || 1, lipFor: tr.lipFor ?? [],
           foamFor: tr.foamFor ?? ['shallow_water', 'deep_water'],
         };
       } catch {
@@ -642,15 +701,108 @@ export class SpriteStore {
     this.terrain = { block, tiles, trans, version: (this.terrain?.version ?? 0) + 1 };
     this.version++;
     for (const fn of this.listeners) fn(['_terrain']);
+    if (this.area !== undefined) void this.loadRegion(this.area);
   }
 
-  /** A loaded real sprite, or undefined. */
+  /** A loaded real sprite, or undefined (a lazy sheet starts loading on its first call). */
   get(id: string): Sprite | undefined {
-    return this.loaded.get(id);
+    const sp = this.loaded.get(id);
+    if (!sp && this.lazy.size > 0) this.wake(id);
+    return sp;
   }
 
   has(id: string): boolean {
-    return this.loaded.has(id);
+    return this.get(id) !== undefined;
+  }
+
+  /** Starts loading a lazy sheet (no-op when it is not lazy, loading or failed). */
+  private wake(id: string): void {
+    const sig = this.lazy.get(id);
+    if (sig === undefined || this.pending.has(id) || this.failed.has(id)) return;
+    const e = this.entries[id];
+    this.lazy.delete(id);
+    if (e) void this.load(id, e, sig);
+  }
+
+  /** Asks for several lazy sheets at once (a scene about to show them). */
+  prefetch(ids: Iterable<string>): void {
+    for (const id of ids) if (!this.loaded.has(id)) this.wake(id);
+  }
+
+  // ------------------------------------------------------------------------------------------------ extra images
+  private extra = new Map<string, HTMLImageElement | 'pending' | null>();
+
+  /**
+   * An extra image named by an entry (cloud_sea `wisps`, platform_edge `deep` ...), path relative to sprites/: loads on
+   * the first call, undefined until it has (then the store's listeners hear `img:<path>`); null after a failure.
+   */
+  image(rel: string | undefined): HTMLImageElement | undefined {
+    if (!rel) return undefined;
+    const hit = this.extra.get(rel);
+    if (hit instanceof HTMLImageElement) return hit;
+    if (hit !== undefined) return undefined;
+    this.extra.set(rel, 'pending');
+    loadImage(`${this.base}sprites/${rel}?v=${hashSig(this.lastText.length + rel)}`).then((img) => {
+      this.extra.set(rel, img);
+      this.version++;
+      for (const fn of this.listeners) fn([`img:${rel}`]);
+    }, () => this.extra.set(rel, null));
+    return undefined;
+  }
+
+  // ------------------------------------------------------------------------------------------------ area materials
+  /** the area whose `_terrain.regions` set is loaded (SpriteStore.useArea) */
+  private area: string | undefined;
+  private regionImgs = new Map<string, HTMLImageElement>();
+  private regionPending = new Set<string>();
+  private regionFailed = new Set<string>();
+
+  /**
+   * The area on screen: loads its `_terrain.regions[area]` materials (regionTiles, ~0.7 MB each) in the background;
+   * once they are in, `terrain.version` bumps and the listeners hear `_terrain` (renderers re-apply the materials).
+   */
+  useArea(area: string | undefined): void {
+    if (this.area === area) return;
+    this.area = area;
+    if (area !== undefined) void this.loadRegion(area);
+  }
+
+  /** The materials of an area's set that have loaded: terrain layer name -> image, and the set's regionTiles entries. */
+  regionOf(area: string | undefined): { names: Record<string, string>; tiles: Map<string, HTMLImageElement>; entries: Record<string, TerrainTile> } | undefined {
+    const block = this.terrain?.block;
+    const names = area !== undefined ? block?.regions?.[area] : undefined;
+    if (!names || !block?.regionTiles) return undefined;
+    const tiles = new Map<string, HTMLImageElement>();
+    for (const [layer, name] of Object.entries(names)) {
+      const img = this.regionImgs.get(name);
+      if (img) tiles.set(layer, img);
+    }
+    return { names, tiles, entries: block.regionTiles };
+  }
+
+  private async loadRegion(area: string): Promise<void> {
+    const block = this.terrain?.block;
+    const names = block?.regions?.[area];
+    const rt = block?.regionTiles;
+    if (!names || !rt) return;
+    const want = [...new Set(Object.values(names))].filter((n) => rt[n]?.file && !this.regionImgs.has(n) && !this.regionPending.has(n)
+      && !this.regionFailed.has(n));
+    if (want.length === 0) return;
+    for (const n of want) this.regionPending.add(n);
+    const v = hashSig(this.terrainSig);
+    await Promise.all(want.map(async (n) => {
+      try {
+        this.regionImgs.set(n, await loadImage(`${this.base}sprites/${rt[n]!.file}?v=${v}`));
+      } catch {
+        this.regionFailed.add(n);
+      } finally {
+        this.regionPending.delete(n);
+      }
+    }));
+    if (!this.terrain || this.area !== area) return;
+    this.terrain = { ...this.terrain, version: this.terrain.version + 1 };
+    this.version++;
+    for (const fn of this.listeners) fn(['_terrain']);
   }
 
   /** The real sprite if loaded, else the procedural fallback made (once) by `make`. */
@@ -771,10 +923,10 @@ export class SpriteStore {
     return undefined;
   }
 
-  stats(): { listed: number; loaded: number; pending: number; failed: number; procedural: number } {
+  stats(): { listed: number; loaded: number; pending: number; failed: number; procedural: number; lazy: number } {
     return {
       listed: Object.keys(this.entries).length, loaded: this.loaded.size, pending: this.pending.size,
-      failed: this.failed.size, procedural: this.proc.size,
+      failed: this.failed.size, procedural: this.proc.size, lazy: this.lazy.size,
     };
   }
 }

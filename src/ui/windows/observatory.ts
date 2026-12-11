@@ -1,7 +1,7 @@
 // The Stellar Observatory (opened beside one): the Roblox edition's Observatory (Client/Observatory). The galaxy map:
 // every system as a star (size = power, colour = what it is doing) and a list, 20 to a page; Hide system. A system's
 // scope: its base outline on one world (blocks coloured by building kind, dots for the crew), status, power, worlds
-// to switch between. Visiting in person comes with Versus, later.
+// to switch between. Visiting in person is not ported; other players' systems are raided from Versus (K).
 import { galaxy, scope, type ObsStatus, type ScopeView, type SystemRow } from '../../sim/observatory';
 import { worldName } from '../../sim/planets';
 import { add, clear, fmtCount, h, Memo } from '../dom';
@@ -108,7 +108,7 @@ export class ObservatoryWindow extends Panel {
       } }, hidden ? 'Show system' : 'Hide system')));
     const tip = 'Stars are the Dawnholds in your sky: size = power, colour = what they\'re doing (green online, gold building, violet in space, orange raiding, red under attack, grey offline). Click one to see its base.';
     this.box.append(h('div.t-small.t-muted', null, guide ? `Easy: ${tip} Hide system keeps yours off every Observatory.` : tip),
-      h('div.t-small.t-muted', null, 'Until Versus arrives, the other systems are rival Dawnholds that grew from the same tech tree as yours.'));
+      h('div.t-small.t-muted', null, 'These systems are rival Dawnholds that grew from the same tech tree as yours. Other players\' systems are in Versus (K).'));
   }
 
   private drawScope(v: ScopeView, guide: boolean): void {
@@ -163,8 +163,8 @@ export class ObservatoryWindow extends Panel {
       h('div.t-strong', null, `World: ${v.worldName}`),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, ...v.worlds.map((id) =>
         h(`button.btn.${id === v.world ? 'pri' : 'sec'}`, { onclick: () => this.pick(v.token, id) }, worldName(this.ui.api.world, id)))),
-      h('button.btn.sec', { disabled: true, 'data-tip': 't', 'data-tt': 'Visiting another system in person comes with Versus, in a later update.' },
-        v.mine ? 'This is your system' : 'Visit in person: later'),
+      h('button.btn.sec', { disabled: true, 'data-tip': 't', 'data-tt': 'Visiting in person is not in this edition: raid other players\' systems from Versus (K).' },
+        v.mine ? 'This is your system' : 'Visit in person: not in this edition'),
       h('div.t-small.t-muted', null, guide
         ? 'Easy: blocks are buildings (blue machines, gold power, red defences, green labs, white storehouses, dark blue platforms); white dots are the crew. Pick a world above.'
         : 'Blocks: blue machines · gold power · red defences · green labs · white storehouses. Dots: crew.')]);

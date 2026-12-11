@@ -113,3 +113,13 @@ export {
 export { galaxy, obsState, scope, setObsPrivacy, SIM_NAMES, type ObsStatus, type ScopeView, type SystemRow } from './observatory';
 export { mapOf, planetOf } from './world';
 export { SAVE_VERSION, migrate } from './create';
+// Versus: the game's side, the raid sim and the shared logic (versus.ts, raid.ts, versuslogic.ts, versusdefs.ts)
+export {
+  stepVersus, versusUnlocked, vs, vsAck, vsActive, vsApplied, vsAway, vsCanLaunch, vsCard, vsDefendStarted, vsEquip, vsGrant, vsKit,
+  vsLaunchFailed, vsNow, vsOptIn, vsOptOut, vsOptOutDue, vsPower, vsPrepareLaunch, vsRaidEnded, vsRaidStarted, vsScore, vsSeasonRoll,
+  vsSnapshot, vsSync, vsUpgrade, vsView, type LaunchPrep, type SyncDoc, type VersusSnapshot, type VersusView,
+} from './versus';
+export {
+  arenaFromBuildings, botInputs, clampKit, IN as RAID_IN, RaidSim, sanitizeInput, type ArenaSnap, type RaidFx, type RaidInput, type RaidKit,
+  type RaidOutcome, type RaidPlan,
+} from './raid';

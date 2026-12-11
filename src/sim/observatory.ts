@@ -2,7 +2,8 @@
 // source it reads the Versus power list and the systems' published scopes and outlines; with no other players (Studio)
 // it runs on VersusStore's mocks and Services/VersusSim's twelve rival systems, made from THIS kingdom: copies named
 // Defs/Versus SIM_NAMES, 0-30% of the research dropped, stores scaled x0.3..1.5, random Stellar Upgrades, rival 1
-// "online". This edition has no Versus yet, so the Observatory is that single-player path, deterministic:
+// "online". This edition keeps that single-player path for the Observatory (other players' systems are found in the
+// Versus window's Galaxy, K: versus.ts), deterministic:
 //   galaxy(w)            every system, most powerful first: name ("Commander <first word>"), Dawnhold name, power
 //                        (VersusLogic.power: 5 + min(arc, 20) per tech, 3 per building level above 1 up to 900, 25 per
 //                        Stellar Upgrade level), worlds, crew online, status; your own system first-class ("mine")

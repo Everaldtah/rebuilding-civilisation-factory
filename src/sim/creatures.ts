@@ -472,6 +472,7 @@ export function stepTelegraphs(w: World): void {
 function landAttack(w: World, src: CreatureState, a: BossAttack, t: TelegraphState): void {
   const ox = src.x;
   const oz = src.z;
+  src.atkAt = w.state.tick;
   if (a.kind === 'slam' || a.kind === 'hazard') {
     const cx = a.kind === 'slam' ? ox : t.x;
     const cz = a.kind === 'slam' ? oz : t.z;
@@ -693,6 +694,7 @@ function hostileAct(w: World, c: CreatureState): void {
     if (dist < range && tick >= c.next) {
       c.next = tick + secs(w, d?.cd ?? HOSTILE_CD);
       face(c, p.x, p.z);
+      c.atkAt = tick;
       if (d?.attack === 'stone_pulse') {
         announce(w, c, 'stone_pulse', { kind: 'stone_pulse', radius: 6, telegraph: 1, text: `${d.name ?? 'It'} charges a stone pulse!` }, p.x, p.z);
       } else {

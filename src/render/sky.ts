@@ -17,7 +17,7 @@ import { puffSprite } from './fx';
 import { reduceMotion } from './motion';
 import { fbm, hash3 } from './noise';
 import { HEIGHT_PX, P } from './projection';
-import { ctx2d, makeCanvas } from './sprites';
+import { ctx2d, drawScaled, loopCell, makeCanvas, type Sprite, type SpriteStore } from './sprites';
 
 /** A body in a world's sky (Planets `sky.inSky`). */
 export interface SkyBody {
@@ -149,8 +149,23 @@ export class Sky {
   private patB: CanvasPattern | undefined;
   private patOwner: CanvasRenderingContext2D | undefined;
   private bodyCache: { key: string; c: HTMLCanvasElement } | undefined;
+  /** the sprite store: the shipped skies (sky bodies, stars, the Sun, the swarm, the cloud sea) when listed */
+  private store: SpriteStore | undefined;
+  private starPat: { g: CanvasRenderingContext2D; src: CanvasImageSource; pat: CanvasPattern } | undefined;
+  /** the cloud sea textures the patterns were made from (procedural or shipped) */
+  private cloudSrc: [CanvasImageSource, CanvasImageSource] | undefined;
 
   constructor(readonly look: SkyLook | undefined, readonly w: number, readonly h: number, readonly edge: 'sea' | 'land' | 'void') {}
+
+  /** Hands the sky the sprite store (call again whenever sprites load: lookups happen at draw time). */
+  useSprites(store: SpriteStore): void {
+    this.store = store;
+  }
+
+  private sp(id: string): Sprite | undefined {
+    const s = this.store?.get(id);
+    return s && !s.procedural ? s : undefined;
+  }
 
   /** The view reaches past the map edge. */
   static outside(w: number, h: number, ox: number, oy: number, s: number, W: number, H: number): boolean {
@@ -184,7 +199,7 @@ export class Sky {
     g.fillStyle = hex(L.color);
     g.fillRect(0, 0, W, H);
     if (L.haze) this.drawHorizon(g, ox, oy, s, W, H, skyHorizon(L));
-    if (L.stars) this.drawStars(g, ox, oy, s, W, H, dpr, now, L.haze ? 0.45 : 1);
+    if (L.stars && !this.drawStarTile(g, ox, oy, s, W, H, dpr, L.haze ? 0.45 : 1)) this.drawStars(g, ox, oy, s, W, H, dpr, now, L.haze ? 0.45 : 1);
     if (dyson && dyson.units > 0) this.drawDistantSwarm(g, ox, oy, s, W, H, now, dpr, dyson);
     if (L.body && !L.body.hidden) this.drawBody(g, ox, oy, s, W, H, dpr);
     g.restore();
@@ -280,18 +295,38 @@ export class Sky {
   private drawClouds(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, W: number, H: number, now: number): void {
     const L = this.look!;
     const cols = L.clouds ?? ['#C9AE62', '#E6D28A', '#F6ECC2'];
-    if (!this.cloudA) this.cloudA = cloudTexture(cols, 41, false);
-    if (!this.cloudB) this.cloudB = cloudTexture(cols, 77, true);
+    // the shipped cloud sea (billows + the wisps' alpha layer), else the procedural pair
+    const cs = this.sp('cloud_sea');
+    const wisps = cs ? this.store!.image(cs.e['wisps'] as string | undefined) : undefined;
+    let A: CanvasImageSource;
+    let B: CanvasImageSource;
+    if (cs && wisps) {
+      A = cs.sheet.src;
+      B = wisps;
+    } else {
+      if (!this.cloudA) this.cloudA = cloudTexture(cols, 41, false);
+      if (!this.cloudB) this.cloudB = cloudTexture(cols, 77, true);
+      A = this.cloudA;
+      B = this.cloudB;
+    }
     const [sc, sg, sw, sh] = this.quarter(W, H);
-    if (!this.patA) this.patA = sg.createPattern(this.cloudA, 'repeat') ?? undefined;
-    if (!this.patB) this.patB = sg.createPattern(this.cloudB, 'repeat') ?? undefined;
+    if (this.cloudSrc?.[0] !== A || this.cloudSrc[1] !== B) {
+      this.cloudSrc = [A, B];
+      this.patA = undefined;
+      this.patB = undefined;
+    }
+    if (!this.patA) this.patA = sg.createPattern(A, 'repeat') ?? undefined;
+    if (!this.patB) this.patB = sg.createPattern(B, 'repeat') ?? undefined;
     if (!this.patA || !this.patB) return;
+    const texW = (img: CanvasImageSource) => (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width || 256;
+    const aw = texW(A);
+    const bw = texW(B);
     const t = reduceMotion() ? 0 : now;
     // the camera centre in cells: the sea far below moves at a fraction of the ground (parallax) and drifts
     const cx = (W / 2 - ox) / s;
     const cz = (H / 2 - oy) / s;
-    const layer = (pat: CanvasPattern, par: number, cells: number, drift: number, alpha: number) => {
-      const k = (cells * s * par * QUARTER) / 256; // texture px -> scratch px
+    const layer = (pat: CanvasPattern, par: number, cells: number, drift: number, alpha: number, tw: number) => {
+      const k = (cells * s * par * QUARTER) / tw; // texture px -> scratch px
       const tx = (sw / 2) - (cx * par + t * drift) * s * par * QUARTER;
       const ty = (sh / 2) - (cz * par + t * drift * 0.35) * s * par * QUARTER;
       pat.setTransform(new DOMMatrix([k, 0, 0, k, tx, ty]));
@@ -300,8 +335,14 @@ export class Sky {
       sg.fillRect(0, 0, sw, sh);
     };
     sg.globalCompositeOperation = 'source-over';
-    layer(this.patA, 0.3, 26, 0.5, 1);
-    layer(this.patB, 0.5, 34, 1.1, 0.7);
+    if (cs && wisps) {
+      // the wisps drift over the billows at ~1.3 x their parallax
+      layer(this.patA, 0.3, 26, 0.5, 1, aw);
+      layer(this.patB, 0.39, 30, 0.9, 0.85, bw);
+    } else {
+      layer(this.patA, 0.3, 26, 0.5, 1, aw);
+      layer(this.patB, 0.5, 34, 1.1, 0.7, bw);
+    }
     sg.globalAlpha = 1;
     const smooth = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = true;
@@ -331,11 +372,15 @@ export class Sky {
     const qx = sx * QUARTER;
     const qy = sy * QUARTER;
     const qr = R * QUARTER;
-    const glare = sg.createRadialGradient(qx, qy, qr * 0.6, qx, qy, qr * 4.2);
     const k = complete ? 0.35 : 1;
-    glare.addColorStop(0, `rgba(255,214,140,${0.85 * k})`);
-    glare.addColorStop(0.18, `rgba(240,160,70,${0.42 * k})`);
-    glare.addColorStop(0.5, `rgba(150,70,30,${0.16 * k})`);
+    const disc = this.sp('sun_disc');
+    const shipGlare = this.sp('sun_glare');
+    // the wide, faint halo stays procedural (soft at a quarter of the resolution); the shipped glare adds the core
+    const glare = sg.createRadialGradient(qx, qy, qr * 0.6, qx, qy, qr * 4.2);
+    const hk = shipGlare && disc ? 0.45 * k : k;
+    glare.addColorStop(0, `rgba(255,214,140,${0.85 * hk})`);
+    glare.addColorStop(0.18, `rgba(240,160,70,${0.42 * hk})`);
+    glare.addColorStop(0.5, `rgba(150,70,30,${0.16 * hk})`);
     glare.addColorStop(1, 'rgba(40,16,8,0)');
     sg.fillStyle = glare;
     sg.fillRect(0, 0, sw, sh);
@@ -343,14 +388,57 @@ export class Sky {
     g.imageSmoothingEnabled = true;
     g.drawImage(sc, 0, 0, sw, sh, 0, 0, sw / QUARTER, sh / QUARTER);
     g.imageSmoothingEnabled = smooth;
-    this.drawStars(g, ox, oy, s, W, H, dpr, now, 1, [sx, sy, R * 2.2]);
+    if (!this.drawStarTile(g, ox, oy, s, W, H, dpr, 1)) this.drawStars(g, ox, oy, s, W, H, dpr, now, 1, [sx, sy, R * 2.2]);
     // the swarm behind the Sun, the Sun, the swarm in front
     const units = dyson ? Math.max(0, dyson.units) : 0;
     const fill = dyson && dyson.max > 0 ? Math.min(1, units / dyson.max) : 0;
+    const t = reduceMotion() ? 0 : now;
     if (units > 0 && !complete) this.drawSwarm(g, sx, sy, R, now, dpr, fill, dyson!, -1);
-    this.drawSun(g, sx, sy, R, now);
+    const shell = complete ? this.sp('dyson_shell') : undefined;
+    if (shell) {
+      // the finished shell replaces the disc; its glow is in the frame
+      const [c, r] = loopCell(shell, t);
+      drawScaled(g, shell, c, r, sx, sy, (R * 1.34) / ((shell.e['radiusPx'] as number | undefined) ?? shell.e.frameW / 2));
+      return;
+    }
+    if (disc) {
+      const [c, r] = loopCell(disc, t);
+      drawScaled(g, disc, c, r, sx, sy, R / ((disc.e['radiusPx'] as number | undefined) ?? disc.e.frameW / 2));
+      if (shipGlare) {
+        // the core glare over the disc, additive: about 2.5 x the disc across
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = k;
+        drawScaled(g, shipGlare, 0, 0, sx, sy, (5 * R) / shipGlare.e.frameW);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+      }
+    } else this.drawSun(g, sx, sy, R, now);
     if (complete) this.drawShell(g, sx, sy, R, now, dpr);
     else if (units > 0) this.drawSwarm(g, sx, sy, R, now, dpr, fill, dyson!, 1);
+  }
+
+  /**
+   * The shipped star field (`stars_tile`, tileable, transparent) at the far sky's parallax, at alpha `k`; false while
+   * it has not loaded (the procedural stars are drawn instead).
+   */
+  private drawStarTile(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, W: number, H: number, dpr: number, k: number): boolean {
+    const sp = this.sp('stars_tile');
+    if (!sp) return false;
+    if (this.starPat?.g !== g || this.starPat.src !== sp.sheet.src) {
+      const pat = g.createPattern(sp.sheet.src, 'repeat');
+      if (!pat) return false;
+      this.starPat = { g, src: sp.sheet.src, pat };
+    }
+    const cx = (W / 2 - ox) / s;
+    const cz = (H / 2 - oy) / s;
+    const pat = this.starPat.pat;
+    // whole device pixels: a translate-only pattern skips the filtered resample
+    pat.setTransform(new DOMMatrix([dpr, 0, 0, dpr, Math.round(-cx * s * STAR_PARALLAX), Math.round(-cz * s * STAR_PARALLAX)]));
+    g.globalAlpha = k;
+    g.fillStyle = pat;
+    g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
+    return true;
   }
 
   private drawSun(g: CanvasRenderingContext2D, x: number, y: number, R: number, now: number): void {
@@ -411,6 +499,11 @@ export class Sky {
     const eCut = d.alloc.energy / tot;
     const dCut = eCut + d.alloc.defense / tot;
     const sz = Math.max(2, 2.6 * dpr);
+    // the shipped collector (pixel art, 12 x 8: rows by category, frame 1 = the glint), drawn unsmoothed at whole scale
+    const col = this.sp('dyson_collector');
+    const smooth = g.imageSmoothingEnabled;
+    const ck = Math.max(1, Math.round(dpr * 0.75));
+    if (col) g.imageSmoothingEnabled = false;
     for (let i = 0; i < n; i++) {
       const o = i % ORBITS;
       const r = R * (1.28 + o * 0.17);
@@ -425,10 +518,19 @@ export class Sky {
       const py = y + ex * Math.sin(rot) + ey * Math.cos(rot);
       if (!front && Math.hypot(px - x, py - y) < R) continue; // hidden behind the disc
       const u = hash3(i, 2, 71);
-      const col = u < eCut ? CAT_COL.energy : u < dCut ? CAT_COL.defense : CAT_COL.logistics;
+      const cat = u < eCut ? 'energy' : u < dCut ? 'defense' : 'logistics';
       const tw = 0.55 + 0.45 * Math.sin(t * 2.3 + i * 1.7);
+      if (col) {
+        const glint = i % 12 === 0 && tw > 0.9 ? 1 : 0;
+        const fw = col.e.frameW;
+        const fh = col.e.frameH;
+        g.globalAlpha = front ? 1 : 0.55;
+        g.drawImage(col.sheet.src, glint * fw, (col.rowOf.get(cat) ?? 0) * fh, fw, fh, Math.round(px - (fw * ck) / 2),
+          Math.round(py - (fh * ck) / 2), fw * ck, fh * ck);
+        continue;
+      }
       g.globalAlpha = (front ? 1 : 0.55) * tw;
-      g.fillStyle = col;
+      g.fillStyle = CAT_COL[cat];
       g.fillRect(px - sz / 2, py - sz / 2, sz, sz * 0.6);
       // one in a dozen panels catches the Sun
       if (i % 12 === 0 && tw > 0.9) {
@@ -437,6 +539,7 @@ export class Sky {
       }
     }
     g.globalAlpha = 1;
+    g.imageSmoothingEnabled = smooth;
   }
 
   /** The finished swarm: a shell of collectors round the Sun, its light leaking at the rim and between the panels. */
@@ -533,6 +636,12 @@ export class Sky {
     const py = Math.min(oy, H) * 0.42;
     const r = Math.max(14 * dpr, Math.min(H * 0.32, B.size * 9 * dpr));
     if (px + r * 2.6 < 0 || px - r * 2.6 > W || py + r * 2 < 0 || py - r * 2 > H) return;
+    // the shipped body (sky_body_<name>, lit from the upper left): anchor = the planet's centre, scaled by radiusPx
+    const sp = this.sp(`sky_body_${B.name.toLowerCase()}`);
+    if (sp) {
+      drawScaled(g, sp, 0, 0, px, py, r / ((sp.e['radiusPx'] as number | undefined) ?? sp.e.frameW / 2));
+      return;
+    }
     const key = `${B.name}:${Math.round(r)}`;
     if (this.bodyCache?.key !== key) this.bodyCache = { key, c: bodyCanvas(B, r) };
     const c = this.bodyCache.c;
@@ -699,13 +808,37 @@ const PLUME_N = 22;
  * world clock in sim seconds (the vents hazard's cycle runs on it, so the eruption shows while the hazard bites).
  */
 export function drawPlumes(g: CanvasRenderingContext2D, look: SkyLook | undefined, mapW: number, mapH: number, ox: number, oy: number,
-  s: number, W: number, H: number, now: number, clock = now): number {
+  s: number, W: number, H: number, now: number, clock = now, store?: SpriteStore): number {
   if (!look?.plumes?.length) return 0;
   const geyser = look.plumeLook === 'geyser';
   const cyc = look.plumeCycle;
   const still = reduceMotion();
   const t = still ? 0 : now;
   const on = !cyc || (clock % cyc.every) < cyc.length;
+  // the shipped column (plume_geyser / plume_vapour: 2 x 7 cells, anchor = the vent mouth) and Triton's vent mouths
+  const real = (id: string) => {
+    const sp = store?.get(id);
+    return sp && !sp.procedural ? sp : undefined;
+  };
+  const column = real(geyser ? 'plume_geyser' : 'plume_vapour');
+  if (column) {
+    const mouth = geyser ? real('vent_mouth') : undefined;
+    let n = 0;
+    for (const p of look.plumes) {
+      const bx = ox + p.x * mapW * s;
+      const by = oy + p.z * mapH * s;
+      if (bx < -4 * s || bx > W + 4 * s || by < -s || by - 7 * s > H) continue;
+      if (mouth) mouth.sheet.draw(g, Math.floor(hash3(Math.round(p.x * 997), Math.round(p.z * 991), 5) * Math.max(1, mouth.e.frames)), 0,
+        bx, by, mouth.e.anchorX, mouth.e.anchorY, s);
+      // a geyser erupts for its window; between eruptions only a faint wisp shows
+      g.globalAlpha = on ? 1 : 0.22;
+      const [c, r] = loopCell(column, t + hash3(n, 3, 17) * 2);
+      column.sheet.draw(g, c, r, bx, by, column.e.anchorX, column.e.anchorY, s);
+      g.globalAlpha = 1;
+      n++;
+    }
+    return n;
+  }
   // a geyser: dark soot near the vent, the nitrogen column pale and lit higher up (it reads on ice and on dark ground)
   const img = puffSprite(geyser ? '#3C3636' : '#E2EEF8');
   const high = geyser ? puffSprite('#C8C0C2') : img;

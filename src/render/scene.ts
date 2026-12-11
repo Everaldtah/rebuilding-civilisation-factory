@@ -280,10 +280,10 @@ export class Scene {
       col: 0, row: 0, faded: false, tall: n.kind === 'tree' ? 1.6 : 0.5,
     };
     const proc = (): RN => {
-      // a shipped node_<kind> sheet, else the procedural prop in this item's colour (keyed by colour: Mars' ice and
-      // Europa's ice are both "ice" nodes)
+      // a shipped node_<kind>_<item> sheet (planet piles, crystals, pebbles per item), else node_<kind>, else the
+      // procedural prop in this item's colour (keyed by colour: Mars' ice and Europa's ice are both "ice" nodes)
       const color = this.items.get(n.item)?.color;
-      const sprite = this.store.get(`node_${n.kind}`)
+      const sprite = this.store.get(`node_${n.kind}_${n.item}`) ?? this.store.get(`node_${n.kind}`)
         ?? this.store.procedural(`node:${n.kind}:${color ?? ''}`, () => nodeSprite(n.kind, color));
       base.sprite = sprite;
       base.row = sprite.rowOf.get(empty ? 'empty' : 'full') ?? 0;

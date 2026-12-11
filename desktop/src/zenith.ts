@@ -1,4 +1,4 @@
-// Zenith.net launcher arguments (see ~/Projects/zenith-net README, "Play together"):
+// Zenith.net launcher arguments (see the Zenith.net repo README, "Play together"):
 //   --zenith-user=Name#1234  --zenith-party=<party uuid>:<launch seq>  --zenith-role=host|member  --zenith-launcher=1
 // Values are validated against the platform's formats (usernames are letters, digits and _; tags are digits; party
 // ids are uuids); anything else is dropped, so the game never sees raw command-line text.

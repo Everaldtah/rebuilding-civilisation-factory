@@ -8,7 +8,9 @@
 // Flight: the lane ahead in perspective (gates as rings, rocks), the destination growing at the end of the lane, the
 // rocket from behind. The countdown and the first seconds of flight are the launch: the pad, vapour, ignition, the
 // climb through a darkening sky and the smoke column left behind.
-// Procedural only: sprites.json has no ship or rocket sheets yet (art/REQUESTS.md, "Sailing + space part 1").
+// The shipped voyage sheets (sprites.json voyage/: the Lodestar and its wake, every rocket side-on and from behind, the
+// launch tower, gates, rocks, the destination bodies, the star field, the warp streaks) replace the procedural
+// drawing wherever they have loaded; the procedural parts stay the fallback (the voyage/ folder loads on first use).
 // Space part 2: every rocket tier has its own look (Defs/Space/Voyages ROCKETS: shell, glow and trim colours, scale,
 // the drive: methalox bells, nuclear-thermal radiators, ion wings, magnetoplasma coils, fusion bells, the Warpship's
 // ring and its streaking stars), the destination is the planet itself (Planets terrain and sky colours, with the giant
@@ -20,7 +22,36 @@ import { AMBER, CHART, FONT, SLATE, TERRAIN, TEXT } from '../ui/tokens';
 import { AREA_PALETTES, AREA_SKY } from './areas';
 import { haloText } from './procedural';
 import { paintBody, type SkyBody } from './sky';
-import { ctx2d, makeCanvas } from './sprites';
+import { ctx2d, drawScaled, loopCell, makeCanvas, type Sprite, type SpriteStore } from './sprites';
+
+/** the store the journey scenes draw their sheets from (set by drawJourney) */
+let store: SpriteStore | undefined;
+const jsp = (id: string): Sprite | undefined => {
+  const sp = store?.get(id);
+  return sp && !sp.procedural ? sp : undefined;
+};
+const num = (sp: Sprite, key: string, def: number): number => {
+  const v = sp.e[key];
+  return typeof v === 'number' && v > 0 ? v : def;
+};
+let starPat: { g: CanvasRenderingContext2D; src: CanvasImageSource; pat: CanvasPattern } | undefined;
+/** The shipped star field tiled over the screen, shifted by (ox, oy) px; false while it has not loaded. */
+function starTile(g: CanvasRenderingContext2D, W: number, H: number, ox: number, oy: number, dpr: number, alpha: number): boolean {
+  const sp = jsp('stars_tile');
+  if (!sp) return false;
+  if (starPat?.g !== g || starPat.src !== sp.sheet.src) {
+    const pat = g.createPattern(sp.sheet.src, 'repeat');
+    if (!pat) return false;
+    starPat = { g, src: sp.sheet.src, pat };
+  }
+  // whole device pixels: a translate-only pattern skips the filtered resample
+  starPat.pat.setTransform(new DOMMatrix([dpr, 0, 0, dpr, Math.round(ox), Math.round(oy)]));
+  g.globalAlpha = alpha;
+  g.fillStyle = starPat.pat;
+  g.fillRect(0, 0, W, H);
+  g.globalAlpha = 1;
+  return true;
+}
 
 export interface SeaDraw {
   kind: 'sea';
@@ -94,6 +125,19 @@ export function rocketLook(f: Pick<FlightDraw, 'name' | 'tier' | 'warp' | 'scale
   const tier = f.tier ?? spec?.tier ?? 1;
   const warp = f.warp ?? spec?.warp ?? tier >= 6;
   return { tier, scale: f.scale ?? spec?.scale ?? 1, warp };
+}
+
+/** The rocket's sheet id for its tier (voyages ROCKETS ids; tier 0 the moonship `firstlight`). */
+export function rocketSheetId(f: Pick<FlightDraw, 'name' | 'tier' | 'warp' | 'scale'>, rear: boolean): string {
+  const L = rocketLook(f);
+  const id = ROCKET_SPECS.find((r) => r.tier === L.tier)?.id ?? (L.tier === 0 ? 'firstlight' : 'pathfinder');
+  return `rocket_${id}${rear ? '_rear' : ''}`;
+}
+
+/** The destination body's sheet id: the area ids of the moons differ from their bodies (jupiter -> europa ...). */
+export function bodySheetId(to: string): string {
+  const moon: Record<string, string> = { jupiter: 'europa', saturn: 'titan', uranus: 'miranda', neptune: 'triton' };
+  return `body_${moon[to] ?? to}`;
 }
 
 const hash = (a: number, b: number, s: number): number => {
@@ -439,8 +483,9 @@ export function drawSeaScene(g: CanvasRenderingContext2D, W: number, H: number, 
     }
   }
   g.stroke();
-  // wake: a widening, fading V behind the ship
-  if (s.wake.length > 1) {
+  // wake: a widening, fading V behind the ship (the shipped ship_wake strip is drawn with the ship instead)
+  const wakeSheet = jsp('ship_wake') && jsp('ship_lodestar') ? jsp('ship_wake') : undefined;
+  if (!wakeSheet && s.wake.length > 1) {
     for (let i = 1; i < s.wake.length; i++) {
       const a = s.wake[i - 1]!;
       const b = s.wake[i]!;
@@ -488,13 +533,49 @@ export function drawSeaScene(g: CanvasRenderingContext2D, W: number, H: number, 
   g.translate(W / 2, H / 2);
   g.rotate(s.heading);
   const shipL = Math.max(96 * dpr, s.length * k);
+  const speedFrac = Math.min(1, Math.abs(s.speed) / s.maxSpeed);
+  const ship = jsp('ship_lodestar');
+  if (ship && wakeSheet) drawWake(g, wakeSheet, shipL / num(ship, 'hullPx', 268.8), shipL, speedFrac, s.speed * k, now);
   g.fillStyle = 'rgba(10,20,26,0.35)';
   g.beginPath();
   g.ellipse(shipL * 0.05, shipL * 0.06, shipL * 0.16, shipL * 0.5, 0, 0, Math.PI * 2);
   g.fill();
-  drawShip(g, shipL, Math.min(1, Math.abs(s.speed) / s.maxSpeed), now);
+  if (ship) {
+    // the Lodestar (top-down, bow up, anchor = hull centre): sails by the telegraph order, the ensign fluttering
+    const order = (s.orders[s.order] ?? '').toLowerCase();
+    const rowName = /astern|stop/.test(order) ? 'furled' : /full/.test(order) ? 'full' : order ? 'half'
+      : speedFrac < 0.05 ? 'furled' : speedFrac < 0.75 ? 'half' : 'full';
+    const [c, r] = loopCell(ship, now, ship.rowOf.get(rowName) ?? 0);
+    drawScaled(g, ship, c, r, 0, 0, shipL / num(ship, 'hullPx', 268.8));
+  } else drawShip(g, shipL, speedFrac, now);
   g.restore();
   drawSeaHud(g, W, H, dpr, s);
+}
+
+/**
+ * The shipped wake (ship_wake: a strip tiling along y, its top edge at the stern) in the ship's frame (bow at -y): about
+ * 1.2 x the beam wide, three strips aft fading out, scrolling aft with the speed, alpha by speed.
+ */
+function drawWake(g: CanvasRenderingContext2D, sp: Sprite, k: number, shipL: number, speedFrac: number, pxPerSec: number, now: number): void {
+  if (speedFrac < 0.02) return;
+  const kx = (k * 87) / sp.e.frameW;
+  const stripH = sp.e.frameH * kx;
+  const stern = shipL / 2 - shipL * 0.04;
+  const scroll = (((now * Math.abs(pxPerSec)) % stripH) + stripH) % stripH;
+  const [c, r] = loopCell(sp, now);
+  g.save();
+  g.beginPath();
+  g.rect(-sp.e.frameW * kx, stern, sp.e.frameW * kx * 2, stripH * 3);
+  g.clip();
+  for (let i = -1; i < 3; i++) {
+    const top = stern + i * stripH + scroll;
+    const mid = top + stripH / 2 - stern;
+    const a = speedFrac * Math.max(0, 1 - mid / (stripH * 3));
+    if (a <= 0.01) continue;
+    g.globalAlpha = a;
+    sp.sheet.draw(g, c, r, 0, top, sp.e.anchorX, sp.e.anchorY, kx * sp.sheet.ppc);
+  }
+  g.restore();
 }
 
 function drawSeaHud(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, s: SeaDraw): void {
@@ -593,6 +674,15 @@ function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h0: n
   const L = rocketLook(f);
   const tier = L.tier;
   const h = h0 * Math.min(1.5, L.scale);
+  const sp = jsp(rocketSheetId(f, false));
+  if (sp) {
+    // the tier's sheet (anchor = the feet, every tier ~bodyPx tall): pad before ignition, ignite on the pad, climb
+    // after (the Warpship spins its ring up late in the climb); the plumes are in the frames
+    const row = flame <= 0 ? 'pad' : f.phase === 'countdown' || f.t < 0.8 ? 'ignite' : L.warp && f.t > 2.2 && sp.rowOf.has('warp') ? 'warp' : 'climb';
+    const [c, r] = loopCell(sp, now, sp.rowOf.get(row) ?? 0);
+    drawScaled(g, sp, c, r, x, y, h / num(sp, 'bodyPx', 400));
+    return;
+  }
   const w = h * (L.warp ? 0.2 : tier === 3 ? 0.17 : tier === 5 ? 0.26 : tier === 0 ? 0.26 : 0.22);
   const glowC = hex6(f.glow);
   // the exhaust: methalox flame, a clear nuclear-thermal jet, a thin ion beam, a violet plasma, a long fusion torch
@@ -737,9 +827,18 @@ function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h0: n
 }
 
 /** The rocket from behind on the lane, for its tier. */
-function drawRocketBack(g: CanvasRenderingContext2D, rr: number, f: FlightDraw, now: number, dpr: number): void {
+function drawRocketBack(g: CanvasRenderingContext2D, rr: number, f: FlightDraw, now: number, dpr: number, W = Infinity): void {
   const L = rocketLook(f);
   const tier = L.tier;
+  const sp = jsp(rocketSheetId(f, true));
+  if (sp) {
+    // the tier's rear view (anchor = the engine end of the body axis): rr / bodyRadiusPx (the moonship's by its fin
+    // tips, finRadiusPx), held inside the screen (the Longwind's ion wings are long)
+    const k = Math.min(rr / (tier === 0 ? num(sp, 'finRadiusPx', 115) : num(sp, 'bodyRadiusPx', 40)), (0.9 * W) / sp.e.frameW);
+    const [c, r] = loopCell(sp, now);
+    drawScaled(g, sp, c, r, 0, 0, k);
+    return;
+  }
   const glowC = hex6(f.glow);
   // the exhaust glow
   const glow = g.createRadialGradient(0, rr * 0.2, 2, 0, rr * 0.2, rr * (tier === 5 ? 2 : 1.6));
@@ -910,7 +1009,7 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
   }
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
-  if (dark > 0.4) {
+  if (dark > 0.4 && !starTile(g, W, H, 0, rise * 0.05, dpr, Math.min(1, (dark - 0.4) * 1.2))) {
     g.fillStyle = `rgba(244,239,230,${(dark - 0.4) * 1.2})`;
     for (const [a, b, c] of STARS) g.fillRect(a * W, b * H, (1 + c) * dpr, (1 + c) * dpr);
   }
@@ -926,18 +1025,28 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
     g.fillRect(0, gy, W, 8 * dpr);
     g.fillStyle = '#6E6C68';
     g.fillRect(W / 2 - 120 * dpr, gy - 10 * dpr, 240 * dpr, 12 * dpr);
-    // service tower
-    g.strokeStyle = '#8D95A4';
-    g.lineWidth = 3 * dpr;
-    const tx = W / 2 + 70 * dpr;
-    g.strokeRect(tx, gy - 260 * dpr, 26 * dpr, 250 * dpr);
-    for (let i = 0; i < 10; i++) {
-      g.beginPath();
-      g.moveTo(tx, gy - 10 * dpr - i * 25 * dpr);
-      g.lineTo(tx + 26 * dpr, gy - 35 * dpr - i * 25 * dpr);
-      g.stroke();
+    const tower = jsp('launch_tower');
+    if (tower) {
+      // the shipped tower at the rocket's scale, its arms at the rocket's skin (rocketX px left of its anchor)
+      const rs = jsp(rocketSheetId(f, false));
+      const k = rs ? (220 * dpr * Math.min(1.5, rocketLook(f).scale)) / num(rs, 'bodyPx', 400) : (220 * dpr) / 393.6;
+      const rocketX = typeof tower.e['rocketX'] === 'number' ? tower.e['rocketX'] : -125.4;
+      drawScaled(g, tower, 0, 0, W / 2 - rocketX * k, gy - 10 * dpr, k);
+    } else {
+      // service tower
+      g.strokeStyle = '#8D95A4';
+      g.lineWidth = 3 * dpr;
+      const tx = W / 2 + 70 * dpr;
+      g.strokeRect(tx, gy - 260 * dpr, 26 * dpr, 250 * dpr);
+      for (let i = 0; i < 10; i++) {
+        g.beginPath();
+        g.moveTo(tx, gy - 10 * dpr - i * 25 * dpr);
+        g.lineTo(tx + 26 * dpr, gy - 35 * dpr - i * 25 * dpr);
+        g.stroke();
+      }
     }
   }
+  const sheet = !!jsp(rocketSheetId(f, false));
   // smoke: billows at the pad from ignition, a column left behind on the climb
   const ignite = f.phase === 'countdown' ? Math.max(0, 1 - f.wait / 1.5) : 1;
   const rocketBase = H * 0.78 - 10 * dpr;
@@ -948,6 +1057,7 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
       const b = hash(i, 6, 21);
       const age = (now * 0.35 + a) % 1;
       const onPad = i < 26;
+      if (onPad && sheet) continue; // the sheet's ignite / climb frames carry the pad's smoke
       const px = onPad ? W / 2 + (a - 0.5) * W * 0.5 * (0.3 + age) * ignite : W / 2 + (a - 0.5) * 50 * dpr * (1 + age);
       const py = onPad ? gy - 20 * dpr - age * 60 * dpr : ry + (b * (gy - ry));
       if (!onPad && climb <= 0) continue;
@@ -957,7 +1067,7 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
       g.arc(px, py, r, 0, Math.PI * 2);
       g.fill();
     }
-  } else {
+  } else if (!sheet) {
     // venting vapour before ignition
     for (let i = 0; i < 8; i++) {
       const age = (now * 0.5 + hash(i, 9, 3)) % 1;
@@ -997,7 +1107,14 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
   // stars, shifted by the heading (parallax at infinity); at warp they stream past as streaks from the vanishing point
   const sx = -Math.tan(f.yaw) * H * 0.9;
   const sy = Math.tan(f.pitch) * H * 0.9;
-  if (RL.warp && f.phase === 'flight') {
+  const streaks = RL.warp && f.phase === 'flight' ? jsp('warp_streaks') : undefined;
+  if (streaks) {
+    // the shipped streaks: centred on the vanishing point, scaled to cover the view, additive
+    const [c, r] = loopCell(streaks, now);
+    g.globalCompositeOperation = 'lighter';
+    drawScaled(g, streaks, c, r, cx, cy, (Math.max(W, H) * 1.15) / Math.min(streaks.e.frameW, streaks.e.frameH));
+    g.globalCompositeOperation = 'source-over';
+  } else if (RL.warp && f.phase === 'flight') {
     g.lineWidth = Math.max(1, dpr);
     for (let i = 0; i < STARS.length; i++) {
       const [a, b, c] = STARS[i]!;
@@ -1013,7 +1130,7 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
       g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len);
       g.stroke();
     }
-  } else {
+  } else if (!starTile(g, W, H, sx, sy, dpr, 1)) {
     for (const [a, b, c] of STARS) {
       const x = (((a * W * 1.4 + sx) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2;
       const y = (((b * H * 1.4 + sy) % (H * 1.4)) + H * 1.4) % (H * 1.4) - H * 0.2;
@@ -1031,9 +1148,15 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
   const [bx, by] = proj(0, 0, Math.max(left, 600));
   const br = (40 + 320 * prog * prog * prog) * dpr;
   // the planet in its own colours, growing as the lane runs out; a moon has its giant planet hanging behind it
-  const dest = destLook(f.to);
-  if (dest.parent) paintBody(g, bx + br * 2.4, by - br * 1.1, br * 2.1, dest.parent);
-  paintBody(g, bx, by, br, dest.body);
+  const bodySp = jsp(bodySheetId(f.to));
+  if (bodySp) {
+    // the shipped body (a moon with its giant planet already behind it): anchor = the destination's centre
+    drawScaled(g, bodySp, 0, 0, bx, by, br / num(bodySp, 'radiusPx', bodySp.e.frameW / 2));
+  } else {
+    const dest = destLook(f.to);
+    if (dest.parent) paintBody(g, bx + br * 2.4, by - br * 1.1, br * 2.1, dest.parent);
+    paintBody(g, bx, by, br, dest.body);
+  }
   // rocks and gates ahead, far to near
   const lane = f.lane;
   if (lane) {
@@ -1045,6 +1168,23 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
         const [x, y, k] = proj(gt.x, gt.y, dd);
         const r = gt.r * k;
         const next = i === f.gate;
+        const ring = jsp(next ? 'voyage_gate' : 'voyage_gate_far');
+        if (ring) {
+          // a gate about to pass round the ship fades out instead of filling the view with a blown-up sprite
+          const fade = Math.min(1, (dd - 8) / 150);
+          g.globalAlpha = fade;
+          drawScaled(g, ring, 0, 0, x, y, r / num(ring, 'radiusPx', 113));
+          g.globalAlpha = 1;
+          if (next) {
+            // the cue: a thin pulsing amber ring round the next gate
+            g.strokeStyle = `rgba(244,197,122,${(0.25 + 0.2 * Math.sin(now * 6)) * fade})`;
+            g.lineWidth = Math.max(1, r * 0.04);
+            g.beginPath();
+            g.arc(x, y, r * 1.18, 0, Math.PI * 2);
+            g.stroke();
+          }
+          return;
+        }
         g.strokeStyle = next ? AMBER[400] : 'rgba(178,160,220,0.55)';
         g.lineWidth = Math.max(1.5 * dpr, r * 0.12);
         g.beginPath();
@@ -1065,6 +1205,18 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
       things.push({ dd, draw: () => {
         const [x, y, k] = proj(rk.x, rk.y, dd);
         const r = Math.max(1.5 * dpr, rk.r * k);
+        const rock = jsp('voyage_rock');
+        if (rock) {
+          // a variant per rock, turned a little (they are lit from the upper left)
+          const rows = Math.max(1, rock.e.rows?.length ?? 1);
+          g.save();
+          g.globalAlpha = Math.min(1, (dd - 8) / 80);
+          g.translate(x, y);
+          g.rotate((hash(i, 3, 29) - 0.5) * 0.7);
+          drawScaled(g, rock, 0, Math.floor(hash(i, 4, 29) * rows) % rows, 0, 0, r / num(rock, 'radiusPx', 45));
+          g.restore();
+          return;
+        }
         g.fillStyle = '#6B6965';
         g.beginPath();
         for (let a = 0; a < 7; a++) {
@@ -1091,7 +1243,7 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
   g.save();
   g.translate(rx, ry);
   g.rotate(Math.max(-0.5, Math.min(0.5, f.yaw)) * 0.6);
-  drawRocketBack(g, rr, f, now, dpr);
+  drawRocketBack(g, rr, f, now, dpr, W);
   g.restore();
   // HUD: hull, gates, distance
   const u = dpr;
@@ -1142,7 +1294,19 @@ export function drawFlightScene(g: CanvasRenderingContext2D, W: number, H: numbe
   drawLane(g, W, H, dpr, f, now);
 }
 
-export function drawJourney(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, j: JourneyDraw, now: number): void {
+/** The sheets a journey shows (fetched together when it starts: the voyage/ folder loads on first use). */
+export function journeySheets(j: JourneyDraw): string[] {
+  if (j.kind === 'sea') return ['ship_lodestar', 'ship_wake'];
+  const ids = [rocketSheetId(j, false), rocketSheetId(j, true), 'launch_tower', 'voyage_gate', 'voyage_gate_far', 'voyage_rock',
+    'stars_tile', bodySheetId(j.to)];
+  if (rocketLook(j).warp) ids.push('warp_streaks');
+  return ids;
+}
+
+export function drawJourney(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, j: JourneyDraw, now: number,
+  sprites?: SpriteStore): void {
+  store = sprites;
+  sprites?.prefetch(journeySheets(j));
   g.save();
   if (j.kind === 'sea') drawSeaScene(g, W, H, dpr, j, now);
   else drawFlightScene(g, W, H, dpr, j, now);

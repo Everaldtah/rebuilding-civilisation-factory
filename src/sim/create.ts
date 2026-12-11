@@ -34,13 +34,13 @@ export function createWorld(opts: CreateWorldOptions = {}): World {
 
 /**
  * Save format version: 2 = areas (Earth regions, the Moon), travel, the ship at sea and rocket flights; 3 = space part
- * 2 (`space`: rockets on pads, the Warpship, the suit, cargo, the Dyson swarm; planet areas).
+ * 2 (`space`: rockets on pads, the Warpship, the suit, cargo, the Dyson swarm; planet areas); 4 = Versus (`versus`).
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveFile {
   format: 'rc-factory-save';
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   state: WorldState;
 }
 
@@ -52,7 +52,7 @@ export function serialize(w: World): SaveFile {
 /** Rebuilds a world from a save (or a bare WorldState). Buildings whose id no longer exists are dropped. */
 export function deserialize(save: SaveFile | WorldState, data: GameData = defaultData): World {
   const raw = 'format' in save ? save.state : save;
-  if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) throw new Error(`unsupported save version ${String(raw.version)}`);
+  if (raw.version !== 1 && raw.version !== 2 && raw.version !== 3 && raw.version !== 4) throw new Error(`unsupported save version ${String(raw.version)}`);
   const state = migrate(JSON.parse(JSON.stringify(raw)) as WorldState);
   const db = buildDb(data);
   state.buildings = state.buildings.filter((b) => db.buildings.has(b.id));
@@ -68,10 +68,13 @@ export function deserialize(save: SaveFile | WorldState, data: GameData = defaul
  * areas, nothing at sea, nothing sailed. Nothing moves; the version goes up.
  * Version 2 -> 3: space part 2 keeps its state in `space`, created on first use; a v2 world has none (no rockets on
  * pads, no Warpship parts). Planet areas are generated on the first landing. Nothing moves.
+ * Version 3 -> 4: Versus keeps its state in `versus`, created on first use (opt-in, upgrades, the ledger ring, the
+ * outbox); a v3 world never entered Versus. Nothing moves.
  */
 export function migrate(state: WorldState): WorldState {
   if (state.version === 1) state.version = 2;
   if (state.version === 2) state.version = 3;
+  if (state.version === 3) state.version = 4;
   return state;
 }
 

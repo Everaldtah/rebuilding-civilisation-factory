@@ -25,6 +25,8 @@ export interface CreatureView {
   stunned: boolean;
   /** ticks since the last hit (undefined: never hit) */
   hitAgo?: number;
+  /** ticks since its last attack landed (undefined: none lately) */
+  atkAgo?: number;
   /** body size multiplier (bosses' and units' `size`) */
   size: number;
   /** a character's look for a human boss (orrin / soren / halden ...) */
@@ -75,6 +77,7 @@ function creatureView(w: World, c: CreatureState): CreatureView {
   };
   if (c.def) v.def = c.def;
   if (c.hitAt !== undefined) v.hitAgo = tick - c.hitAt;
+  if (c.atkAt !== undefined && tick - c.atkAt < w.db.hz * 2) v.atkAgo = tick - c.atkAt;
   if (d?.char) v.char = d.char;
   if (d?.look) v.look = d.look;
   else if (c.minion && c.def) v.look = c.def;

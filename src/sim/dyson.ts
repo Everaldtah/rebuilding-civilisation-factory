@@ -13,9 +13,9 @@
 // crafting one, like the Mass Driver's launch); each Sentinel Bot (up to 100) adds 10 defence sails.
 // The swarm is complete with the flag dyson_complete (the research The Dyson Swarm, and the story's sun.5 finale).
 //
-// Port: the source's swarm defends against Versus raiders (and flies with the player's raids); with no Versus yet the
-// defence sails strike the raiders and Grey Tide units on the player's area instead (creatures elsewhere are frozen;
-// never wildlife or bosses). The loop runs
+// Port: the source's swarm defends against Versus raiders (and flies with the player's raids); those strikes run inside
+// the raid arena (raid.ts: the defender's sails and the raider's attack swarm). At home the defence sails also strike
+// the raiders and Grey Tide units on the player's area (creatures elsewhere are frozen; never wildlife or bosses). The loop runs
 // once a sim second (logistics every 5 s and builders every 10 s exactly; the source's 2 s loop made its logistics run
 // every 6 s), and receivers read the swarm every tick (the source refreshed its cache every 2 s).
 import { damageCreature } from './combat';

@@ -35,6 +35,10 @@ export interface BuildingView {
   /** 0..1: craft progress, lab unit, inserter swing, belt item travel */
   progress: number;
   powered: boolean;
+  /** a turret's head: where it last aimed (cells) */
+  aim?: [number, number];
+  /** an EMP mine has fired and waits to re-arm */
+  spent?: true;
 }
 
 function progressOf(w: World, b: BuildingState): number {
@@ -59,6 +63,9 @@ export function buildingViews(w: World): BuildingView[] {
     if (b.recipe) v.recipe = b.recipe;
     if (b.filter) v.filter = b.filter;
     if (b.worker) v.worker = b.worker;
+    const ds = w.state.combat?.defs[b.uid];
+    if (ds?.aim) v.aim = [ds.aim[0], ds.aim[1]];
+    if (ds?.spent) v.spent = true;
     return v;
   });
 }

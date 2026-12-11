@@ -9,7 +9,7 @@ import {
   combatView, defenseView, hangarView, mechBlocked, mechSpeed, piloted, reachFor, vehicleDef, type CombatView,
   dysonView, type DysonView,
 } from '../sim/index';
-import type { CombatDraw, StatueDraw } from '../render/combat';
+import { DYING_SECS, type CombatDraw, type StatueDraw, type UnitDraw } from '../render/combat';
 import type { Icons } from '../render/icons';
 import { Renderer, type BuildPreview, type FrameState, type GhostCell, type GuideMarkerDraw } from '../render/renderer';
 import { paletteOf } from '../render/areas';
@@ -18,7 +18,8 @@ import { laneOf, legOf, rocketOf, voyageView } from '../sim/voyage';
 import { areaInfo } from '../sim/areas';
 import { planetOf } from '../sim/world';
 import { crossable } from '../sim/walk';
-import { suitHas, suitHasPack, suitFly, suitSpeed } from '../sim/suit';
+import { SUIT_CHASSIS, suitDerived, suitHas, suitHasPack, suitFly, suitSpeed } from '../sim/suit';
+import type { SuitFxDraw } from '../render/suitfx';
 import type { FlightDraw, JourneyDraw, SeaDraw } from '../render/journey';
 import type { SpriteStore } from '../render/sprites';
 import { WORLD } from '../ui/tokens';
@@ -30,6 +31,9 @@ import { Player, WALK_SPEED } from './player';
 import { writeSave } from './save';
 import { ghostPlacing, LogiFx, logisticsStatic, rangesFor, stampPreview, type LogiTool, type StampPreview } from './logistics';
 import type { LogisticsDraw } from '../render/logistics';
+import { notify } from '../sim/world';
+import type { VersusLink } from './versus';
+import { createLink, versusEnv, type VersusEnv } from './versusconfig';
 
 const BUILDING_CMDS = new Set<Command['type']>(['place', 'remove', 'rotate', 'setRecipe', 'setFilter', 'setLimit', 'upgrade', 'insert', 'take', 'assign', 'gather',
   'ghostBuild', 'ghostBuildNear', 'bpCopy', 'undo']);
@@ -80,6 +84,11 @@ export class Game {
   private cviewCache: { key: string; v: CombatView } | undefined;
   /** statues revived a moment ago: they play the amber revival for REVIVE_SECS */
   private reviving: { st: StatueDraw; t0: number }[] = [];
+  /** the units drawn last frame (a kill keeps its last look for the fall) and the fallen still on screen */
+  private unitsLast = new Map<number, UnitDraw>();
+  private dying: { u: UnitDraw; t0: number }[] = [];
+  /** recent shots by position (a machine's swing: the Colossus' Solar Lance) */
+  private shotsFrom: { x: number; z: number; t: number }[] = [];
   /** the blueprint / deconstruction tool (src/game/logistics.ts) */
   private logi: LogiTool | undefined;
   /** select / decon rectangle being dragged (cells) */
@@ -115,6 +124,8 @@ export class Game {
   /** a grid route the player is walking (click-to-walk) */
   private route: { pts: [number, number][]; final: { x: number; z: number; near: number; onArrive?: () => void } } | undefined;
   private pan: { fx: number; fz: number; tx: number; tz: number; t0: number; dur: number; hold: number; back: boolean; z0: number; z1?: number } | undefined;
+  /** the Versus service link (src/game/versus.ts); undefined until connected */
+  versus: VersusLink | undefined;
 
   constructor(
     world: World,
@@ -152,6 +163,9 @@ export class Game {
    */
   private buildView(w: World): void {
     this.viewArea = w.state.player.world;
+    this.suitAt = undefined;
+    this.recallFx = [];
+    this.dying = [];
     const old = this.renderer as Renderer | undefined;
     this.renderer = new Renderer(this.canvas, this.store, this.icons, w.db.buildings, w.db.items, w.state.map, paletteOf(w.state.player.world));
     if (old) this.renderer.spritesChanged();
@@ -194,8 +208,15 @@ export class Game {
 
   // ------------------------------------------------------------------------------------------------ commands
   dispatch(cmd: Command): Result<unknown> {
+    const from = cmd.type === 'suitDash' ? { x: this.world.state.player.x, z: this.world.state.player.z } : undefined;
     const r = apply(this.world, cmd);
     this.cmdCount++;
+    if (r.ok && from) {
+      // a Blink Jets dash draws its trail from where it started (suitfx)
+      const v = r.value as { x: number; z: number };
+      this.dashFx = { x0: from.x, z0: from.z, x1: v.x, z1: v.z, t0: this.now };
+      this.suitAt = [v.x, v.z];
+    }
     if (r.ok && BUILDING_CMDS.has(cmd.type)) this.renderer.setBuildings(buildingViews(this.world), nodesView(this.world));
     if (r.ok && cmd.type === 'remove' && this.selectedUid === cmd.uid) this.select(undefined);
     this.handleEvents();
@@ -281,9 +302,14 @@ export class Game {
         fx.float(`+${e.sols} Sols`, this.player.x, this.player.z, this.now, WORLD.floatGood, 1.2);
         break;
       // ---- combat
-      case 'shot':
-        this.renderer.cfx.shot(e.from, e.to, e.style, e.h, this.now);
+      case 'shot': {
+        this.shotsFrom.push({ x: e.from[0], z: e.from[1], t: this.now });
+        if (this.shotsFrom.length > 24) this.shotsFrom.shift();
+        // a shipped turret's tracer / arc leaves its muzzle (striker) on the head's row
+        const m = this.renderer.muzzle(e.from, e.to);
+        this.renderer.cfx.shot(m ?? e.from, e.to, e.style, m ? 0 : e.h, this.now);
         break;
+      }
       case 'blast':
         this.renderer.cfx.blast(e.x, e.z, e.r, e.style, this.now);
         break;
@@ -294,9 +320,13 @@ export class Game {
       case 'hit':
         if (this.damageNumbers) fx.float(String(Math.max(1, Math.round(e.n))), e.x, e.z, this.now, e.by === 'player' ? '#F4C57A' : WORLD.floatGood, 1.2);
         break;
-      case 'kill':
+      case 'kill': {
         if (!e.fled) fx.burst(e.x, e.z, '#9A7B5A', this.now, 9);
+        // the fall: the unit's sheet plays its death anim where it was last drawn (render/combat.ts unitAnim)
+        const last = this.unitsLast.get(e.id);
+        if (!e.fled && last) this.dying.push({ u: { ...last, moving: false, hp: 0 }, t0: this.now });
         break;
+      }
       case 'revive': {
         const name = this.world.db.characters.get(e.who)?.name ?? 'A villager';
         fx.float(`${name} is free!`, e.x, e.z - 0.6, this.now, '#F5B041', 1.6);
@@ -674,6 +704,10 @@ export class Game {
   }
 
   private onKey(e: KeyboardEvent): void {
+    if (this.versus?.run && this.raidKey(e)) {
+      e.preventDefault();
+      return;
+    }
     if ((this.world.state.sea || this.world.state.voyage) && this.helmKey(e)) {
       e.preventDefault();
       return;
@@ -1038,6 +1072,48 @@ export class Game {
     this.syncPlayer();
   }
 
+  /** the last Blink Jets dash and the Recall / Lifeline flashes (suit effects), and where the walker stood last frame */
+  private dashFx: { x0: number; z0: number; x1: number; z1: number; t0: number } | undefined;
+  private recallFx: { x: number; z: number; t0: number }[] = [];
+  private suitAt: [number, number] | undefined;
+
+  /**
+   * The player's sheet: the worn Starward Suit's frame by its tier (Mk I-III), else the EVA suit off Earth (bare
+   * worlds: the Moon, the planets), else the chosen avatar; and the suit's effects.
+   */
+  private avatarSheet(): { sprite: string; fallbacks: string[]; suit?: SuitFxDraw } {
+    const w = this.world;
+    const off = paletteOf(w.state.player.world).bare === true;
+    const s = w.state.space?.suit;
+    const ch = s?.chassis ? SUIT_CHASSIS[s.chassis] : undefined;
+    if (!s || !ch) return { sprite: off ? 'player_eva' : this.avatar, fallbacks: off ? [this.avatar] : [] };
+    const sprite = ch.tier >= 3 ? 'starward_suit_mk3' : ch.tier === 2 ? 'starward_suit_mk2' : 'starward_suit';
+    return { sprite, fallbacks: ['starward_suit', ...(off ? ['player_eva'] : []), this.avatar], suit: this.suitDraw(s) };
+  }
+
+  private suitDraw(s: NonNullable<NonNullable<typeof this.world.state.space>['suit']>): SuitFxDraw {
+    const w = this.world;
+    const c = suitDerived(s);
+    const t = w.state.tick / w.db.hz;
+    const p = this.player;
+    // a teleport since the last frame (the Recall Beacon's and the Lifeline Burner's channels end in the sim's tick; a
+    // dash moves suitAt with it and draws its own trail): a flash where the player left and one where they arrive
+    const at = this.suitAt;
+    if (at && Math.hypot(p.x - at[0], p.z - at[1]) > 3) {
+      this.recallFx.push({ x: at[0], z: at[1], t0: this.now }, { x: p.x, z: p.z, t0: this.now });
+    }
+    this.suitAt = [p.x, p.z];
+    this.recallFx = this.recallFx.filter((f) => this.now - f.t0 < 0.5);
+    const fx: SuitFxDraw = {
+      drones: c.drones, droneHex: c.droneHex, shield: c.shieldMax > 0 ? Math.max(0, s.shield) / c.shieldMax : 0,
+      marks: s.marks && s.marks.until > t ? s.marks.list : [],
+      flashes: this.recallFx.map((f) => ({ x: f.x, z: f.z, age: this.now - f.t0 })),
+    };
+    if (s.fly) fx.fly = s.fly;
+    if (this.dashFx && this.now - this.dashFx.t0 < 0.3) fx.dash = { ...this.dashFx, age: this.now - this.dashFx.t0 };
+    return fx;
+  }
+
   /** Q: Blink Jets the way you are moving (the way you face when still). */
   private suitDash(): void {
     const k = (a: string, b: string) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0);
@@ -1301,6 +1377,13 @@ export class Game {
       ax = 0;
       az = 0;
     }
+    // in a Versus raid arena the keys move the raider / defender there (src/game/versus.ts)
+    this.versus?.update(dt);
+    if (this.versus?.run) {
+      this.versus.input(ax, az, this.keys.has('Space'));
+      ax = 0;
+      az = 0;
+    }
     if (ax !== 0 || az !== 0) this.route = undefined;
     // survival: no walking while blacked out, stone or in a machine that can't move; a Cola or a machine sets the pace
     const cv = this.cview();
@@ -1363,7 +1446,7 @@ export class Game {
     const tech = this.world.state.research.current;
     const fs: FrameState = {
       cam: this.cam, now: this.now, blend,
-      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, walking: this.player.walking, sprite: this.avatar,
+      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, walking: this.player.walking, ...this.avatarSheet(),
         working: !this.player.walking && this.now < this.workUntil },
       researching: tech !== undefined, showGrid: this.toolId !== undefined || this.logi !== undefined,
       people: this.peopleDraw(blend),
@@ -1396,6 +1479,12 @@ export class Game {
     const jd = this.journeyDraw(blend);
     if (jd) {
       fs.journey = jd;
+      this.player.target = undefined;
+      this.route = undefined;
+    }
+    const rd = this.versus?.draw(Math.max(1.2, Math.min(4, this.cam.zoom / 12)));
+    if (rd) {
+      fs.raid = rd;
       this.player.target = undefined;
       this.route = undefined;
     }
@@ -1460,14 +1549,31 @@ export class Game {
       return p ? [p[0] + (x - p[0]) * b, p[1] + (z - p[1]) * b] : [x, z];
     };
     const d: CombatDraw = { units: [], statues: [], mechs: [], rings: [], decoys: cv.decoys.map((x) => [x.x, x.z]) };
+    // an attack's swing: the sheets' attack anims land on their 4th frame (ATK_LEAD s in), so a blow that just landed
+    // shows from there on, and a boss's telegraphed attack winds up over the last ATK_LEAD s of its telegraph
+    const ATK_LEAD = 0.375;
+    const windUp = new Map<number, number>();
+    for (const t of cv.tele) {
+      const left = t.left - b * dt;
+      if (left >= 0 && left < ATK_LEAD) windUp.set(t.from, ATK_LEAD - left);
+    }
+    this.unitsLast.clear();
     for (const c of cv.creatures) {
       const [x, z] = lerp(`c${c.id}`, c.x, c.z);
-      d.units.push({
-        id: c.id, kind: c.kind, ...(c.look ? { look: c.look } : {}), ...(c.char ? { char: c.char } : {}), name: c.name, x, z,
+      const atk = windUp.get(c.id) ?? (c.atkAgo !== undefined ? (c.atkAgo + b) * dt + ATK_LEAD : undefined);
+      const u: UnitDraw = {
+        id: c.id, kind: c.kind, ...(c.look ? { look: c.look } : {}), ...(c.char ? { char: c.char } : {}), ...(c.def ? { def: c.def } : {}),
+        name: c.name, x, z,
         facing: c.facing, size: c.size, moving: c.moving, flying: c.flying, boss: c.boss, hostile: c.hostile, hp: c.hp, max: c.max,
         ...(c.hitAgo !== undefined ? { hitAgo: (c.hitAgo + b) * dt } : {}), stunned: c.stunned, ...(c.waiting ? { waiting: true } : {}),
-        ...(c.shield ? { shield: true } : {}),
-      });
+        ...(c.shield ? { shield: true } : {}), ...(atk !== undefined ? { attackAgo: atk } : {}),
+      };
+      d.units.push(u);
+      this.unitsLast.set(c.id, u);
+    }
+    if (this.dying.length) {
+      this.dying = this.dying.filter((f) => this.now - f.t0 < DYING_SECS);
+      for (const f of this.dying) d.units.push({ ...f.u, dyingAgo: this.now - f.t0 });
     }
     for (const st of cv.statues) {
       d.statues.push({ id: st.id, ...(st.char ? { char: st.char } : {}), x: st.x, z: st.z, facing: st.facing, open: st.open });
@@ -1482,6 +1588,7 @@ export class Game {
         vid: v.vid, id: v.id, x, z, facing: v.piloted ? this.player.facing : v.facing, size: vehicleDef(w, v.id)?.size ?? 6, hp: v.hp,
         maxHp: v.maxHp, wreck: v.wreck === true, stone: v.stoneUntil > tick, warming: v.warmUntil > tick, piloted: v.piloted === true,
         exo: v.exo === true, ...(v.dome ? { dome: v.dome.radius / STUDS } : {}),
+        ...this.swingOf(v.x, v.z),
       });
     }
     for (const t of cv.tele) {
@@ -1490,6 +1597,16 @@ export class Game {
     if (cv.stone !== undefined) d.stone = true;
     if (cv.dead !== undefined) d.dead = true;
     return d;
+  }
+
+  /** A machine's weapon swing: seconds into its attack anim when it fired from (x, z) within the last second. */
+  private swingOf(x: number, z: number): { attackAgo?: number } {
+    for (let i = this.shotsFrom.length - 1; i >= 0; i--) {
+      const q = this.shotsFrom[i]!;
+      if (this.now - q.t >= 1) break;
+      if (Math.abs(q.x - x) < 0.6 && Math.abs(q.z - z) < 0.6) return { attackAgo: this.now - q.t + 0.25 };
+    }
+    return {};
   }
 
   private peopleDraw(blend: number): NonNullable<FrameState['people']> {
@@ -1527,6 +1644,46 @@ export class Game {
     this.saveT = 0;
     const r = writeSave(this.world);
     if (!r.ok) console.warn('[save] autosave failed:', r.error);
+  }
+
+  /** Connects Versus (the URL / saved local node / the launcher's token); undefined env = the environment's. */
+  async connectVersus(env: VersusEnv | undefined = versusEnv()): Promise<VersusLink | undefined> {
+    if (!env || this.opts.mode !== 'play') return undefined;
+    const link = await createLink({
+      world: () => this.world,
+      dispatch: (c) => this.dispatch(c),
+      save: () => this.autosaveNow(),
+      notify: (text, kind) => notify(this.world, text, kind),
+    }, env);
+    this.versus = link;
+    this.emit('versus', link);
+    return link;
+  }
+
+  /** Raid controls: Space (held) attacks, X throws, H heals, P pilots a fleet mech, Backspace retreats, B the assist. */
+  private raidKey(e: KeyboardEvent): boolean {
+    const v = this.versus!;
+    switch (e.code) {
+      case 'KeyX':
+        v.action('throw');
+        return true;
+      case 'KeyH':
+        v.action('heal');
+        return true;
+      case 'KeyP':
+        v.action('pilot');
+        return true;
+      case 'Backspace':
+        v.action('retreat');
+        return true;
+      case 'KeyB':
+        v.action('auto');
+        return true;
+      case 'Space':
+        return true;
+      default:
+        return false;
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ api
@@ -1710,6 +1867,8 @@ export class Game {
         }
       },
       stats: () => game.lastFrame,
+      versus: () => game.versus,
+      connectVersus: (env) => game.connectVersus(env),
     };
     return api;
   }

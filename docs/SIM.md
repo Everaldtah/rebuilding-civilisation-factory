@@ -89,6 +89,11 @@ source's Factory order, then the other services):
 | `suit.ts` | Services/Suit + Defs/Space/SuitModules: the Starward Suit (frames, the module grid, power, air, flight, deflector, filters, weapons, Bot Cradle, Recall, Lifeline), its hooks (`suitAbsorb`, `suitResist`, `suitProtects`, `suitExtraSlots`, `suitCanCross`, `stepSuit`) and `suitView` |
 | `dyson.ts` | Services/Dyson: the swarm (`swarmUnits`, `swarmCounts`, `setAlloc`), Power Receivers (`receiverGen`), defence strikes, the logistics beam, Swarm Builder and Sentinel Bots, `dysonView` |
 | `observatory.ts` | Services/Observatory's single-player path: twelve seeded rival systems (`galaxy`, `scope`), `setObsPrivacy` |
+| `versusdefs.ts` | Defs/Versus: raid, live, loot, shield, limit, band, tribute, CP and XP tunables; Stellar Upgrades; cosmetics |
+| `versuslogic.ts` | Shared/VersusLogic: seasons, power, bands, CP, loot plans, the ledger-doc transforms (shared with the Versus service) |
+| `versus.ts` | Services/Versus, the save's side: opt in / out, card + snapshot, upgrades, cosmetics, the kit, launch / finish, ledger entries applied once, tribute, the outbox (`versus` command ops) |
+| `raid.ts` | Services/Raid: `RaidSim`, the deterministic raid arena from an input log (`RaidSim.replay` is the service's check), `botInputs`, `clampKit`, `arenaFromBuildings` |
+| `alliancedefs.ts`, `alliancelogic.ts` | Alliance Wars tunables and pure logic (used by the Versus service) |
 
 ## API
 
@@ -556,7 +561,8 @@ Swarm Control Hub's window.
 **The Convergence Lab** (`allWorlds: true`, production.ts `stepLab`): draws each kit from its own world's store first,
 then from any other world's store; technologies with `lab: 'convergence_lab'` (Dyson Science) research only there.
 
-**The Stellar Observatory** (Services/Observatory): with no Versus yet it is the source's single-player (Studio) path:
+**The Stellar Observatory** (Services/Observatory): it keeps the source's single-player (Studio) path (Versus rivals are
+found in the Versus window's Galaxy instead, see "Versus"):
 twelve rival systems (Defs/Versus SIM_NAMES) made from this kingdom, each dropping 0-30% of its techs and buildings
 (per id, by a hash of the save's `obs.seed`), its stores scaled x0.3..1.5 and random Stellar Upgrade levels; power is
 VersusLogic.power (5 + min(arc, 20) per tech, 3 per building level above 1 up to 900, 25 per upgrade level). Rival 1 is
@@ -632,6 +638,57 @@ readouts, the grid (pick a backpack module, click a cell; click a fitted module 
 state line and ability buttons with cooldowns. Keys (game.ts): hold Shift alone to fly, Q dash, V pulse (the mech's
 ability while piloting), N ping, Y Lifeline burn.
 
+## Versus (versusdefs.ts, versuslogic.ts, versus.ts, raid.ts, alliancedefs.ts, alliancelogic.ts)
+
+The endgame PvP mode (the source's Services/Versus, Services/Raid, Shared/VersusLogic and Alliance Wars). The service
+side, the API and the deploy are in docs/ZENITH_VERSUS.md. Versus unlocks with the Sun track's last chapter
+(`sun.5`) and a Zenith.net account at least 30 days old.
+
+**The save's side** (`state.versus`, created on first use):
+- `versus` commands (`optin`, `optout` with a 24 h notice, `upgrade` (Stellar Upgrades bought with items from Earth's
+  storehouse only), `equip` (cosmetics)).
+- `vsCard` / `vsSnapshot` (the public card, and the defender snapshot the service keeps: the arena from the home area's
+  buildings within the raid radius, the store, techs, levels, upgrades, fleet stock, sails), `vsPower` / `vsScore`.
+- `vsKit`: the raider's kit, from max HP, armour worn, the best weapon, the best throw and heal in the bag, and the suit's
+  deflector.
+- Launching (`vsPrepareLaunch`: one Transfer Rocket and the Hangar's loadout are taken and refunded if the launch
+  fails, `vsRaidStarted`, `vsRaidEnded`) and the ledger (`vsSync` applies each entry id once: a ring of 200 ids,
+  saved before the service may drop them).
+- Tribute while conquered (paced on the vassal's own play time) and the season / XP log.
+- Everything the save sends (finishes, settles, tribute) waits in `versus.outbox` until the service acknowledges it.
+- The sim never reads the clock: commands carry `now` (unix seconds) and `vsNow` counts sim ticks since the last sync.
+
+**The raid** (`RaidSim`): a self-contained, deterministic state machine stepped at 5 Hz from an input log
+(`[tick, side, slot, code, a?, b?]`; codes MOVE, FIRE, THROW, HEAL, PILOT, RETREAT, JOIN, LEAVE).
+- **Arena.** Studs, the core storehouse at (0, 0), the drop pod at z = +560, a 450-stud radius. It holds up to 3 vaults
+  (the core + 2 storehouses), up to 40 defences (Watchtower if manned, Tesla, coilgun, sonic, EMP mine, shield dome,
+  firing at 12% of their creature damage, +25% when the defender is online), Sentry Drones (2 + Sentinel Bay) and up
+  to 2 hangar mechs as guards, the defender's defence sails striking from the sky, and up to 120 props.
+- **Raiders.** 2 lives each, respawning at the pod. The raider's Hangar fleet (`FleetRun`) drops from the pod and the
+  attack swarm strikes back.
+- **Phases.** A 14 s approach (live: a 60 s `lobby` while the defender gets ready), then up to 480 s.
+- **Result.** Win (every vault breached), partial, or fail (wiped / retreated / timed out); the result carries a
+  state hash every second.
+- **Live raids.** The defender plays too (3 lives at the core; PvP damage x0.5).
+- **Replay.** `RaidSim.replay(db, plan, log)` gives the same outcome and hash anywhere: the raider's game, a live
+  raid's other side in lockstep (src/game/versus.ts), and the Versus service's check. `botInputs` is the assist
+  (key B) and the test bot.
+
+**Versus deviations from the source:**
+- V1. **Every save is the player's own file**, so the service does every cross-player write (ledger entries) and
+  replays each raid; the source's game server wrote other players' data directly under its save lock.
+- V2. **The arena is a separate 2D state machine** (not the home map): raids never damage the defender's buildings
+  (the source's raids didn't either; they were in a rebuilt copy) and the raider's body is "away" during a raid.
+- V3. **Raids are on the home area (Earth) only**: loot, tribute and upgrade costs use Earth's store, as in the
+  source.
+- V4. **Live raids are 1-v-1**: the defender's game accepts automatically when live defence is on and hosts the
+  lockstep; crews (`RAID.party` 4) are in the sim, not in the game's launch flow.
+- V5. **Disputes**: a live host that drops the raider's inputs has its raid called off and refunded (the source's
+  server was trusted).
+- V6. **Abandoned raids** (a game closed mid-raid) are closed by the service after the lock with an empty log: a
+  failed async raid or a called-off live raid; the ledger entry that settles it brings the body and the fleet home.
+- V7. **The phase before a live fight** is named `lobby` (the source's "window").
+
 ## Deliberate deviations from the source
 
 1. **Workers optional by default** (above). `workers: 'required'` restores the source.
@@ -687,10 +744,9 @@ ability while piloting), N ping, Y Lifeline burn.
     standing at a home stand-in site whose landmark is now on another area (Corve, Halden) leaves the home map and
     waits at its real landmark with full health. A landmark in a lake or open space puts its boss on the nearest dry
     cell within 40. Statues and their sites are made, and re-stoned statues put up, when the player is on the home
-    area. The raid fleet's load governor is fixed at level 0 (no server load to measure), its wire buffer, hitboxes and
-    the Versus raid that flies it are not ported (Versus is not in this edition); `embark`, `settleHome` and `FleetRun`
-    are exercised by tests, a fleet's upkeep runs on sim seconds without the source's 300 s ledger wait, and report
-    indexes are 0-based.
+    area. The raid fleet's load governor is fixed at level 0 (no server load to measure) and its wire buffer and
+    hitboxes are not ported; it flies in Versus raids (`raid.ts` runs `FleetRun` inside the arena, see "Versus"), a
+    fleet's upkeep runs on sim seconds without the source's 300 s ledger wait, and report indexes are 0-based.
 22. **Region maps are 128 x 128 cells** (4 studs per cell at the home scale; the regions' squares are 1280-2000 studs,
     so a region cell covers 10-16 studs) and node counts are 0.6x the region lists; the home area keeps its wave-1
     map. Raids march on the home camp; combat runs on every area (deviation 21) and pauses at sea and in flight.
@@ -713,14 +769,14 @@ ability while piloting), N ping, Y Lifeline burn.
     beam's sources) are home, the planets of every visited area and every flown world. The Sun's yard shares Mercury's
     store, so the dispatch and the beam never serve one of the two from the other.
 30. **The Dyson swarm's defence strikes the raiders and Grey Tide units on the player's area**, the only area whose
-    creatures move (the source's swarm defends against Versus raiders and escorts the player's raids; neither exists
-    yet). Its logistics run every 5 s exactly (the
+    creatures move (in a Versus raid the defender's defence sails and the raider's attack swarm strike inside the arena
+    instead: `raid.ts`). Its logistics run every 5 s exactly (the
     source's 2 s loop made it every 6 s); Power Receivers read the swarm every tick (the source cached it for 2 s).
     The swarm's strikes draw from their own seeded stream (`space.dyson.rng`).
 31. **The Observatory is single player**: the rival systems are derived from this kingdom on every look (each tech and
     building kept or dropped by a hash of `space.obs.seed`), so they grow with the player; their outlines are their
-    kept buildings (the source's Studio rivals publish none); "Visits" and visiting in person wait for Versus, and the
-    crew is only the player.
+    kept buildings (the source's Studio rivals publish none); "Visits" and visiting in person are not ported (Versus
+    raids are the way to another player's base), and the crew is only the player.
 32. **ORRERY's logistics** (the finale's every-building logistics without hubs: Services/Logistics ORRERY_MOVES) are not
     ported yet; its automatic Orbital Dispatch requests are.
 33. **The Starward Suit steps every sim tick** (5 Hz) where the source's loop runs at 4 Hz, with the same per-second
@@ -746,8 +802,8 @@ ability while piloting), N ping, Y Lifeline burn.
     open space only while flying); with no direction the dash goes the way you last moved.
 40. **The sounder's marks** are listed in the Suit window for 60 s (no minimap markers yet); its toast is a sim note.
     Mag Clamps and the Headlamp only draw power (nothing floats away at this scale; no night light yet); the suit's
-    look, its EVA layer, drones and flames are not drawn yet. Cinematics are not a busy reason; Versus targets don't
-    exist. Flight is Shift held on its own (the source's held jump; Space pauses here); Recall is a button, as in the
+    look, its EVA layer, drones and flames are not drawn yet. Cinematics are not a busy reason; Versus raids run in
+    their own arena, where the suit adds its deflector to the raider's kit. Flight is Shift held on its own (the source's held jump; Space pauses here); Recall is a button, as in the
     source.
 41. **Planet terrain is drawn flat** (render only): the source's planet heights are painted. `mat:<key>` patches use
     the world's material colours (WORLDS colors, then the terrain pair, then the home WorldGen or engine defaults; land
@@ -827,8 +883,9 @@ Logistics deviations:
   this version"), the other `project` kinds (the Lunar Slipway is ported), the Warpship. (The Starward Suit is ported: see "Space part 2: the Starward Suit". The Dyson
   swarm, Power Receivers, cargo and the Observatory are ported: see "Space part 2: interplanetary logistics".)
   `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
-- **Versus raids** (multiplayer): the raid fleet's Hangar is ported (O) but it flies only with a Versus raid; the
-  Handbook's "Raid a rival system" stays "later". Combat on every world is ported (see "Survival and combat").
+- **Versus** is ported (see "Versus"), but it needs the Versus service: the local node for development, Zenith.net
+  once the lead deploys it (docs/ZENITH_VERSUS.md). Raid crews (up to 4 raiders) are in `RaidSim` but the game only
+  launches solo raids and 1-v-1 live raids. Combat on every world is ported (see "Survival and combat").
   Buildings take no damage (the source's home-world combat never damages them either).
 - **Economy**: Sols are earned from chapters and the Market and buy Shop characters; no Robux products or paid boosts.
 - **Landmarks and regions**: reaching a landmark is external (deviation 4); the home area's statues and boss sites are
@@ -869,6 +926,12 @@ counted from every store, Power Receivers on the beam, defence strikes, the logi
 completion, a save round trip, the Convergence Lab drawing kits from another world, the Observatory's rivals)
 and the Starward Suit (`suit.test.ts`: frames and swaps, grid rules, Sun Film by distance, reactors and cells, air
 and refills, the deflector, filters and the EVA kit on Mars and Ceres, cargo pods, thrust, glide and void flight,
-the dash, drones and the collar, Recall and the Lifeline Burner, the Bot Cradle, the sounder, a save round trip).
+the dash, drones and the collar, Recall and the Lifeline Burner, the Bot Cradle, the sounder, a save round trip),
+and Versus (`versus.test.ts`: logic, power and bands, loot plans, ledger transforms, opt in / out, upgrades, entries
+applied once; `raid.test.ts`: the arena from a snapshot, defences, guards, vaults and results, the fleet and swarms,
+domes, live PvP and no-shows, replay determinism; `versus_game.test.ts`: launch / finish / settle on the save;
+`versus_server.test.ts`: the service's flows on the in-memory store and HTTP on 127.0.0.1; `versus_link.test.ts`:
+the game's link; `alliance.test.ts`: Alliance Wars). `node tools/versus-e2e.mjs` runs two headless games against a
+local node (an async raid and a live raid).
 `GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
 past 2.1 and prints where it stops.

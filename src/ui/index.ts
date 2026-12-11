@@ -6,7 +6,8 @@
 //
 // Keys (the UI's key filter runs before the game's own keys): E / C inventory and crafting, T knowledge, M map,
 // B build menu, P people, G guide, H handbook, 1-0 and Shift+1-0 quickbar, Space pause, [ ] speed, F2 photo mode,
-// Esc closes the top window or opens the menu. While a story scene plays, Space / Enter / click advance it and Esc
+// Esc closes the top window or opens the menu, K Versus. In a Versus raid WASD / arrows, Space, X, H, P, B and
+// Backspace go to the arena (src/game/versus.ts). While a story scene plays, Space / Enter / click advance it and Esc
 // skips it. The game keeps WASD, R, Q, F and the mouse, and the logistics keys: L Blueprint Logbook, Z deconstruction
 // planner, Shift+E build the ghosts near you, Ctrl+C / Ctrl+X / Ctrl+V clipboard, Ctrl+Z undo (src/game/logistics.ts).
 import type { RecipeDef } from '../data/types';
@@ -39,8 +40,13 @@ import { DysonWindow } from './windows/dyson';
 import { ObservatoryWindow } from './windows/observatory';
 import { SuitWindow } from './windows/suit';
 import { FleetWindow } from './windows/fleet';
+import { VersusWindow } from './windows/versus';
+import { RaidHud } from './raidhud';
 import { GuideCtl } from './guide';
 import { StoryDirector } from './story';
+
+/** keys the raid arena uses (the UI leaves them to the game while a raid runs) */
+const RAID_KEYS = new Set(['Space', 'KeyX', 'KeyH', 'KeyP', 'KeyB', 'Backspace', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export interface UiOptions {
   /** show the title screen first (play mode) */
@@ -150,6 +156,9 @@ export class Ui {
   /** the Starward Suit's grid (U) */
   readonly suit: SuitWindow;
   readonly fleet: FleetWindow;
+  /** Versus (K) and the raid HUD */
+  readonly versus: VersusWindow;
+  readonly raidHud: RaidHud;
   readonly guide: GuideCtl;
   readonly story: StoryDirector;
   private dirtyFlag = true;
@@ -203,6 +212,8 @@ export class Ui {
     this.observatory = new ObservatoryWindow(this);
     this.suit = new SuitWindow(this);
     this.fleet = new FleetWindow(this);
+    this.versus = new VersusWindow(this);
+    this.raidHud = new RaidHud(this, this.layer);
     this.guide = new GuideCtl(this);
     this.hud.root.appendChild(this.guide.card.el);
     this.story = new StoryDirector(this);
@@ -346,6 +357,7 @@ export class Ui {
       case 'observatory': return this.observatory.win;
       case 'suit': return this.suit.win;
       case 'fleet': return this.fleet.win;
+      case 'versus': return this.versus.win;
       default: return undefined;
     }
   }
@@ -472,6 +484,10 @@ export class Ui {
       case 'fleet':
         this.closeFull();
         this.fleet.show();
+        break;
+      case 'versus':
+        this.closeFull();
+        this.versus.show();
         break;
       default:
         break;
@@ -742,7 +758,12 @@ export class Ui {
       else this.suit.takeOut();
       return true;
     }
+    // in a raid arena the game takes the raid keys (src/game/game.ts raidKey)
+    if (this.api.versus()?.run && RAID_KEYS.has(code)) return false;
     switch (code) {
+      case 'KeyK':
+        this.togglePanel('versus');
+        return true;
       case 'KeyE':
         // Shift+E builds the ghosts near you (the game handles it)
         if (e.shiftKey) return false;
@@ -764,7 +785,7 @@ export class Ui {
         this.togglePanel('suit');
         return true;
       case 'KeyO':
-        // the Hangar (the source's Versus key)
+        // the Hangar (the source's Versus key; Versus is K here)
         this.togglePanel('fleet');
         return true;
       case 'KeyB':
@@ -800,6 +821,7 @@ export class Ui {
     this.acc += dt;
     this.tips.tick(dt);
     this.hud.frame(dt);
+    this.raidHud.frame();
     this.story.frame(dt);
     this.guide.tips.frame(dt);
     // world hover tooltip (buildings and nodes under the cursor), not while holding a building
@@ -821,7 +843,7 @@ export class Ui {
     if (was) this.tvCache = undefined;
     this.hud.update(force || was);
     this.guide.update(force || was);
-    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel, this.cargo, this.dyson, this.observatory, this.suit, this.fleet]) {
+    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel, this.cargo, this.dyson, this.observatory, this.suit, this.fleet, this.versus]) {
       if (p.win.isOpen) p.update(force || was);
     }
     if (this.title.visible) this.title.update();

@@ -1,7 +1,7 @@
 // The Hangar (the Roblox edition's Client/UI/Hangar, opened from its Versus panel): the raid fleet. The rocket tier and
 // its Command Points, each unit (Strike Squads, mechs, the Dawnhold Colossus) with what is ready (Earth's store +
 // docked in a Mech Bay) and what came home destroyed (Repair: a quarter of its recipe), and the loadout plan
-// (- / + then Save). The fleet flies with Versus raids, which are not in this version: it is built and loaded here.
+// (- / + then Save). The fleet flies with Versus raids (K): it is built and loaded here, and launched with a raid.
 import { fleetView, type FleetView } from '../../sim/fleet';
 import { add, clear, fmtCount, h, Memo } from '../dom';
 import { Panel } from '../win';
@@ -71,7 +71,7 @@ export class FleetWindow extends Panel {
         ? h('div.t-small.t-muted', null, `${v.tier > 0 ? 'Next' : 'First'}: ${v.next.name} (${v.next.cp} CP). Research ${v.next.techName}.`)
         : null,
       h('div.t-small.t-muted', null,
-        `Your fleet flies with Versus raids on a rival system, which are not in this version yet: build and load it here. At most ${v.caps.entities} units, ${v.caps.mechs} mechs and ${v.caps.colossus} Colossus a raid.`),
+        `Your fleet flies with your Versus raids on rival systems (K): build and load it here, and it drops from the pod when a raid starts. At most ${v.caps.entities} units, ${v.caps.mechs} mechs and ${v.caps.colossus} Colossus a raid.`),
       v.out > 0 ? h('div.t-small', null, `${v.out} fleet${v.out === 1 ? '' : 's'} out on a raid.`) : null,
     ]);
     for (const u of v.units) {

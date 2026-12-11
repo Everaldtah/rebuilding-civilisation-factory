@@ -123,6 +123,7 @@ export function isStone(w: World): boolean {
 export function targetable(w: World): boolean {
   const c = w.state.combat;
   if (!c || c.deadUntil !== undefined) return false;
+  if (w.state.versus?.raid?.away) return false; // in a Versus raid arena (versus.ts)
   if ((c.stoneUntil ?? 0) > w.state.tick) return false;
   if ((c.calmUntil ?? 0) > w.state.tick) return false;
   return true;
@@ -381,6 +382,7 @@ function busyBody(w: World): string | undefined {
   const c = cs(w);
   if (c.deadUntil !== undefined) return 'You blacked out';
   if ((c.stoneUntil ?? 0) > w.state.tick) return 'You are stone';
+  if (w.state.versus?.raid?.away) return 'You are away on a Versus raid';
   return undefined;
 }
 

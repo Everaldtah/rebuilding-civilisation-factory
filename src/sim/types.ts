@@ -401,6 +401,8 @@ export interface CreatureState {
   hitByPlayer?: boolean;
   /** tick of the last hit (render flash) */
   hitAt?: number;
+  /** tick its last attack landed (render: the sheet's attack anim) */
+  atkAt?: number;
   /** moved this tick (render walk cycle) */
   moving?: boolean;
   /** where it is walking (wander goal, flee point) */
@@ -572,7 +574,7 @@ export interface SimSettings {
 }
 
 export interface WorldState {
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   tick: number;
   /** mulberry32 state */
   rng: number;
@@ -615,6 +617,8 @@ export interface WorldState {
   logistics?: LogisticsState;
   /** survival, creatures, defences, statues and machines; created on first use */
   combat?: CombatState;
+  /** Versus (versus.ts): opt-in, upgrades, cosmetics, the ledger ring and outbox, a raid in progress; created on first use */
+  versus?: VersusState;
 }
 
 /** How a projectile / beam / arc looks (the renderer draws it from `shot` events). */
@@ -999,4 +1003,72 @@ export interface TubesState {
   acc: number;
   /** link capacity used in this window: link key -> items */
   used?: Record<string, number>;
+}
+
+// ------------------------------------------------------------------------------------------------ Versus (versus.ts)
+/** Something this game sends to the Versus service, saved BEFORE it is sent and re-sent until acknowledged. */
+export type VersusOutbox =
+  | { kind: 'finish'; raid: string; log: unknown[]; claim: { hash: number; result: string; breached: number; total: number; ticks: number }; t: number }
+  | { kind: 'settle'; raid: string; entry: string; items: Counts; planned: number; t: number }
+  | { kind: 'tribute'; seq: number; items: Counts; untilT: number; t: number };
+
+export interface VersusLogRow {
+  t: number;
+  kind: 'raid' | 'raided' | 'defended' | 'loot' | 'tribute_in' | 'tribute_out' | 'upgrade' | 'season' | 'optin' | 'optout' | 'live';
+  who?: string;
+  result?: string;
+  loot?: number;
+  planned?: number;
+  cp?: number;
+  conquered?: boolean;
+  liberated?: boolean;
+  text?: string;
+}
+
+/** A raid this game launched (or defends live), until its result is sent. */
+export interface VersusRaidState {
+  id: string;
+  live: boolean;
+  side: 'raid' | 'def';
+  /** unix seconds of the launch */
+  t0: number;
+  target: string;
+  /** the player's body is in the arena (not targetable at home; body commands wait) */
+  away: boolean;
+  /** fuel and fleet were taken for this raid (refunded if the launch fails) */
+  fuel?: string;
+  fleet?: boolean;
+}
+
+export interface VersusState {
+  v: 1;
+  on: boolean;
+  entered: boolean;
+  /** the display name the galaxy shows (the Zenith.net user name) */
+  dname?: string;
+  joinedAt: number;
+  /** leaves Versus at this unix time (opt-out pending) */
+  optOutAt?: number;
+  /** entry ids applied to this save (a ring of 200): a crash never applies anything twice */
+  applied: string[];
+  /** raid id -> unix time the loot of an offline loss was credited */
+  credited: Record<string, number>;
+  outbox: Record<string, VersusOutbox>;
+  upgrades: Record<string, number>;
+  season: { id: string; base: number; cp: number; raids: number; wins: number; structures: number; xp: number };
+  history: { id: string; cp: number; raids: number; wins: number; score?: number; rank?: number }[];
+  claimed: Record<string, true>;
+  cosmetics: { owned: Record<string, true>; equip: Record<string, string> };
+  launches: { day: number; n: number };
+  log: VersusLogRow[];
+  lifetime: { cp: number; wins: number; defends: number; conquests: number };
+  tribute: { seq: number; cpFrom: Record<string, number>; acc: number };
+  /** xp keys already counted (a ring) */
+  xpKeys: string[];
+  raid?: VersusRaidState;
+  /** the last synced ledger summary (shields, lord, vassals) and when (unix + the tick it arrived on) */
+  doc?: { shieldUntil: number; newUntil: number; lord?: { id: string; name: string; untilT: number };
+    vassals: Record<string, { name: string; untilT: number }>; raidsIn: { day: number; n: number } };
+  syncT: number;
+  syncTick: number;
 }

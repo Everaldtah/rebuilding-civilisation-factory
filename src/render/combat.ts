@@ -18,6 +18,8 @@ export interface UnitDraw {
   look?: string;
   /** a human boss's character sheet id */
   char?: string;
+  /** the enemy def: a human boss in a machine (wynn_air, Halden's squadron) shows the machine's own units/ sheet */
+  def?: string;
   name: string;
   x: number;
   z: number;
@@ -32,6 +34,10 @@ export interface UnitDraw {
   max: number;
   /** seconds since the last hit (undefined: never) */
   hitAgo?: number;
+  /** seconds into its attack swing (the sheet's `attack` anim; undefined: not attacking) */
+  attackAgo?: number;
+  /** seconds since it died (kept a moment for the sheet's `death` anim; not pickable, no bar) */
+  dyingAgo?: number;
   stunned: boolean;
   waiting?: boolean;
   shield?: boolean;
@@ -65,6 +71,8 @@ export interface MechDraw {
   piloted: boolean;
   exo: boolean;
   dome?: number;
+  /** seconds into its weapon's swing (the sheet's `attack` anim, e.g. the Colossus' Solar Lance) */
+  attackAgo?: number;
 }
 
 /** A boss / unit attack about to land: centre and radius in cells, u = 0..1 of its wind-up. */
@@ -95,6 +103,9 @@ export type CombatActor =
 
 /** Hit reaction length (s): a sheet's 'hit' anim plays this long after a blow, and the white flash fades over it. */
 const HIT_SECS = 0.22;
+/** A fallen unit with a `death` anim stays this long (s), fading out over the last DEATH_FADE. */
+export const DYING_SECS = 1.4;
+const DEATH_FADE = 0.4;
 
 /** Ash-violet of the stilling and the amber of revival (ART_DIRECTION palette). */
 export const STONE = VIOLET[500];
@@ -121,7 +132,11 @@ export function combatActors(store: SpriteStore, d: CombatDraw, ox: number, oy: 
     a.person = `mech:${m.vid}`;
     // a machine's own 8-direction sheet (art/REQUESTS.md), drawn at its authored size; else the procedural frame
     const own = m.exo ? undefined : store.get(m.id);
-    if (isCharSheet(own)) setSheet(a, own, m.wreck ? 'death' : m.piloted && !m.stone ? 'walk' : 'idle', m.wreck ? 99 : now);
+    if (isCharSheet(own)) {
+      const swing = !m.wreck && !m.stone && m.attackAgo !== undefined && m.attackAgo < animSecs(own, 'attack');
+      if (swing) setSheet(a, own, 'attack', m.attackAgo!);
+      else setSheet(a, own, m.wreck ? 'death' : m.piloted && !m.stone ? 'walk' : 'idle', m.wreck ? 99 : now);
+    }
     a.combat = { kind: 'mech', m, ...(a.sp ? { own: true } : {}) };
     out.push(a);
   }
@@ -133,17 +148,19 @@ export function combatActors(store: SpriteStore, d: CombatDraw, ox: number, oy: 
     const a = baseActor(ox + u.x * s, oy + u.z * s, u.z + 0.2, dir, anim, now + (u.id % 7) * 0.31, UNIT_COLOR[u.kind] ?? 'B07FE8');
     // a creature's own sheet (keyed by its look or kind: art/REQUESTS.md) is drawn at its authored size; a story
     // character's person sheet is scaled up by the unit's size
-    const own = u.char ? undefined : store.get(u.look ?? u.kind) ?? store.get(u.kind);
+    const craft = u.char && u.def && u.def !== u.char ? store.get(u.def) : undefined;
+    const own = u.char ? (craft?.e.file.startsWith('units/') ? craft : undefined) : store.get(u.look ?? u.kind) ?? store.get(u.kind);
     let ownSheet = false;
-    if (isCharSheet(own)) {
-      const hit = u.hitAgo !== undefined && u.hitAgo < HIT_SECS && hasAnim(own, 'hit');
-      setSheet(a, own, hit ? 'hit' : u.moving ? (u.flying && hasAnim(own, 'fly') ? 'fly' : 'walk') : 'idle', hit ? u.hitAgo! : a.t);
-      ownSheet = true;
-    } else if (u.char) {
-      const sp = charSheet(store, u.char);
-      if (sp) setSheet(a, sp, u.moving ? 'walk' : 'idle', a.t);
+    // a story character's person sheet (orrin, soren, halden, corve) plays the same combat anims, scaled by its size
+    const sheet = isCharSheet(own) ? own : u.char ? charSheet(store, u.char) : undefined;
+    // the fallen: only a sheet with a fall shows them (procedural bodies vanish at once, as before)
+    if (u.dyingAgo !== undefined && !(sheet && hasAnim(sheet, 'death'))) continue;
+    if (sheet) {
+      const [anim, t] = unitAnim(sheet, u, a.t);
+      setSheet(a, sheet, anim, t);
+      ownSheet = sheet === own;
     }
-    a.person = `unit:${u.id}`;
+    if (u.dyingAgo === undefined) a.person = `unit:${u.id}`;
     a.label = u.name;
     a.combat = { kind: 'unit', u, ...(ownSheet ? { own: true } : {}) };
     out.push(a);
@@ -156,6 +173,24 @@ function baseActor(x: number, y: number, key: number, dir: number, anim: Actor['
 
 function hasAnim(sp: Sprite, anim: string): boolean {
   return !!(sp.e['anims'] as Record<string, unknown> | undefined)?.[anim];
+}
+
+/** Seconds an anim of a sheet lasts (its frame range at the sheet's fps); 0 when the sheet has none. */
+function animSecs(sp: Sprite, anim: string): number {
+  const r = (sp.e['anims'] as Record<string, [number, number]> | undefined)?.[anim];
+  return r ? (r[1] - r[0] + 1) / (sp.e.fps || 8) : 0;
+}
+
+/**
+ * The anim a unit's sheet plays and its clock: the fall once dead (held on its last frame), the swing of an attack (read
+ * by name from `anims`; a sheet without one skips it), the flinch after a blow, else fly / walk / idle.
+ */
+export function unitAnim(sp: Sprite, u: Pick<UnitDraw, 'dyingAgo' | 'attackAgo' | 'hitAgo' | 'moving' | 'flying'>, t: number): [Anim, number] {
+  if (u.dyingAgo !== undefined && hasAnim(sp, 'death')) return ['death', u.dyingAgo];
+  if (u.attackAgo !== undefined && u.attackAgo < animSecs(sp, 'attack')) return ['attack', u.attackAgo];
+  if (u.hitAgo !== undefined && u.hitAgo < HIT_SECS && hasAnim(sp, 'hit')) return ['hit', u.hitAgo];
+  if (u.moving) return [u.flying && hasAnim(sp, 'fly') ? 'fly' : 'walk', t];
+  return ['idle', t];
 }
 
 function setSheet(a: Actor, sp: Sprite, anim: Anim, t: number): void {
@@ -189,6 +224,14 @@ function drawScale(a: Actor): number {
 export function combatBox(a: Actor, s: number): [number, number, number, number] {
   const k = (s / P) * actorScale(a);
   const c = a.combat!;
+  if (c.kind !== 'statue' && c.own && a.sp) {
+    // an own sheet (authored at its size, any px per cell: bosses 38-58): the frame's body round the anchor; a flyer's
+    // hover height is in the frame, so its box rises with it
+    const e = a.sp.e;
+    const kk = s / a.sp.sheet.ppc;
+    const half = Math.min(e.anchorX, e.frameW - e.anchorX) * kk * 0.62;
+    return [a.x - half, a.y - e.anchorY * kk * 0.86, a.x + half, a.y + Math.max(4, (e.frameH - e.anchorY) * kk * 0.4)];
+  }
   if (c.kind === 'mech') {
     const r = Math.max(14, c.m.size * 8) * (s / P);
     return [a.x - r, a.y - r * 1.8, a.x + r, a.y + r * 0.4];
@@ -206,7 +249,11 @@ export function drawCombatShadow(g: CanvasRenderingContext2D, a: Actor, s: numbe
   if (a.sp?.shadow && (c.kind !== 'mech' || c.own)) {
     const sh = a.sp.shadow;
     const perFrame = sh.cols >= a.sp.sheet.cols && sh.rows >= a.sp.sheet.rows;
+    // a fallen unit's shadow fades with its body
+    const fade = c.kind === 'unit' && c.u.dyingAgo !== undefined ? Math.max(0, Math.min(1, (DYING_SECS - c.u.dyingAgo) / DEATH_FADE)) : 1;
+    if (fade < 1) g.globalAlpha = fade;
     sh.draw(g, perFrame ? a.col : 0, perFrame ? a.sheetRow : Math.min(a.row, sh.rows - 1), a.x, a.y, a.sp.e.anchorX, a.sp.e.anchorY, s * sc);
+    if (fade < 1) g.globalAlpha = 1;
     return;
   }
   if (c.kind === 'mech' && c.m.exo) return;
@@ -235,10 +282,13 @@ export function drawCombatActor(g: CanvasRenderingContext2D, a: Actor, s: number
     return;
   }
   const u = c.u;
-  const flash = u.hitAgo !== undefined ? Math.max(0, 1 - u.hitAgo / HIT_SECS) : 0;
+  const flash = u.hitAgo !== undefined && u.dyingAgo === undefined ? Math.max(0, 1 - u.hitAgo / HIT_SECS) : 0;
   if (a.sp) {
     const sc = drawScale(a);
+    const fade = u.dyingAgo !== undefined ? Math.max(0, Math.min(1, (DYING_SECS - u.dyingAgo) / DEATH_FADE)) : 1;
+    if (fade < 1) g.globalAlpha = fade;
     a.sp.sheet.draw(g, a.col, a.sheetRow, a.x, a.y, a.sp.e.anchorX, a.sp.e.anchorY, s * sc);
+    if (fade < 1) g.globalAlpha = 1;
     if (flash > 0) drawTinted(g, a.sp, a.col, a.sheetRow, a.x, a.y, s * sc, '#FFFFFF', 0.9, flash * 0.75);
   } else {
     drawUnitBody(g, a, u, s, now, flash);
@@ -754,7 +804,7 @@ export function drawCombatTop(g: CanvasRenderingContext2D, actors: readonly Acto
       bar(g, (x0 + x1) / 2, y0 - 4 * ui, Math.max(30 * ui, (x1 - x0) * 0.8), ui, c.m.hp / c.m.maxHp, c.m.wreck ? '#6E6A66' : STATE.ok);
       continue;
     }
-    if (c.kind !== 'unit') continue;
+    if (c.kind !== 'unit' || c.u.dyingAgo !== undefined) continue;
     const u = c.u;
     const [x0, y0, x1] = combatBox(a, s);
     const cx = (x0 + x1) / 2;

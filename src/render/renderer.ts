@@ -15,6 +15,7 @@ import {
 import { drawSmoke, Effects, emitterKind, processTint, type SmokeSource } from './fx';
 import type { Icons } from './icons';
 import { drawJourney, type JourneyDraw } from './journey';
+import { drawRaid, type RaidDraw } from './versus';
 import { armPose, armRig, drawArmParts, drawArmShadow } from './armrig';
 import {
   drawGuideEdge, drawGuidePin, drawGuideTarget, drawGuideTrail, insideInset, type Inset,
@@ -23,7 +24,7 @@ import { handPos, heldItemPos, Interp, type ArmDraw, type ItemDraw, type Snap } 
 import { drawLogistics, type LogisticsDraw } from './logistics';
 import { badge, badgeBlinks, badgeFor, brackets, chevron, grid, hatch, smallLabel } from './overlays';
 import {
-  actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, facingDir, makeActor, SHADOW_MULT,
+  actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, FACINGS, facingDir, makeActor, SHADOW_MULT,
   type Actor, type Anim,
 } from './people';
 import { drawProceduralArm, haloText } from './procedural';
@@ -34,6 +35,7 @@ import { drawAmbience, drawPlumes, Sky, type SwarmView } from './sky';
 import { ctx2d, drawOverlay, frameCell, makeCanvas, resetMipBudget, type Sprite, type SpriteStore } from './sprites';
 import { PLATFORM_PAL, type TerrainPalette, Terrain } from './terrain';
 import { WaterFx } from './water';
+import { drawSuitFront, drawSuitThrust, drawSuitWorld, packBehind, SUIT_FX, type SuitFxDraw } from './suitfx';
 
 /** Name-tag / stand-in colour for people the crowd gives no role colour. */
 const PERSON_COLOR = '#B8A58C';
@@ -132,12 +134,20 @@ export interface FrameState {
   cam: ViewCam;
   /** aboard the Lodestar or a rocket: the journey is drawn instead of the area (journey.ts) */
   journey?: JourneyDraw;
+  /** in a Versus raid arena: the arena is drawn instead of the area (versus.ts) */
+  raid?: RaidDraw;
   /** render clock, seconds */
   now: number;
   /** 0..1 between the previous and the current sim tick */
   blend: number;
   /** the player; `sprite` = sprites.json id of the avatar's character sheet (default "player", else "villager") */
-  player?: { x: number; z: number; facing: number; walking: boolean; sprite?: string; working?: boolean };
+  player?: {
+    x: number; z: number; facing: number; walking: boolean; sprite?: string; working?: boolean;
+    /** sheets to try after `sprite` (then 'player', 'villager'): a suit not loaded yet falls back to the EVA suit ... */
+    fallbacks?: string[];
+    /** the Starward Suit's effects (render/suitfx.ts) */
+    suit?: SuitFxDraw;
+  };
   /** characters and villagers in the world */
   people?: PersonDraw[];
   /** the Guide's marker (undefined = none) */
@@ -244,11 +254,14 @@ export class Renderer {
       outside: this.terrain.edge === 'sea', rgb: sh?.rgb, speed: sh?.speed, strength: sh?.strength,
     });
     this.sky = new Sky(pal?.look, map.width, map.height, this.terrain.edge);
+    this.area = pal?.area;
+    store.useArea(this.area);
     if (store.terrain) {
       this.terrainVersion = store.terrain.version;
-      this.terrain.useMaterials(store.terrain.tiles, store.terrain.trans);
+      this.terrain.useMaterials(store.terrain.tiles, store.terrain.trans, store.regionOf(this.area));
     }
-    this.terrain.useSprites((id) => this.store.get(id));
+    this.terrain.useSprites((id) => this.store.get(id), (rel) => this.store.image(rel));
+    this.sky.useSprites(store);
     this.loadWaterNormal();
     if (DEV_MODE) (window as unknown as { __rcRenderer?: Renderer }).__rcRenderer = this;
   }
@@ -259,7 +272,9 @@ export class Renderer {
    */
   private loadWaterNormal(): void {
     const block = this.store.terrain?.block;
-    const anim = block?.waterAnim;
+    // a liquid of the area's own (Titan's methane: slow, low swells at its own strength), else the sea's ripples
+    const liquid = Terrain.liquidOf(this.store.regionOf(this.area))?.waterAnim;
+    const anim = liquid ?? block?.waterAnim;
     const file = anim?.file ?? block?.waterNormal;
     if (!file || file === this.waterNormalUrl) return;
     this.waterNormalUrl = file;
@@ -267,6 +282,7 @@ export class Renderer {
     img.decoding = 'async';
     img.onload = () => {
       if (this.waterNormalUrl !== file) return;
+      if (liquid?.strength !== undefined) this.water.strength = Math.min(this.water.strength, liquid.strength);
       if (anim) this.water.setAnim(img, anim.size, anim.frames, anim.cols, anim.fps);
       else this.water.setNormal(img);
     };
@@ -354,19 +370,44 @@ export class Renderer {
     this.order = o;
   }
 
+  /**
+   * Where a shot from a shipped turret leaves its head: the turret standing at `from` (its centre, cells) turned
+   * towards `to`, its row's `muzzle` / `striker` point (sprites.json rowPoints) as a ground point in cells (the point's
+   * height folded into z, so draw it with h 0). undefined when no such turret stands there.
+   */
+  muzzle(from: [number, number], to: [number, number]): [number, number] | undefined {
+    for (const b of this.scene.buildings) {
+      const sp = b.sprite;
+      if (!sp.e.rowPoints || sp.procedural || Math.abs(b.gx - from[0]) > 0.05 || Math.abs(b.gz - from[1]) > 0.05) continue;
+      const name = FACINGS[facingDir(Math.atan2(to[0] - b.gx, -(to[1] - b.gz)))]!;
+      const pts = sp.e.rowPoints[name] ?? sp.e.points;
+      const p = pts?.['muzzle'] ?? pts?.['striker'];
+      if (!p) return undefined;
+      const ppc = sp.e.ppc ?? P;
+      return [b.gx + (p[0] - sp.e.anchorX) / ppc, b.gz + (p[1] - sp.e.anchorY) / ppc];
+    }
+    return undefined;
+  }
+
   /** Re-checks sprites.json-driven state (call when the store reports new sprites). */
   spritesChanged(): void {
     const t = this.store.terrain;
     if (t && t.version !== this.terrainVersion) {
       this.terrainVersion = t.version;
-      this.terrain.useMaterials(t.tiles, t.trans);
+      this.terrain.useMaterials(t.tiles, t.trans, this.store.regionOf(this.area));
     }
-    this.terrain.useSprites((id) => this.store.get(id));
+    this.terrain.useSprites((id) => this.store.get(id), (rel) => this.store.image(rel));
+    this.sky.useSprites(this.store);
     this.loadWaterNormal();
     const v = this.interp.cur?.buildings;
     if (v) this.sync(v);
   }
   private terrainVersion = 0;
+  /** the area drawn (its palette's id): its own materials, liquid and skies */
+  private readonly area: string | undefined;
+  /** this frame's suit effects (FrameState.player.suit) */
+  private suitFx: SuitFxDraw | undefined;
+  private suitFxAsked = false;
 
   // ------------------------------------------------------------------------------------------------ frame
   draw(frame: FrameState): void {
@@ -390,8 +431,13 @@ export class Renderer {
     // shrink further (procedural bodies, combat.ts) ask for 'medium' themselves.
     g.imageSmoothingQuality = 'low';
     resetMipBudget(10);
+    if (f.raid) {
+      drawRaid(g, W, H, cam.dpr, f.raid, f.now);
+      this.stats = { ms: performance.now() - t0, stage: { terrain: 0, flat: 0, shadows: 0, objects: 0, top: 0 }, belts: 0, items: 0, objects: 0, particles: 0, chunksPending: 0 };
+      return;
+    }
     if (f.journey) {
-      drawJourney(g, W, H, cam.dpr, f.journey, f.now);
+      drawJourney(g, W, H, cam.dpr, f.journey, f.now, this.store);
       this.stats = { ms: performance.now() - t0, stage: { terrain: 0, flat: 0, shadows: 0, objects: 0, top: 0 }, belts: 0, items: 0, objects: 0, particles: 0, chunksPending: 0 };
       return;
     }
@@ -470,6 +516,11 @@ export class Renderer {
       }
     }
     // people and the player: prepared once, their shadows join the moving-shadow pass
+    this.suitFx = f.player?.suit;
+    if (this.suitFx && !this.suitFxAsked) {
+      this.suitFxAsked = true;
+      this.store.prefetch(SUIT_FX);
+    }
     const actors = this.prepareActors(f, ox, oy, s, vx0, vx1, vz0, vz1);
     this.playerStone = f.combat?.stone === true;
     for (const a of actors) {
@@ -526,7 +577,7 @@ export class Renderer {
       // belt-like pieces run on the clock like belts (surface speed = their fps); machines by status
       const fr = b.clock && sp.e.frames > 1 ? Math.floor(now * (sp.e.fps || 8) + (b.kind === 'splitter' ? b.phase * 8 : 0)) % sp.e.frames
         : frameOf(sp, v, now + b.phase);
-      const [col, row] = frameCell(sp, fr, b.row);
+      const [col, row] = frameCell(sp, fr, headRow(b, v));
       const ax = ox + b.gx * s;
       const ay = oy + b.gz * s;
       sp.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
@@ -584,7 +635,8 @@ export class Renderer {
     }
     // ---------------------------------------------------------------- smoke, plumes, the world's ambience
     let nPart = particles ? drawSmoke(g, this.smoke, now, s) : 0;
-    nPart += drawPlumes(g, this.sky.look, this.terrain.w, this.terrain.h, ox, oy, s, W, H, now, f.simSec ?? now);
+    nPart += drawPlumes(g, this.sky.look, this.terrain.w, this.terrain.h, ox, oy, s, W, H, now, f.simSec ?? now, this.store);
+    if (this.suitFx) drawSuitWorld(g, this.store, this.suitFx, ox, oy, s, now);
     if (particles) nPart += drawAmbience(g, this.sky.look, W, H, now, ui, f.simSec ?? now);
     this.cfx.drawAir(g, ox, oy, s, now, ui);
     // ---------------------------------------------------------------- logistics (night, ghosts, drones, robots)
@@ -660,8 +712,8 @@ export class Renderer {
     if (f.player && !f.combat?.dead) {
       const p = f.player;
       const anim: Anim = p.walking ? 'walk' : p.working ? 'work' : 'idle';
-      const a = makeActor(this.store, p.sprite, ['player'], ox + p.x * s, oy + p.z * s, p.z + 0.2, facingDir(p.facing), anim, now,
-        WORLD.player.cloak);
+      const a = makeActor(this.store, p.sprite, [...(p.fallbacks ?? []), 'player'], ox + p.x * s, oy + p.z * s, p.z + 0.2,
+        facingDir(p.facing), anim, now, WORLD.player.cloak);
       a.player = true;
       a.facing = p.facing;
       if (f.combat?.stone) a.anim = 'idle';
@@ -679,8 +731,14 @@ export class Renderer {
     }
     if (a.ring) drawRing(g, a, s, now, ui);
     if (a.player) drawFacingMark(g, a, s, ui);
+    const suit = a.player && !this.playerStone ? this.suitFx : undefined;
+    if (suit && packBehind(a)) drawSuitThrust(g, this.store, a, suit, s, now);
     if (a.player && this.playerStone) drawStonePlayer(g, a, s);
     else drawActorBody(g, a, s);
+    if (suit) {
+      if (!packBehind(a)) drawSuitThrust(g, this.store, a, suit, s, now);
+      drawSuitFront(g, this.store, a, suit, s, now);
+    }
     if (a.person) this.peopleBoxes.push({ key: a.person, box: actorBox(a, s) });
   }
 
@@ -1128,6 +1186,21 @@ export class Renderer {
     }
     return best;
   }
+}
+
+/**
+ * The sheet row to draw a building in: a turret's head (sprites.json `aim`: rows = the head's heading N..NW) turned to
+ * the row nearest the bearing of its last target, an EMP mine's `armed` / `spent` row, else its rotation row.
+ */
+export function headRow(b: RB, v: BuildingView | undefined): number {
+  const sp = b.sprite;
+  if (sp.procedural) return b.row;
+  if (sp.rowOf.has('spent')) return sp.rowOf.get(v?.spent ? 'spent' : 'armed') ?? b.row;
+  if (v?.aim && sp.e['aim'] && sp.rowOf.size === 8) {
+    const bearing = Math.atan2(v.aim[0] - b.gx, -(v.aim[1] - b.gz));
+    return sp.rowOf.get(FACINGS[facingDir(bearing)]!) ?? b.row;
+  }
+  return b.row;
 }
 
 /** Frame index for a building sprite: the working loop while working, the idle loop (or frame 0) otherwise. */

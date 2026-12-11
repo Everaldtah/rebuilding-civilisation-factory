@@ -25,11 +25,12 @@ function hsl(hex: string): [number, number, number] {
 }
 
 describe('planet palettes', () => {
-  it('every planet has a procedural, bare palette, a sky and a backdrop', () => {
+  it('every planet has a bare palette (its own materials only), a sky and a backdrop', () => {
     for (const id of PLANETS) {
       const p = paletteOf(id);
       expect(AREA_PALETTES[id], id).toBeDefined();
-      expect(p.procedural, id).toBe(true);
+      expect(p.procedural, id).toBeFalsy();
+      expect(p.area, id).toBe(id);
       expect(p.bare, id).toBe(true);
       expect(skyOf(id), id).toBeDefined();
       expect(AREA_BACKDROP[id], id).toMatch(/^#[0-9A-F]{6}$/i);

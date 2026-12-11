@@ -54,7 +54,7 @@ placeholder = dropping art/characters/<id>.glb and re-rendering that id. Do not 
 - Target = full parity with the Roblox version: Guide/how-to, characters as workers, cutscenes/voice/music, drones +
   blueprints, combat (creatures, raids, mechs, bosses, fleet), sailing, space (Moon..Dyson), Versus + Alliance Wars, store.
 - Port order after UI: Guide + characters -> drones/blueprints -> combat -> sailing + space -> Versus -> store.
-- Versus/Alliance Wars online play runs on Zenith.net (~/Projects/zenith-net: Supabase accounts, friends, parties,
+- Versus/Alliance Wars online play runs on Zenith.net (the Zenith.net platform: Supabase accounts, friends, parties,
   launcher launch args --zenith-user/--zenith-party/--zenith-role). Sim is deterministic: design for lockstep or
   server-authoritative from that.
 - Store: real-money purchases via a payment processor the owner will connect later. Build the catalogue/entitlement

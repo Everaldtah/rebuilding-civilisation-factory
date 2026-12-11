@@ -24,10 +24,13 @@ function world(): World {
 }
 
 describe('area palettes', () => {
-  it('every area has a palette; the cape keeps section 7.2; the Moon is bare procedural regolith', () => {
+  it('every area has a palette; the cape keeps section 7.2; the Moon is bare regolith (its own materials only)', () => {
     expect(paletteOf('earth')).toBe(DEFAULT_PALETTE);
-    for (const a of ['cinderkeep', 'america', 'amazon', 'india', 'moon']) expect(AREA_PALETTES[a]).toBeDefined();
-    expect(paletteOf('moon').procedural).toBe(true);
+    for (const a of ['cinderkeep', 'america', 'amazon', 'india', 'moon']) {
+      expect(AREA_PALETTES[a]).toBeDefined();
+      expect(AREA_PALETTES[a]!.area).toBe(a);
+    }
+    expect(paletteOf('moon').procedural).toBeFalsy();
     expect(paletteOf('moon').bare).toBe(true);
     expect(paletteOf('nowhere')).toBe(DEFAULT_PALETTE);
   });

@@ -9,9 +9,11 @@ import type {
 } from '../sim/index';
 import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
+import type { VersusLink } from './versus';
+import type { VersusEnv } from './versusconfig';
 
 export type PanelId = 'craft' | 'tech' | 'building' | 'inventory' | 'map' | 'menu' | 'build' | 'storehouse' | 'settings'
-  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel' | 'cargo' | 'dyson' | 'observatory' | 'suit' | 'fleet';
+  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel' | 'cargo' | 'dyson' | 'observatory' | 'suit' | 'fleet' | 'versus';
 
 /**
  * Typed hooks for sound (no audio ships yet): the game and the UI emit these on the 'audio' event; a sound layer
@@ -155,6 +157,8 @@ export interface GameEvents {
   audio: AudioCue;
   /** a portrait finished loading */
   portraits: null;
+  /** Versus connected (src/game/versus.ts) */
+  versus: VersusLink;
 }
 
 export interface GameApi {
@@ -313,4 +317,8 @@ export interface GameApi {
   load(json: string): Result<null>;
   /** Renderer and frame stats of the last frame. */
   stats(): FrameInfo | undefined;
+  /** The Versus link (undefined until connected: the URL's ?versus=, a saved local node, or Zenith.net's launcher token). */
+  versus(): VersusLink | undefined;
+  /** Connects Versus (default: the environment's service); resolves undefined when there is none. */
+  connectVersus(env?: VersusEnv): Promise<VersusLink | undefined>;
 }

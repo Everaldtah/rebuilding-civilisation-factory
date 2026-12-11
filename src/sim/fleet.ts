@@ -4,9 +4,9 @@
 // a quarter of the recipe), and the light unit sim that fights a raid arena (spatial hash, counters, EMP stuns,
 // staggered drops, piloting, the report).
 //
-// The source's fleet flies only with a Versus raid (another player's system), which this single-player edition does
-// not have: the Hangar (view / load / repair / seen) and the stock rules are live; embark / disembark / settleHome and
-// FleetRun are the raid's side, ported whole and driven by tests (a synthetic arena) until Versus exists.
+// The fleet flies only with a Versus raid (another player's system): the Hangar (view / load / repair / seen) and the
+// stock rules run on the save; embark / disembark / settleHome are the launch and the homecoming (versus.ts), and
+// FleetRun runs inside the raid arena (raid.ts).
 //
 // State: state.space.fleet (FleetState). Squads and spare mechs are items in Earth's store; docked mechs are Mech
 // Bay hangar entries (state.combat.hangar). The sim is arena studs (x, z), not cells, and has no random draws.
