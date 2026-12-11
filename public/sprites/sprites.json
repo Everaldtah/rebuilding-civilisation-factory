@@ -22183,7 +22183,99 @@
    "NW"
   ],
   "dirs": 8,
+  "points": {
+   "lens": [
+    105.3,
+    -4.8
+   ],
+   "beamAim": [
+    96.2,
+    -92.6
+   ]
+  },
   "ppc": 38,
+  "rowPoints": {
+   "N": {
+    "lens": [
+     105.3,
+     -4.8
+    ],
+    "beamAim": [
+     96.2,
+     -92.6
+    ]
+   },
+   "NE": {
+    "lens": [
+     147.9,
+     42.5
+    ],
+    "beamAim": [
+     194.7,
+     -26.6
+    ]
+   },
+   "E": {
+    "lens": [
+     150.1,
+     112.1
+    ],
+    "beamAim": [
+     225.5,
+     103.7
+    ]
+   },
+   "SE": {
+    "lens": [
+     110.7,
+     163.2
+    ],
+    "beamAim": [
+     170.4,
+     222.0
+    ]
+   },
+   "S": {
+    "lens": [
+     52.7,
+     166.0
+    ],
+    "beamAim": [
+     61.8,
+     258.9
+    ]
+   },
+   "SW": {
+    "lens": [
+     10.1,
+     118.7
+    ],
+    "beamAim": [
+     -36.7,
+     192.8
+    ]
+   },
+   "W": {
+    "lens": [
+     7.9,
+     49.1
+    ],
+    "beamAim": [
+     -67.5,
+     62.5
+    ]
+   },
+   "NW": {
+    "lens": [
+     47.3,
+     -2.0
+    ],
+    "beamAim": [
+     -12.4,
+     -55.7
+    ]
+   }
+  },
   "anims": {
    "idle": [
     0,
@@ -25594,11 +25686,11 @@
  },
  "rocket_longwind": {
   "file": "voyage/rocket_longwind.png",
-  "frameW": 312,
+  "frameW": 146,
   "frameH": 592,
   "frames": 4,
   "fps": 8,
-  "anchorX": 156.3,
+  "anchorX": 73.5,
   "anchorY": 402.0,
   "cellsW": 1.0,
   "cellsH": 1.0,
@@ -25614,35 +25706,35 @@
   "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
   "lo": {
    "file": "lo/voyage/rocket_longwind.png",
-   "frameW": 156,
+   "frameW": 73,
    "frameH": 296,
-   "anchorX": 78.2,
+   "anchorX": 36.8,
    "anchorY": 201.0,
    "ppc": 32
   }
  },
  "rocket_longwind_rear": {
   "file": "voyage/rocket_longwind_rear.png",
-  "frameW": 350,
-  "frameH": 86,
+  "frameW": 284,
+  "frameH": 150,
   "frames": 4,
   "fps": 10,
-  "anchorX": 175.1,
-  "anchorY": 65.5,
+  "anchorX": 142.6,
+  "anchorY": 114.7,
   "cellsW": 1.0,
   "cellsH": 1.0,
   "view": "side",
   "world": "space",
-  "ppu": 62,
-  "bodyRadiusPx": 16.1,
+  "ppu": 110,
+  "bodyRadiusPx": 28.6,
   "noseTilt": 0.12,
   "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
   "lo": {
    "file": "lo/voyage/rocket_longwind_rear.png",
-   "frameW": 175,
-   "frameH": 43,
-   "anchorX": 87.5,
-   "anchorY": 32.8,
+   "frameW": 142,
+   "frameH": 75,
+   "anchorX": 71.3,
+   "anchorY": 57.4,
    "ppc": 32
   }
  },
@@ -28011,18 +28103,19 @@
  },
  "titan_ward": {
   "file": "units/titan_ward.png",
-  "frameW": 264,
-  "frameH": 270,
+  "frameW": 238,
+  "frameH": 244,
   "frames": 18,
   "fps": 8,
-  "anchorX": 82,
-  "anchorY": 160,
+  "anchorX": 74,
+  "anchorY": 144,
   "cellsW": 2.75,
   "cellsH": 2.75,
+  "indexed": true,
   "shadow": "units/titan_ward_shadow.png",
   "shadowFrames": 18,
-  "shadowCols": 15,
-  "cols": 15,
+  "shadowCols": 17,
+  "cols": 17,
   "rows": [
    "N",
    "NE",
@@ -28034,6 +28127,7 @@
    "NW"
   ],
   "dirs": 8,
+  "ppc": 58,
   "anims": {
    "idle": [
     0,
@@ -28054,11 +28148,11 @@
   },
   "lo": {
    "file": "lo/units/titan_ward.png",
-   "frameW": 132,
-   "frameH": 135,
-   "anchorX": 41.0,
-   "anchorY": 80.0,
-   "ppc": 32,
+   "frameW": 119,
+   "frameH": 122,
+   "anchorX": 37.0,
+   "anchorY": 72.0,
+   "ppc": 29,
    "shadow": "lo/units/titan_ward_shadow.png"
   }
  },
