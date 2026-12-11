@@ -47,6 +47,8 @@ const SYNC_FAST = 4;
 const SNAP_EVERY = 90;
 const FX_KEEP = 1.6;
 const SEND_EVERY = 0.15;
+/** the most relay messages one liveSend carries (the service keeps the first 64 of a request) */
+const LIVE_SEND_MAX = 64;
 
 /** One raid in progress on this game. */
 export class RaidRun {
@@ -74,6 +76,14 @@ export class RaidRun {
   /** host: raider inputs from the relay; follow: frames from the host */
   inbox: unknown[] = [];
   outbox: unknown[] = [];
+  /**
+   * A relay send is in flight. Sends go one at a time: the relay keeps messages in arrival order and the mirror steps
+   * frames in that order, so two overlapping sends (fine on a local node, not over a real network) could swap frames.
+   */
+  sending = false;
+  sendFails = 0;
+  /** follow: frames received but not stepped yet, by tick (they are stepped in tick order, whatever order they came in) */
+  ahead = new Map<number, RaidInput[]>();
   recvFrom = 0;
   /** host: raider messages applied (acknowledged in the frames) */
   consumed = 0;
@@ -609,13 +619,20 @@ export class VersusLink {
       }
       const mine = run.takeInputs();
       if (mine.length > 0) run.outbox.push({ ins: mine });
-      let n = 0;
-      while (run.inbox.length > 0 && n < 40) {
-        const m = run.inbox.shift() as { f?: [number, RaidInput[]][]; end?: boolean };
-        for (const [, ins] of m.f ?? []) {
-          run.step(ins);
-          n++;
+      // frames are stepped by their tick, not by arrival: a relay over a real network can deliver two sends swapped
+      for (const raw of run.inbox.splice(0)) {
+        const m = raw as { f?: [number, RaidInput[]][] };
+        for (const fr of m.f ?? []) {
+          if (Array.isArray(fr) && typeof fr[0] === 'number' && fr[0] >= run.sim.tick) run.ahead.set(fr[0], Array.isArray(fr[1]) ? fr[1] : []);
         }
+      }
+      let n = 0;
+      while (n < 40 && run.ahead.has(run.sim.tick)) {
+        const t = run.sim.tick;
+        const ins = run.ahead.get(t)!;
+        run.ahead.delete(t);
+        run.step(ins);
+        n++;
       }
       run.acc = n > 0 ? 0 : Math.min(run.acc + dt, 1 / RAID_HZ);
       run.quiet = n > 0 ? 0 : run.quiet + dt;
@@ -659,14 +676,35 @@ export class VersusLink {
       run.sendT += dt;
       if (run.outbox.length > 0 && (run.sendT >= SEND_EVERY || run.sim.outcome)) {
         run.sendT = 0;
-        const msgs = run.outbox.splice(0);
-        void this.client.liveSend(run.plan.id, msgs).then((r) => {
-          if (!r.ok && !r.error.includes('Unknown')) run.outbox.unshift(...msgs);
-        });
+        this.sendOut(run);
       }
     }
     if (run.sim.outcome && !run.ended) this.endRun(run);
     void w;
+  }
+
+  /**
+   * Sends the run's outbox over the relay, one request at a time and in order (see RaidRun.sending), at most
+   * LIVE_SEND_MAX messages a request (what the service takes). A failed send goes back to the front. A backlog past one
+   * request, or the host's last frames after the run ended, keep going right away (a beat later after a failure; it
+   * gives up after 20 failures in a row).
+   */
+  private sendOut(run: RaidRun): void {
+    if (run.sending || run.outbox.length === 0 || run.sendFails > 20) return;
+    run.sending = true;
+    const msgs = run.outbox.splice(0, LIVE_SEND_MAX);
+    void this.client.liveSend(run.plan.id, msgs).then((r) => {
+      if (r.ok) run.sendFails = 0;
+      else if (!r.error.includes('Unknown')) {
+        run.outbox.unshift(...msgs);
+        run.sendFails++;
+      }
+    }).finally(() => {
+      run.sending = false;
+      if (run.outbox.length > 0 && (run.ended || run.outbox.length >= LIVE_SEND_MAX)) {
+        setTimeout(() => this.sendOut(run), run.sendFails > 0 ? 250 : 0);
+      }
+    });
   }
 
   private endRun(run: RaidRun): void {
@@ -680,8 +718,8 @@ export class VersusLink {
     this.result = { raid: run.plan.id, role: run.role, side: run.side, outcome: out, other, t: now };
     const f = this.finishes.get(run.plan.id);
     if (f) this.result.finish = f;
-    // the last frames still go out (host); then the run is over
-    if (run.role === 'host' && run.outbox.length > 0) void this.client.liveSend(run.plan.id, run.outbox.splice(0));
+    // the last frames still go out (host), after any send in flight; then the run is over
+    if (run.role === 'host') this.sendOut(run);
     this.run = undefined;
     this.syncT = -1e9;
     this.hurry(120);

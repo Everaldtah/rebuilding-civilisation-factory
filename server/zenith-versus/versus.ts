@@ -16,6 +16,7 @@ import {
 } from '../../src/sim/versusdefs';
 import * as VL from '../../src/sim/versuslogic';
 import type { Counts, LedgerDoc, LedgerEntry, VersusCard } from '../../src/sim/versuslogic';
+import { hmacSha256, safeEqual, toHex } from './hmac';
 import type { Io } from './io';
 
 // ------------------------------------------------------------------------------------------------ context
@@ -62,23 +63,21 @@ const DOWN = "Versus isn't reachable right now; try again";
 const MSG_MAX = 16000;
 /** a live host may not sit on a raider's message longer than this (seconds) before its last frame */
 const DISPUTE_LAG = 15;
+/**
+ * The host's liveness stamp (hostT) is written at most this often (seconds), not on every frame batch: each write is a
+ * compare-and-swap on the raid record, and a host streaming frames would otherwise keep the record busy and starve the
+ * settle's last write (seen on staging over a real network). Well inside DISPUTE_LAG.
+ */
+const HOST_T_EVERY = 2;
 
 // ------------------------------------------------------------------------------------------------ hashing and tokens
-/** A small keyed hash (FNV-1a over secret + text, two lanes): ids and tokens, not cryptography for money. */
+/**
+ * The service's keyed hash: HMAC-SHA256(secret, text), first 96 bits as hex. It makes vids (so Versus data can't be
+ * joined to accounts without the secret), signs galaxy and dev tokens, and seeds raids. It was FNV-1a before
+ * 2026-12-11; that is invertible step by step, so one known token gave away a secret-equivalent state.
+ */
 export function keyed(secret: string, text: string): string {
-  let a = 2166136261;
-  let b = 0x811c9dc5 ^ 0x5bd1e995;
-  const s = `${secret}\u0000${text}`;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    a = Math.imul(a ^ c, 16777619) >>> 0;
-    b = Math.imul(b ^ ((c * 31 + i) & 0xffff), 2246822519) >>> 0;
-  }
-  for (let r = 0; r < 4; r++) {
-    a = Math.imul(a ^ (b >>> 13), 3266489917) >>> 0;
-    b = Math.imul(b ^ (a >>> 11), 668265263) >>> 0;
-  }
-  return a.toString(36).padStart(7, '0') + b.toString(36).padStart(7, '0');
+  return toHex(hmacSha256(secret, text)).slice(0, 24);
 }
 
 export function vidOf(secret: string, uid: string): string {
@@ -109,7 +108,7 @@ export function tokenFor(secret: string, viewer: string, target: string, now: nu
 export function untoken(secret: string, viewer: string, tok: unknown, now: number): string | undefined {
   if (typeof tok !== 'string' || tok.length > 400) return undefined;
   const [body, sig] = tok.split('.');
-  if (!body || !sig || keyed(secret, `tok:${body}`) !== sig) return undefined;
+  if (!body || !sig || !safeEqual(keyed(secret, `tok:${body}`), sig)) return undefined;
   const raw = unb64(body);
   if (!raw) return undefined;
   try {
@@ -134,10 +133,12 @@ const DIR = 'vs';
 /** open raids (sort = launch time) */
 const RAIDS_DIR = 'vsraids';
 
-/** The service's own per-player record (never sent whole to anyone). */
+/**
+ * The service's own per-player record (never sent whole to anyone). Keyed by vid; it does NOT hold the Zenith.net
+ * user id, so Versus data can't be joined to accounts without the service secret (docs/ZENITH_VERSUS.md "Auth").
+ */
 export interface Profile {
   v: 1;
-  uid: string;
   name: string;
   kname: string;
   power: number;
@@ -155,17 +156,19 @@ export interface Profile {
   booked: string[];
 }
 
-function newProfile(uid: string, name: string): Profile {
+function newProfile(name: string): Profile {
   return {
-    v: 1, uid, name, kname: name, power: 0, season: { id: '', base: 0, cp: 0, raids: 0, wins: 0 }, launches: { day: 0, n: 0 }, owned: {},
+    v: 1, name, kname: name, power: 0, season: { id: '', base: 0, cp: 0, raids: 0, wins: 0 }, launches: { day: 0, n: 0 }, owned: {},
     claimed: {}, joined: 0, snapAt: 0, syncAt: 0, trib: { seq: 0, t: 0 }, booked: [],
   };
 }
 
-function normProfile(p: unknown, uid: string, name: string): Profile {
-  const o = (typeof p === 'object' && p !== null ? p : newProfile(uid, name)) as Profile;
-  const base = newProfile(uid, name) as unknown as Record<string, unknown>;
+function normProfile(p: unknown, name: string): Profile {
+  const o = (typeof p === 'object' && p !== null ? p : newProfile(name)) as Profile;
+  const base = newProfile(name) as unknown as Record<string, unknown>;
   for (const [k, v] of Object.entries(base)) if ((o as unknown as Record<string, unknown>)[k] === undefined) (o as unknown as Record<string, unknown>)[k] = v;
+  // drafts before the staging run stored the account id here: never keep it
+  delete (o as unknown as Record<string, unknown>)['uid'];
   return o;
 }
 
@@ -379,17 +382,17 @@ export class VersusService {
     return Math.floor(this.io.now());
   }
 
-  private async profile(vid = this.vid, uid = this.ctx.account.uid, name = this.ctx.account.name): Promise<Profile | undefined> {
+  private async profile(vid = this.vid, name = this.ctx.account.name): Promise<Profile | undefined> {
     const [okG, raw] = await this.io.get(PKEY(vid));
     if (!okG) return undefined;
-    return normProfile(VL.copy(raw), uid, name);
+    return normProfile(VL.copy(raw), name);
   }
 
   private async editProfile(fn: (p: Profile) => boolean | void, vid = this.vid): Promise<Profile | undefined> {
     let out: Profile | undefined;
     const acc = this.ctx.account;
     const okU = await this.io.update(PKEY(vid), (old) => {
-      const p = normProfile(old, vid === this.vid ? acc.uid : '', vid === this.vid ? acc.name : '');
+      const p = normProfile(old, vid === this.vid ? acc.name : '');
       if (vid === this.vid) p.name = cleanName(this.ctx, acc.name, 'Dawnhold');
       rollSeason(p, this.now());
       const r = fn(p);
@@ -752,6 +755,7 @@ export class VersusService {
         r.outcome = { ...out, cancelled: true };
         if (disputed) r.mismatch = true;
       });
+      if (!doneRec) return fail(DOWN, 503); // see below: the client retries, every step is idempotent
       // the attacker hears it was called off (their fuel and fleet come home)
       await this.editDoc(rec.atk, (d) => {
         VL.append(d, { id: `${rec.id}:done`, kind: 'raid_done', raid: rec.id, result: 'fail', settle: 'cancelled', from: rec.def, fromName: rec.defName,
@@ -819,6 +823,9 @@ export class VersusService {
       r.settled = { kind: st.kind, ...(st.conquered ? { conquered: true } : {}), ...(st.liberated ? { liberated: true } : {}) };
       if (mismatch) r.mismatch = true;
     });
+    // the record turns done last: if that write didn't land, say so (503), so the game retries the finish (each step
+    // above is idempotent) instead of the raid staying "running" until upkeep closes it a second time
+    if (!doneRec) return fail(DOWN, 503);
     this.io.publish(`vs:${rec.atk}`, { kind: 'inbox' });
     this.io.publish(`vs:${rec.def}`, { kind: 'inbox' });
     return ok(this.finishView(doneRec ?? rec));
@@ -916,7 +923,7 @@ export class VersusService {
     let i = 0;
     for (const r of top) {
       i++;
-      const p = await this.profile(r.key, '', '');
+      const p = await this.profile(r.key, '');
       rows.push({ rank: i, name: p?.name ?? 'Dawnhold', kname: p?.kname ?? '', score: r.value, me: r.key === vid });
     }
     const [okR, rk] = await this.io.rankOf(VL.seasonStore(sid), vid);
@@ -1006,8 +1013,11 @@ export class VersusService {
     if (!okR) return fail(DOWN, 503);
     const rec = raw as RaidRecord | undefined;
     if (!rec || !rec.live || (rec.atk !== vid && rec.def !== vid)) return fail('Unknown raid');
-    if (rec.status === 'done' || rec.status === 'cancelled') return ok({ n: 0, over: true });
     const toHost = vid !== rec.def;
+    // after the finish nothing more goes to the host; the host's last frames can still land after its own finish
+    // (two requests racing over a real network), and they go on to the raider's mirror, which needs them to end too
+    const over = rec.status === 'done' || rec.status === 'cancelled';
+    if (over && (toHost || rec.status === 'cancelled')) return ok({ n: 0, over: true });
     const box = `lv:${raidId}:${toHost ? 'h' : 'r'}`;
     if (msgs.some((m) => JSON.stringify(m).length > MSG_MAX)) return fail('Message too large: split it');
     const now = this.now();
@@ -1021,7 +1031,9 @@ export class VersusService {
       if (toHost) kept.push({ i: n - 1, t: now, ins: Array.isArray(o.ins) ? o.ins.slice(0, 64) : [] });
       else if (typeof o.ack === 'number' && Number.isFinite(o.ack)) ack = Math.max(ack, Math.floor(o.ack));
     }
-    if (kept.length > 0 || ack >= 0 || !toHost) {
+    if (over) return ok({ n, over: true });
+    const hostDue = !toHost && (ack > (rec.hostAck ?? -1) || now - (rec.hostT ?? 0) >= HOST_T_EVERY);
+    if (kept.length > 0 || hostDue) {
       await this.saveRecord(raidId, (r) => {
         if (kept.length > 0) r.relayed = [...(r.relayed ?? []), ...kept].slice(-20000);
         if (!toHost) {

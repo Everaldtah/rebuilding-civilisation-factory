@@ -9,6 +9,7 @@ import type { EntView } from '../store/entitlements';
 import type { CatalogueView, CheckoutView, StoreReply } from '../../server/store/service';
 import type { GameApi } from './api';
 import { storeEnv, type StoreEnv } from './storeconfig';
+import { zenithToken } from '../net/zenithtoken';
 
 export const NOT_AVAILABLE = 'Purchases are not available yet';
 const CACHE_KEY = 'rc-factory:store:cache';
@@ -106,13 +107,15 @@ export async function mockBackend(): Promise<StoreBackend> {
 }
 
 /** The Zenith.net store API (bearer = the account token the launcher passes). */
-export function remoteBackend(url: string, token: string, f: typeof fetch = (...a) => fetch(...a)): StoreBackend {
+/** `token`: the Bearer, or a getter read on every call (the shared, refreshed game token: src/net/zenithtoken.ts). */
+export function remoteBackend(url: string, token: string | (() => string), f: typeof fetch = (...a) => fetch(...a)): StoreBackend {
   const base = `${url.replace(/\/+$/, '')}/v1/store/`;
+  const bearer = typeof token === 'function' ? token : () => token;
   async function call<T>(route: string, body?: unknown): Promise<StoreReply<T>> {
     try {
       const r = await f(base + route, body === undefined
         ? { method: 'GET' }
-        : { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+        : { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer()}` }, body: JSON.stringify(body) });
       const j = (await r.json()) as { ok?: boolean; value?: T; error?: string };
       return j.ok ? { ok: true, value: j.value as T } : { ok: false, error: j.error ?? `The store answered ${r.status}`, status: r.status };
     } catch {
@@ -208,7 +211,11 @@ export class StoreLink {
     this.status = 'connecting';
     this.changed();
     try {
-      this.backend = env.mode === 'mock' ? await mockBackend() : remoteBackend(env.url, env.token);
+      if (env.mode === 'mock') this.backend = await mockBackend();
+      else {
+        const zt = zenithToken(env.url), first = env.token;
+        this.backend = remoteBackend(env.url, () => zt?.get() ?? first);
+      }
     } catch (e) {
       this.status = 'error';
       this.msg = { text: `The store couldn't start: ${e instanceof Error ? e.message : String(e)}`, kind: 'bad' };

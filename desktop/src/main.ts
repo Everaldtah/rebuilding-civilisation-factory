@@ -11,7 +11,7 @@ import type { ZenithLaunch } from '../../src/platform/types';
 import { runSmoke, smokeConfig, SMOKE_SEED_HTML, SMOKE_SEED_PATH } from './smoke';
 import { FileStore } from './store';
 import { captureWindowState, loadWindowState, MIN_H, MIN_W, saveWindowState } from './windowState';
-import { hasZenith, parseZenith, redactZenith } from './zenith';
+import { hasZenith, nextZenith, parseZenith, redactZenith } from './zenith';
 import { allowRequest, connectSrc } from './online';
 
 const APP_ID = 'com.everaldtah.rebuildingcivilisation';
@@ -83,10 +83,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
-    const z = parseZenith(argv); // a later launch passes a fresh token as --zenith-token (its env is not forwarded)
+    // a later launch passes a fresh token as --zenith-token (its env is not forwarded); a token alone keeps the player
+    const z = parseZenith(argv);
     if (hasZenith(z)) {
-      zenith = z;
-      win?.webContents.send('rc:zenith', z);
+      zenith = nextZenith(zenith, z);
+      win?.webContents.send('rc:zenith', zenith);
     }
     if (win && !SMOKE) {
       if (win.isMinimized()) win.restore();

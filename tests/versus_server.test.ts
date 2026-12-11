@@ -347,6 +347,26 @@ describe('conquest and tribute', () => {
   });
 });
 
+describe('finish: the record turns done last', () => {
+  it('if that write fails the finish answers 503 (the game retries it) and the retry completes it, once', async () => {
+    const { io, A, wa, tok } = await pair();
+    const kit = { ...vsKit(wa, 'Ayla'), hpMax: 400, weapon: { dmg: 60, dtype: 'kinetic' } };
+    const { plan } = val<{ plan: RaidPlan }>(await A.launch({ tok, raid: 'raidLAST0001', kit: clampOk(kit), sails: 0 }));
+    io.clock.t += LIMITS.liveFresh + 5;
+    const { log, sim } = playAsync(plan);
+    const update = io.update.bind(io);
+    let block = true;
+    io.update = (key, fn) => (block && key === `r_${plan.id}` ? Promise.resolve(false) : update(key, fn));
+    const r1 = await A.finish({ raid: plan.id, log, claim: { hash: sim.outcome!.hash } });
+    expect(r1).toMatchObject({ ok: false, status: 503 });
+    expect(((await io.get(`r_${plan.id}`))[1] as RaidRecord).status).toBe('running');
+    block = false;
+    const fin = val<{ status: string }>(await A.finish({ raid: plan.id, log, claim: { hash: sim.outcome!.hash } }));
+    expect(fin.status).toBe('done');
+    expect((await doc(io, A)).entries.filter((e) => e.kind === 'raid_done')).toHaveLength(1);
+  });
+});
+
 describe('live raids over the relay', () => {
   async function livePair() {
     const p = await pair();
@@ -359,6 +379,33 @@ describe('live raids over the relay', () => {
     expect(t.live).toBe(true);
     return { ...p, tok: t.tok };
   }
+
+  it('host frame batches stamp the raid record at most every 2 s (or when the ack moves), not on every send', async () => {
+    const { io, A, B, wa, wb, tok } = await livePair();
+    const { plan } = val<{ plan: RaidPlan }>(await A.launch({ tok, raid: 'raidLIVET001', kit: vsKit(wa, 'Ayla'), sails: 0, live: true }));
+    io.clock.t += 2;
+    await syncIn(B, wb, { liveOk: true });
+    val(await B.liveAccept({ raid: plan.id, kit: vsKit(wb, 'Bren') }));
+    const update = io.update.bind(io);
+    let writes = 0;
+    io.update = (key, fn) => {
+      if (key === `r_${plan.id}`) writes++;
+      return update(key, fn);
+    };
+    const frame = (t: number, ack?: number) => B.liveSend({ raid: plan.id, msgs: [{ f: [[t, []]], ...(ack !== undefined ? { ack } : {}) }] });
+    for (let t = 0; t < 10; t++) val(await frame(t));
+    expect(writes).toBe(1);
+    io.clock.t += 2;
+    val(await frame(10));
+    expect(writes).toBe(2);
+    val(await frame(11, 3));
+    expect(writes).toBe(3);
+    val(await frame(12, 3));
+    expect(writes).toBe(3);
+    const rec = (await io.get(`r_${plan.id}`))[1] as RaidRecord;
+    expect(rec.hostAck).toBe(3);
+    expect(rec.hostT).toBe(Math.floor(io.now()));
+  });
 
   it('the defender takes it, inputs relay, the host reports; the service replays and settles', async () => {
     const { io, A, B, wa, wb, tok } = await livePair();
@@ -395,6 +442,13 @@ describe('live raids over the relay', () => {
     const fin = val<{ status: string; outcome: { hash: number } }>(await B.finish({ raid: plan.id, log: host.log, claim: { hash: host.outcome!.hash } }));
     expect(fin.status).toBe('done');
     expect(fin.outcome.hash).toBe(host.outcome!.hash);
+    // the host's last frames can land after its finish: they still reach the raider's mirror; nothing more reaches the host
+    const before = val<{ next: number }>(await A.liveRecv({ raid: plan.id, from: 0 })).next;
+    const late = val<{ n: number; over?: boolean }>(await B.liveSend({ raid: plan.id, msgs: [{ f: [[host.tick, []]], ack: from }] }));
+    expect(late.over).toBe(true);
+    expect(late.n).toBe(before + 1);
+    expect(val<{ msgs: unknown[]; status: string }>(await A.liveRecv({ raid: plan.id, from: before }))).toMatchObject({ msgs: [{ f: [[host.tick, []]] }], status: 'done' });
+    expect(val<{ n: number; over?: boolean }>(await A.liveSend({ raid: plan.id, msgs: [{ ins: [] }] }))).toEqual({ n: 0, over: true });
     // only the host reports a live raid
     expect((await A.finish({ raid: plan.id, log: [], claim: {} })).ok).toBe(false);
     expect((await doc(io, A)).entries.some((e) => e.id === `${plan.id}:done` && e.live)).toBe(true);

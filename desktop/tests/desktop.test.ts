@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { installDesktopStorage } from '../../src/platform/desktop';
 import type { DesktopApi } from '../../src/platform/types';
 import { FileStore, keyFor, targetFor } from '../src/store';
-import { parseZenith } from '../src/zenith';
+import { nextZenith, parseZenith, redactZenith } from '../src/zenith';
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -152,5 +152,21 @@ describe('Zenith launch arguments', () => {
     expect(parseZenith(['--zenith-user=<script>#1', '--zenith-party=nope:1', '--zenith-role=admin', '--zenith-user', 'Bob#1234'])).toEqual({
       launcher: false, user: null, party: null, role: null,
     });
+  });
+  const JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ4IiwiZXhwIjoxfQ.c2lnbmF0dXJlc2ln';
+  const JWT2 = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ5IiwiZXhwIjoyfQ.c2lnbmF0dXJlc2ln';
+  it('the game token: the environment first, then --zenith-token; junk is dropped; never in the log line', () => {
+    expect(parseZenith(['--zenith-user=Ada#1'], { ZENITH_TOKEN: JWT }).token).toBe(JWT);
+    expect(parseZenith([`--zenith-token=${JWT2}`], { ZENITH_TOKEN: JWT }).token).toBe(JWT);
+    expect(parseZenith([`--zenith-token=${JWT2}`]).token).toBe(JWT2);
+    expect(parseZenith(['--zenith-token=a.b.c', '--zenith-token=x'], { ZENITH_TOKEN: 'nope' }).token).toBeUndefined();
+    expect(JSON.stringify(redactZenith(parseZenith([], { ZENITH_TOKEN: JWT })))).not.toContain(JWT);
+  });
+  it('a later token-only launch refreshes the token and keeps the player; a new launch replaces it all', () => {
+    const first = parseZenith(['--zenith-user=Ada#1234', '--zenith-launcher=1'], { ZENITH_TOKEN: JWT });
+    const kept = nextZenith(first, parseZenith([`--zenith-token=${JWT2}`]));
+    expect(kept).toEqual({ ...first, token: JWT2 });
+    const party = parseZenith(['--zenith-user=Ada#1234', '--zenith-party=3f2a9c1e-8b7d-4e6f-9a0b-1c2d3e4f5a6b:3', '--zenith-role=member']);
+    expect(nextZenith(first, party)).toEqual(party);
   });
 });

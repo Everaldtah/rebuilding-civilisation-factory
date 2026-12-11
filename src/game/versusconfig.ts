@@ -1,8 +1,10 @@
 // Where the game finds the Versus service (browser and desktop): the local node for development and two-player tests
 // (?versus=http://127.0.0.1:8790&vsuser=Name, or the Versus window's "Local node" form, kept in localStorage), or
-// Zenith.net once the service is deployed and the launcher passes a short-lived token (docs/ZENITH_VERSUS.md "Auth":
-// --zenith-token, not passed today, so production stays off until then).
+// Zenith.net once the service is deployed (ZENITH_VERSUS_URL) AND the launcher passed a short-lived token
+// (docs/ZENITH_VERSUS.md "Auth"): both are needed, either one alone keeps Versus off. The token is kept fresh by
+// src/net/zenithtoken.ts (shared with the store).
 import { httpTransport, VersusClient } from '../net/versus';
+import { zenithToken } from '../net/zenithtoken';
 import type { DesktopApi } from '../platform/types';
 import { VersusLink, type LinkHost } from './versus';
 
@@ -81,7 +83,9 @@ export async function createLink(host: LinkHost, env: VersusEnv): Promise<Versus
       /* the link shows the error */
     }
   }
-  const client = new VersusClient(httpTransport(env.url, () => token));
+  // production: read the shared holder on every request, so a refreshed (or launcher-pushed) token is used at once
+  const zt = env.dev ? undefined : zenithToken(env.url);
+  const client = new VersusClient(httpTransport(env.url, () => zt?.get() ?? token));
   const link = new VersusLink(host, { client, name: env.user, where: env.dev ? `Local node ${env.url}` : 'Zenith.net' });
   await link.connect();
   return link;

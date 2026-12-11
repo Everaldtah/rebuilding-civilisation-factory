@@ -56,6 +56,16 @@ export function parseZenith(argv: readonly string[], env: Record<string, string 
   return z;
 }
 
+/**
+ * A later launch (second instance) seen by the running game. The launcher hands a running game a fresh token with
+ * --zenith-token alone: that only replaces the token and keeps who is playing. Anything else is a new launch (a party
+ * "Play together") and replaces it all.
+ */
+export function nextZenith(prev: ZenithLaunch, next: ZenithLaunch): ZenithLaunch {
+  const tokenOnly = next.token !== undefined && !next.launcher && next.user === null && next.party === null && next.role === null;
+  return tokenOnly ? { ...prev, token: next.token } : next;
+}
+
 export function hasZenith(z: ZenithLaunch): boolean {
   return z.launcher || z.user !== null || z.party !== null || z.role !== null || z.token !== undefined;
 }

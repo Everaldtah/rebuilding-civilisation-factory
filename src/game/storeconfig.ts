@@ -4,8 +4,8 @@
 //   mock    ?store=mock on a loopback page only (http://127.0.0.1 or localhost: the dev server, the e2e harness): the
 //           real store service runs IN THE PAGE over the in-memory storage with the MockProvider. No money, no network;
 //           mock purchases complete in the Store window's mock checkout and go through the same signed-webhook path
-//   remote  the Zenith.net store API (STORE_URL, set by the lead at deploy time) with the Zenith.net account token the
-//           launcher passes (docs/ZENITH_VERSUS.md "Auth": not passed today, so this stays off until then)
+//   remote  the Zenith.net store API (STORE_URL, set by the lead at deploy time) with the Zenith.net game token the
+//           launcher passes (docs/ZENITH_VERSUS.md "Auth"; kept fresh by src/net/zenithtoken.ts). Both are needed.
 // The desktop app never runs the mock: its page is app://rc, not loopback.
 import type { DesktopApi } from '../platform/types';
 

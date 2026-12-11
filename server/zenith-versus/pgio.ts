@@ -1,16 +1,88 @@
-// DRAFT (not run against a real database): the production Io for Zenith.net. Docs and rankings in Supabase Postgres
-// (tables + rpcs from migration.sql, called through PostgREST with the service-role key), maps / locks / directories /
-// the live relay in Upstash Redis (REST API). Plain fetch, no new dependencies. The in-memory twin is memio.ts; the
-// flows are tested against that. docs/ZENITH_VERSUS.md "Deploy" says how the lead wires and checks this on staging.
+// The production Io for Zenith.net. Docs and rankings in Supabase Postgres (tables + rpcs from migration.sql, called
+// through PostgREST with the service-role key), maps / locks / directories / the live relay in Redis. Plain fetch, no
+// new dependencies. The in-memory twin is memio.ts; the flows are tested against that, and this file was first run
+// against a real Postgres + Redis on the staging copy (docs/ZENITH_VERSUS.md "Deploy").
+//
+// Redis: ONE command layer (the command arrays below) over a thin transport. Production uses Upstash's REST API
+// (upstashRest); a plain Redis server over TCP (staging: Redis Cloud) goes through a client's raw command call
+// (sendCommandTransport). Both see exactly the same commands; tests/versus_pgio.test.ts pins the REST request shape.
 import type { DirRow, Io, Json, OrderedRow } from './io';
+
+/** A Redis command as an array (the same arrays for every transport). */
+export type RedisCmd = (string | number)[];
+
+/** How the commands reach Redis. Never throws: ok = false on any failure. */
+export interface RedisTransport {
+  /** one command: its reply */
+  cmd(c: RedisCmd): Promise<[boolean, unknown]>;
+  /** several commands in one round trip (a pipeline, not a transaction): the replies in order; ok = false if any failed */
+  pipe(cs: RedisCmd[]): Promise<[boolean, unknown[]]>;
+}
+
+/**
+ * Upstash's REST API (https://upstash.com/docs/redis/features/restapi): POST <url> with the command as a JSON array;
+ * POST <url>/pipeline with a JSON array of commands; `Authorization: Bearer <token>`. A command answers
+ * `{ result }` or `{ error }`; a pipeline answers an array of those.
+ */
+export function upstashRest(url: string, token: string, fetchFn: typeof fetch = fetch): RedisTransport {
+  const base = url.replace(/\/+$/, '');
+  const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  return {
+    async cmd(c) {
+      try {
+        const r = await fetchFn(base, { method: 'POST', headers, body: JSON.stringify(c) });
+        if (!r.ok) return [false, undefined];
+        const j = (await r.json()) as { result?: unknown; error?: string };
+        return j.error ? [false, undefined] : [true, j.result];
+      } catch {
+        return [false, undefined];
+      }
+    },
+    async pipe(cs) {
+      try {
+        const r = await fetchFn(`${base}/pipeline`, { method: 'POST', headers, body: JSON.stringify(cs) });
+        if (!r.ok) return [false, []];
+        const j = (await r.json()) as { result?: unknown; error?: string }[];
+        if (!Array.isArray(j) || j.length !== cs.length || j.some((x) => x.error)) return [false, []];
+        return [true, j.map((x) => x.result)];
+      } catch {
+        return [false, []];
+      }
+    },
+  };
+}
+
+/**
+ * A Redis server over TCP through a client's raw command call, e.g. node-redis `(args) => client.sendCommand(args)`.
+ * Arguments go as strings. A pipeline is the commands issued together (node-redis pipelines commands sent in the same
+ * tick); like Upstash's /pipeline it is not atomic.
+ */
+export function sendCommandTransport(send: (args: string[]) => Promise<unknown>): RedisTransport {
+  const one = async (c: RedisCmd): Promise<[boolean, unknown]> => {
+    try {
+      return [true, await send(c.map(String))];
+    } catch {
+      return [false, undefined];
+    }
+  };
+  return {
+    cmd: one,
+    async pipe(cs) {
+      const all = await Promise.all(cs.map(one));
+      return all.every(([ok]) => ok) ? [true, all.map(([, v]) => v)] : [false, []];
+    },
+  };
+}
 
 export interface PgIoOpts {
   supabaseUrl: string;
   /** the service-role key: server side only, never in the game */
   serviceKey: string;
-  redisUrl: string;
-  redisToken: string;
-  /** Redis key prefix (one Upstash database may serve several games) */
+  /** Redis: a transport, or Upstash REST credentials (production) */
+  redis?: RedisTransport;
+  redisUrl?: string;
+  redisToken?: string;
+  /** Redis key prefix (one Redis database may serve several games) */
   prefix?: string;
   fetch?: typeof fetch;
   now?: () => number;
@@ -29,6 +101,8 @@ export function pgIo(o: PgIoOpts): Io {
   const tries = o.retries ?? 6;
   const sb = o.supabaseUrl.replace(/\/+$/, '');
   const hdr = { apikey: o.serviceKey, authorization: `Bearer ${o.serviceKey}`, 'content-type': 'application/json' };
+  const rt = o.redis ?? (o.redisUrl && o.redisToken ? upstashRest(o.redisUrl, o.redisToken, f) : undefined);
+  if (!rt) throw new Error('pgIo: no Redis (pass `redis`, or `redisUrl` + `redisToken`)');
 
   async function rest<T>(path: string, init?: RequestInit): Promise<[boolean, T | undefined]> {
     try {
@@ -42,27 +116,8 @@ export function pgIo(o: PgIoOpts): Io {
   }
   const rpc = <T>(fn: string, args: Record<string, unknown>) => rest<T>(`rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
 
-  async function redis<T>(cmd: (string | number)[]): Promise<[boolean, T | undefined]> {
-    try {
-      const r = await f(o.redisUrl, { method: 'POST', headers: { authorization: `Bearer ${o.redisToken}`, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
-      if (!r.ok) return [false, undefined];
-      const j = (await r.json()) as { result?: T; error?: string };
-      return j.error ? [false, undefined] : [true, j.result];
-    } catch {
-      return [false, undefined];
-    }
-  }
-  async function pipe(cmds: (string | number)[][]): Promise<[boolean, unknown[]]> {
-    try {
-      const r = await f(`${o.redisUrl.replace(/\/+$/, '')}/pipeline`, { method: 'POST', headers: { authorization: `Bearer ${o.redisToken}`, 'content-type': 'application/json' }, body: JSON.stringify(cmds) });
-      if (!r.ok) return [false, []];
-      const j = (await r.json()) as { result?: unknown; error?: string }[];
-      if (j.some((x) => x.error)) return [false, []];
-      return [true, j.map((x) => x.result)];
-    } catch {
-      return [false, []];
-    }
-  }
+  const redis = <T>(cmd: RedisCmd) => rt.cmd(cmd) as Promise<[boolean, T | undefined]>;
+  const pipe = (cmds: RedisCmd[]) => rt.pipe(cmds);
   const parse = (s: unknown): Json => (typeof s === 'string' ? JSON.parse(s) : undefined);
   // compare-and-set on a Redis string (old raw value or '' for none), with a TTL
   const CAS = "local c = redis.call('GET', KEYS[1]) or '' if c == ARGV[1] then if ARGV[2] == '' then redis.call('DEL', KEYS[1]) else redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3]) end return 1 end return 0";

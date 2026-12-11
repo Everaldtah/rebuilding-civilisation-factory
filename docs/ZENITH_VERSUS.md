@@ -274,7 +274,16 @@ Today the Zenith.net launcher starts the desktop game with `--zenith-user=Name#1
    that exists, Versus runs only in the desktop build.
 
 The service never stores the token. It stores the `vid` (a keyed hash of the uid), so Versus data cannot be joined
-to accounts without the service secret.
+to accounts without the service secret. (The profile doc used to keep the uid as well; it no longer does, and a test
+pins that: tests/versus_pgio.test.ts "what the service stores".)
+
+**Built (on a Zenith.net branch, tested on staging; not live).** Zenith.net mints the token (15 minutes, HS256, `aud`
+`rc-versus`) and answers refreshes until 12 hours after the launcher's sign-in, refusing banned or deleted accounts
+(and, once its session-check migration is on the live database, signed-out sessions). The launcher passes it in the
+`ZENITH_TOKEN` environment variable (never on disk or in the process list) and hands a running game a fresh one as
+`--zenith-token` every 6 hours. In this repo desktop/src/zenith.ts reads both, the preload exposes
+`rcDesktop.zenith.token`, and src/net/zenithtoken.ts keeps it fresh in memory (refresh 5 minutes before `exp`, the
+launcher's hand-overs win) for both Versus and the store. The browser build (item 5) is still to do.
 
 ## Rate limits and sizes
 
@@ -293,8 +302,11 @@ Recommended at the edge (Vercel firewall or middleware): 120 requests a minute p
 
 ## Deploy (the lead)
 
-Nothing below has been done. Use a **staging** Supabase project and Redis database first; never point a test at the
-live ones.
+Steps 1-5 and 7 are built on a Zenith.net branch and run on a staging Supabase project and Redis database (the lead's
+notes have the resources and the go-live commands); nothing is live. The Zenith.net side names its settings
+`VERSUS_*` (its own Supabase and Redis next to the site's), copies this code with its sync script (recording the
+commit), and runs step 7 with `tools/versus-e2e.mjs --url` against a staging-only dev sign-in. Never point a test at
+the live database.
 
 1. **Secrets** (Zenith.net project environment, server only):
    - `VERSUS_SECRET`: 32 random bytes. It keys vids, tokens and seeds; rotating it orphans every player's Versus data.
@@ -343,8 +355,16 @@ live ones.
 
 ## Known gaps
 
-- `pgio.ts` and `migration.sql` are drafts. They typecheck, but have never run against Postgres or Redis.
-  `memio.ts` is the tested twin. Run the flows on staging before trusting them.
+- `pgio.ts` and `migration.sql` have run on a staging stack: a free Supabase project, Redis Cloud over TCP (the
+  `sendCommand` transport), and a Vercel preview. The staging e2e (`tools/versus-e2e.mjs --url`) passed there: an
+  async raid settled, a live raid kept lockstep over the relay with the service's replay matching, and upkeep closed an
+  abandoned raid. The Upstash REST transport (`upstashRest`) is pinned by unit tests only (tests/versus_pgio.test.ts):
+  run the staging e2e once against an Upstash database before production uses it.
+- Two live-raid bugs only showed over a real network, and both are fixed. First, every host frame send rewrote the
+  raid record, so the record writes starved settle's final write; the host's stamp is now throttled to every 2 s or
+  when the ack moves, and settle answers 503 if the final write fails. Second, overlapping relay sends could land
+  out of order. Now sends go one at a time, the mirror steps frames by their tick, and host frames that arrive after
+  the finish still reach the mirror. The local e2e reproduces this network with `--jitter 400`.
 - The settle flow is a chain of per-doc transactions, not one transaction across docs. Every step is idempotent (ids,
   `Profile.booked`), and the raid record changes to `done` last, so a crash mid-settle is repaired by the next
   `finish`, `close` or upkeep.

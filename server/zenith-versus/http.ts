@@ -4,6 +4,7 @@
 // only: no framework.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { GameDb } from '../../src/sim/db';
+import { safeEqual } from './hmac';
 import type { Io } from './io';
 import { keyed, ROUTES, upkeep, vidOf, VersusService, type Account, type AllianceHooks, type Reply } from './versus';
 
@@ -38,7 +39,7 @@ export function devAuth(secret: string): (token: string) => Account | undefined 
     const [kind, u, d, sig] = token.split('.');
     if (kind !== 'dev' || !u || !d || !sig) return undefined;
     const user = decodeURIComponent(u);
-    if (keyed(secret, `dev:${user}:${d}`) !== sig) return undefined;
+    if (!safeEqual(keyed(secret, `dev:${user}:${d}`), sig)) return undefined;
     return { uid: `dev:${user.toLowerCase()}`, name: user, ageDays: Number(d) || 0 };
   };
 }
