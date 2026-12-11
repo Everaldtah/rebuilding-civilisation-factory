@@ -7558,7 +7558,19 @@
     "layers": [
      "deep",
      "water"
-    ]
+    ],
+    "waterAnim": {
+     "file": "terrain/methane_anim.png",
+     "height": "terrain/methane_height.png",
+     "size": 256,
+     "frames": 16,
+     "cols": 4,
+     "fps": 4,
+     "tiles": true,
+     "loops": true,
+     "strength": 0.4,
+     "use": "as _terrain.waterAnim but for this liquid: slow, low swells (play at fps 4, light at strength 0.4); amber glints from the height on the crests"
+    }
    },
    "uranus_glacier": {
     "name": "Miranda: Glacier",
@@ -9188,12 +9200,12 @@
  },
  "aldric": {
   "file": "characters/aldric.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/aldric_shadow.png",
@@ -9227,9 +9239,9 @@
   "lo": {
    "file": "lo/characters/aldric.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/aldric_shadow.png"
   }
@@ -9282,12 +9294,12 @@
  },
  "amara": {
   "file": "characters/amara.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/amara_shadow.png",
@@ -9321,21 +9333,21 @@
   "lo": {
    "file": "lo/characters/amara.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/amara_shadow.png"
   }
  },
  "ambrose": {
   "file": "characters/ambrose.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/ambrose_shadow.png",
@@ -9369,9 +9381,9 @@
   "lo": {
    "file": "lo/characters/ambrose.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/ambrose_shadow.png"
   }
@@ -9607,11 +9619,11 @@
  "bastor": {
   "file": "characters/bastor.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/bastor_shadow.png",
@@ -9645,9 +9657,9 @@
   "lo": {
    "file": "lo/characters/bastor.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/bastor_shadow.png"
   }
@@ -9655,11 +9667,11 @@
  "bea": {
   "file": "characters/bea.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/bea_shadow.png",
@@ -9693,9 +9705,9 @@
   "lo": {
    "file": "lo/characters/bea.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/bea_shadow.png"
   }
@@ -10098,11 +10110,11 @@
  "bram": {
   "file": "characters/bram.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/bram_shadow.png",
@@ -10136,9 +10148,9 @@
   "lo": {
    "file": "lo/characters/bram.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/bram_shadow.png"
   }
@@ -10146,11 +10158,11 @@
  "brask": {
   "file": "characters/brask.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/brask_shadow.png",
@@ -10184,9 +10196,9 @@
   "lo": {
    "file": "lo/characters/brask.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/brask_shadow.png"
   }
@@ -10941,6 +10953,30 @@
    "shadow": "lo/buildings/crater_habitat_shadow.png"
   }
  },
+ "crater_rim": {
+  "file": "terrain/crater_rim.png",
+  "frames": 1,
+  "fps": 0,
+  "frameW": 64,
+  "frameH": 64,
+  "anchorX": 0,
+  "anchorY": 0,
+  "size": 64,
+  "pieces": 16,
+  "variations": 3,
+  "cellsW": 1,
+  "cellsH": 1,
+  "index": "TL*1 + TR*2 + BR*4 + BL*8 (bit = crater-floor cell at that corner)",
+  "use": "dual-grid overlay over the ground tiles (pieces centred on cell corners, as _terrain.transitions): floor tint, north-west wall in shadow, south-east wall lit, the raised rim outside; replaces drawCraters. Pick the variation row by hash of the corner",
+  "lo": {
+   "file": "lo/terrain/crater_rim.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 0.0,
+   "anchorY": 0.0,
+   "ppc": 32
+  }
+ },
  "cryobot_rig": {
   "file": "buildings/cryobot_rig.png",
   "frameW": 263,
@@ -11036,12 +11072,12 @@
  },
  "dario": {
   "file": "characters/dario.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/dario_shadow.png",
@@ -11075,9 +11111,9 @@
   "lo": {
    "file": "lo/characters/dario.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/dario_shadow.png"
   }
@@ -11123,6 +11159,54 @@
    "shadow": "lo/buildings/dawnwater_plant_shadow.png"
   }
  },
+ "deck_edge": {
+  "file": "terrain/deck_edge.png",
+  "frames": 1,
+  "fps": 0,
+  "frameW": 64,
+  "frameH": 64,
+  "anchorX": 0,
+  "anchorY": 0,
+  "size": 64,
+  "pieces": 16,
+  "variations": 3,
+  "cellsW": 1,
+  "cellsH": 1,
+  "facePx": 26,
+  "trimPx": 6,
+  "index": "TL*1 + TR*2 + BR*4 + BL*8 (bit = deck cell at that corner)",
+  "use": "dual-grid overlay over the deck plating (pieces centred on cell corners): the steel trim round the deck and its front face hanging over the void below the south edges (26 px = 0.4 cell); replaces drawPlating's trim and faces for decks",
+  "lo": {
+   "file": "lo/terrain/deck_edge.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 0.0,
+   "anchorY": 0.0,
+   "ppc": 32
+  }
+ },
+ "deck_plate": {
+  "file": "terrain/deck_plate.png",
+  "frames": 1,
+  "fps": 0,
+  "frameW": 256,
+  "frameH": 256,
+  "anchorX": 0,
+  "anchorY": 0,
+  "cellsW": 4,
+  "cellsH": 4,
+  "tiles": true,
+  "neutral": true,
+  "use": "deck cells' plating, tiled by world position (cell (cx, cy) -> ((cx*64) mod 256, (cy*64) mod 256)); neutral grey: multiply by the deck colour (Venus d8d2c0, the yard cfd8dc)",
+  "lo": {
+   "file": "lo/terrain/deck_plate.png",
+   "frameW": 128,
+   "frameH": 128,
+   "anchorX": 0.0,
+   "anchorY": 0.0,
+   "ppc": 32
+  }
+ },
  "deco_boulder": {
   "file": "terrain/deco_boulder.png",
   "frameW": 70,
@@ -11151,11 +11235,11 @@
  },
  "deco_crater": {
   "file": "terrain/deco_crater.png",
-  "frameW": 122,
-  "frameH": 130,
+  "frameW": 120,
+  "frameH": 132,
   "frames": 1,
   "fps": 0,
-  "anchorX": 61,
+  "anchorX": 60,
   "anchorY": 65,
   "cellsW": 1.0,
   "cellsH": 1.0,
@@ -11167,9 +11251,9 @@
   "moon": true,
   "lo": {
    "file": "lo/terrain/deco_crater.png",
-   "frameW": 61,
-   "frameH": 65,
-   "anchorX": 30.5,
+   "frameW": 60,
+   "frameH": 66,
+   "anchorX": 30.0,
    "anchorY": 32.5,
    "ppc": 32
   }
@@ -11177,11 +11261,11 @@
  "deco_crater_small": {
   "file": "terrain/deco_crater_small.png",
   "frameW": 64,
-  "frameH": 60,
+  "frameH": 56,
   "frames": 1,
   "fps": 0,
   "anchorX": 32,
-  "anchorY": 30,
+  "anchorY": 28,
   "cellsW": 1.0,
   "cellsH": 1.0,
   "rows": [
@@ -11193,9 +11277,9 @@
   "lo": {
    "file": "lo/terrain/deco_crater_small.png",
    "frameW": 32,
-   "frameH": 30,
+   "frameH": 28,
    "anchorX": 16.0,
-   "anchorY": 15.0,
+   "anchorY": 14.0,
    "ppc": 32
   }
  },
@@ -11960,6 +12044,47 @@
    "shadow": "lo/buildings/dune_harvester_shadow.png"
   }
  },
+ "dyson_collector": {
+  "file": "voyage/dyson_collector.png",
+  "frames": 2,
+  "fps": 2,
+  "frameW": 12,
+  "frameH": 8,
+  "anchorX": 6,
+  "anchorY": 4,
+  "cellsW": 0.1875,
+  "cellsH": 0.125,
+  "rows": [
+   "energy",
+   "defense",
+   "logistics"
+  ],
+  "pixelArt": true,
+  "use": "one collector of the swarm (row = its category tint); frame 1 = the glint, show it now and then per collector; draw unsmoothed"
+ },
+ "dyson_shell": {
+  "file": "voyage/dyson_shell.png",
+  "frames": 8,
+  "cols": 4,
+  "fps": 2,
+  "frameW": 1024,
+  "frameH": 1024,
+  "anchorX": 512,
+  "anchorY": 512,
+  "radiusPx": 430,
+  "cellsW": 16,
+  "cellsH": 16,
+  "loops": true,
+  "use": "the completed Dyson swarm round the Sun (replaces the Sun's disc); anchor = the Sun's centre, scale by radiusPx; 8 frames in a 4 x 2 grid (cols 4), slow turn, loops",
+  "lo": {
+   "file": "lo/voyage/dyson_shell.png",
+   "frameW": 512,
+   "frameH": 512,
+   "anchorX": 256.0,
+   "anchorY": 256.0,
+   "ppc": 32
+  }
+ },
  "electric_lamp": {
   "file": "buildings/electric_lamp.png",
   "frameW": 105,
@@ -12034,11 +12159,11 @@
  "elodie": {
   "file": "characters/elodie.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/elodie_shadow.png",
@@ -12072,9 +12197,9 @@
   "lo": {
    "file": "lo/characters/elodie.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/elodie_shadow.png"
   }
@@ -12257,12 +12382,12 @@
  },
  "ezra": {
   "file": "characters/ezra.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/ezra_shadow.png",
@@ -12296,9 +12421,9 @@
   "lo": {
    "file": "lo/characters/ezra.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/ezra_shadow.png"
   }
@@ -12370,12 +12495,12 @@
  },
  "felix": {
   "file": "characters/felix.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/felix_shadow.png",
@@ -12409,9 +12534,9 @@
   "lo": {
    "file": "lo/characters/felix.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/felix_shadow.png"
   }
@@ -12419,11 +12544,11 @@
  "fenn": {
   "file": "characters/fenn.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/fenn_shadow.png",
@@ -12457,9 +12582,9 @@
   "lo": {
    "file": "lo/characters/fenn.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/fenn_shadow.png"
   }
@@ -12849,12 +12974,12 @@
  },
  "gunnar": {
   "file": "characters/gunnar.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/gunnar_shadow.png",
@@ -12888,9 +13013,9 @@
   "lo": {
    "file": "lo/characters/gunnar.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/gunnar_shadow.png"
   }
@@ -13016,11 +13141,11 @@
  "haskel": {
   "file": "characters/haskel.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/haskel_shadow.png",
@@ -13054,9 +13179,9 @@
   "lo": {
    "file": "lo/characters/haskel.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/haskel_shadow.png"
   }
@@ -13260,11 +13385,11 @@
  "ilo": {
   "file": "characters/ilo.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/ilo_shadow.png",
@@ -13298,9 +13423,9 @@
   "lo": {
    "file": "lo/characters/ilo.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/ilo_shadow.png"
   }
@@ -21168,11 +21293,11 @@
  "ivo": {
   "file": "characters/ivo.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/ivo_shadow.png",
@@ -21206,9 +21331,9 @@
   "lo": {
    "file": "lo/characters/ivo.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/ivo_shadow.png"
   }
@@ -21216,11 +21341,11 @@
  "kesi": {
   "file": "characters/kesi.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/kesi_shadow.png",
@@ -21254,9 +21379,9 @@
   "lo": {
    "file": "lo/characters/kesi.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/kesi_shadow.png"
   }
@@ -21568,11 +21693,11 @@
  "liorah": {
   "file": "characters/liorah.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/liorah_shadow.png",
@@ -21606,9 +21731,9 @@
   "lo": {
    "file": "lo/characters/liorah.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/liorah_shadow.png"
   }
@@ -21860,11 +21985,11 @@
  "lucia": {
   "file": "characters/lucia.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/lucia_shadow.png",
@@ -21898,9 +22023,9 @@
   "lo": {
    "file": "lo/characters/lucia.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/lucia_shadow.png"
   }
@@ -22007,11 +22132,11 @@
  "marisol": {
   "file": "characters/marisol.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/marisol_shadow.png",
@@ -22045,9 +22170,9 @@
   "lo": {
    "file": "lo/characters/marisol.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/marisol_shadow.png"
   }
@@ -22076,11 +22201,11 @@
  "marlow": {
   "file": "characters/marlow.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/marlow_shadow.png",
@@ -22114,9 +22239,9 @@
   "lo": {
    "file": "lo/characters/marlow.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/marlow_shadow.png"
   }
@@ -22406,11 +22531,11 @@
  "nadia": {
   "file": "characters/nadia.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/nadia_shadow.png",
@@ -22444,21 +22569,21 @@
   "lo": {
    "file": "lo/characters/nadia.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/nadia_shadow.png"
   }
  },
  "nico": {
   "file": "characters/nico.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/nico_shadow.png",
@@ -22492,9 +22617,9 @@
   "lo": {
    "file": "lo/characters/nico.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/nico_shadow.png"
   }
@@ -22502,11 +22627,11 @@
  "nim": {
   "file": "characters/nim.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/nim_shadow.png",
@@ -22540,9 +22665,9 @@
   "lo": {
    "file": "lo/characters/nim.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/nim_shadow.png"
   }
@@ -22750,11 +22875,11 @@
  },
  "node_ice": {
   "file": "nodes/node_ice.png",
-  "frameW": 44,
+  "frameW": 46,
   "frameH": 40,
   "frames": 4,
   "fps": 0,
-  "anchorX": 20,
+  "anchorX": 22,
   "anchorY": 20,
   "cellsW": 1.0,
   "cellsH": 1.0,
@@ -22768,9 +22893,9 @@
   "moon": true,
   "lo": {
    "file": "lo/nodes/node_ice.png",
-   "frameW": 22,
+   "frameW": 23,
    "frameH": 20,
-   "anchorX": 10.0,
+   "anchorX": 11.0,
    "anchorY": 10.0,
    "ppc": 32,
    "shadow": "lo/nodes/node_ice_shadow.png"
@@ -22923,7 +23048,7 @@
  },
  "node_pile_mars_regolith": {
   "file": "nodes/node_pile_mars_regolith.png",
-  "frameW": 58,
+  "frameW": 60,
   "frameH": 54,
   "frames": 4,
   "fps": 0,
@@ -22942,7 +23067,7 @@
   "lookup": "node_<kind>_<item> before node_<kind>",
   "lo": {
    "file": "lo/nodes/node_pile_mars_regolith.png",
-   "frameW": 29,
+   "frameW": 30,
    "frameH": 27,
    "anchorX": 14.0,
    "anchorY": 13.0,
@@ -22952,11 +23077,11 @@
  },
  "node_pile_mercury_regolith": {
   "file": "nodes/node_pile_mercury_regolith.png",
-  "frameW": 58,
-  "frameH": 52,
+  "frameW": 60,
+  "frameH": 54,
   "frames": 4,
   "fps": 0,
-  "anchorX": 28,
+  "anchorX": 30,
   "anchorY": 26,
   "cellsW": 1.0,
   "cellsH": 1.0,
@@ -22971,9 +23096,9 @@
   "lookup": "node_<kind>_<item> before node_<kind>",
   "lo": {
    "file": "lo/nodes/node_pile_mercury_regolith.png",
-   "frameW": 29,
-   "frameH": 26,
-   "anchorX": 14.0,
+   "frameW": 30,
+   "frameH": 27,
+   "anchorX": 15.0,
    "anchorY": 13.0,
    "ppc": 32,
    "shadow": "lo/nodes/node_pile_mercury_regolith_shadow.png"
@@ -23194,12 +23319,12 @@
  },
  "orlo": {
   "file": "characters/orlo.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/orlo_shadow.png",
@@ -23233,9 +23358,9 @@
   "lo": {
    "file": "lo/characters/orlo.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/orlo_shadow.png"
   }
@@ -23330,12 +23455,12 @@
  },
  "pell": {
   "file": "characters/pell.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/pell_shadow.png",
@@ -23369,9 +23494,9 @@
   "lo": {
    "file": "lo/characters/pell.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/pell_shadow.png"
   }
@@ -23496,6 +23621,56 @@
    "shadow": "lo/buildings/planetary_drill_shadow.png"
   }
  },
+ "platform_edge": {
+  "file": "terrain/platform_edge.png",
+  "deep": "terrain/platform_edge_deep.png",
+  "frames": 1,
+  "fps": 0,
+  "frameW": 64,
+  "frameH": 64,
+  "anchorX": 0,
+  "anchorY": 0,
+  "size": 64,
+  "pieces": 16,
+  "variations": 3,
+  "cellsW": 1,
+  "cellsH": 1,
+  "facePx": 7,
+  "deepFacePx": 26,
+  "trimPx": 8,
+  "index": "TL*1 + TR*2 + BR*4 + BL*8 (bit = platform cell at that corner)",
+  "use": "dual-grid overlay over the platform floor: the bolted steel frame, a thin slab face and a drop shadow on the ground (file); over the void use `deep` (deep face, no shadow)",
+  "lo": {
+   "file": "lo/terrain/platform_edge.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 0.0,
+   "anchorY": 0.0,
+   "ppc": 32,
+   "deep": "lo/terrain/platform_edge_deep.png"
+  }
+ },
+ "platform_plate": {
+  "file": "terrain/platform_plate.png",
+  "frames": 1,
+  "fps": 0,
+  "frameW": 256,
+  "frameH": 256,
+  "anchorX": 0,
+  "anchorY": 0,
+  "cellsW": 4,
+  "cellsH": 4,
+  "tiles": true,
+  "use": "Colony Platform floor cells, tiled by world position (as deck_plate); the panels line up with the platform's 2 x 2-cell joints when platforms sit on even cells",
+  "lo": {
+   "file": "lo/terrain/platform_plate.png",
+   "frameW": 128,
+   "frameH": 128,
+   "anchorX": 0.0,
+   "anchorY": 0.0,
+   "ppc": 32
+  }
+ },
  "player_eva": {
   "file": "characters/player_eva.png",
   "frameW": 94,
@@ -23542,6 +23717,48 @@
    "anchorY": 36.0,
    "ppc": 32,
    "shadow": "lo/characters/player_eva_shadow.png"
+  }
+ },
+ "plume_geyser": {
+  "file": "voyage/plume_geyser.png",
+  "frames": 8,
+  "fps": 6,
+  "frameW": 128,
+  "frameH": 448,
+  "anchorX": 34,
+  "anchorY": 442,
+  "cellsW": 2,
+  "cellsH": 7,
+  "loops": true,
+  "use": "the plume standing on its vent (anchor = the vent mouth), drawn after the buildings of its row; frames loop",
+  "lo": {
+   "file": "lo/voyage/plume_geyser.png",
+   "frameW": 64,
+   "frameH": 224,
+   "anchorX": 17.0,
+   "anchorY": 221.0,
+   "ppc": 32
+  }
+ },
+ "plume_vapour": {
+  "file": "voyage/plume_vapour.png",
+  "frames": 8,
+  "fps": 6,
+  "frameW": 128,
+  "frameH": 448,
+  "anchorX": 34,
+  "anchorY": 442,
+  "cellsW": 2,
+  "cellsH": 7,
+  "loops": true,
+  "use": "the plume standing on its vent (anchor = the vent mouth), drawn after the buildings of its row; frames loop",
+  "lo": {
+   "file": "lo/voyage/plume_vapour.png",
+   "frameW": 64,
+   "frameH": 224,
+   "anchorX": 17.0,
+   "anchorY": 221.0,
+   "ppc": 32
   }
  },
  "power_plant": {
@@ -24214,6 +24431,60 @@
    "shadow": "lo/buildings/rocket_assembly_shadow.png"
   }
  },
+ "rocket_daybreak": {
+  "file": "voyage/rocket_daybreak.png",
+  "frameW": 286,
+  "frameH": 662,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 143.2,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb"
+  ],
+  "view": "side",
+  "ppu": 54.05,
+  "bodyPx": 400.0,
+  "tierScale": 1.7,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_daybreak.png",
+   "frameW": 143,
+   "frameH": 331,
+   "anchorX": 71.6,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_daybreak_rear": {
+  "file": "voyage/rocket_daybreak_rear.png",
+  "frameW": 254,
+  "frameH": 130,
+  "frames": 4,
+  "fps": 10,
+  "anchorX": 127.19999999999999,
+  "anchorY": 85.9,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 70,
+  "bodyRadiusPx": 35.0,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_daybreak_rear.png",
+   "frameW": 127,
+   "frameH": 65,
+   "anchorX": 63.6,
+   "anchorY": 43.0,
+   "ppc": 32
+  }
+ },
  "rocket_firstlight": {
   "file": "voyage/rocket_firstlight.png",
   "frameW": 330,
@@ -24267,14 +24538,285 @@
    "ppc": 32
   }
  },
+ "rocket_longwind": {
+  "file": "voyage/rocket_longwind.png",
+  "frameW": 312,
+  "frameH": 592,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 156.3,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb"
+  ],
+  "view": "side",
+  "ppu": 55.17,
+  "bodyPx": 400.0,
+  "tierScale": 1.3,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_longwind.png",
+   "frameW": 156,
+   "frameH": 296,
+   "anchorX": 78.2,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_longwind_rear": {
+  "file": "voyage/rocket_longwind_rear.png",
+  "frameW": 350,
+  "frameH": 86,
+  "frames": 4,
+  "fps": 10,
+  "anchorX": 175.1,
+  "anchorY": 65.5,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 62,
+  "bodyRadiusPx": 16.1,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_longwind_rear.png",
+   "frameW": 175,
+   "frameH": 43,
+   "anchorX": 87.5,
+   "anchorY": 32.8,
+   "ppc": 32
+  }
+ },
+ "rocket_pathfinder": {
+  "file": "voyage/rocket_pathfinder.png",
+  "frameW": 320,
+  "frameH": 632,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 160.3,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb"
+  ],
+  "view": "side",
+  "ppu": 60.61,
+  "bodyPx": 400.0,
+  "tierScale": 1.0,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_pathfinder.png",
+   "frameW": 160,
+   "frameH": 316,
+   "anchorX": 80.2,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_pathfinder_rear": {
+  "file": "voyage/rocket_pathfinder_rear.png",
+  "frameW": 216,
+  "frameH": 182,
+  "frames": 4,
+  "fps": 10,
+  "anchorX": 108.3,
+  "anchorY": 133.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 120,
+  "bodyRadiusPx": 43.2,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_pathfinder_rear.png",
+   "frameW": 108,
+   "frameH": 91,
+   "anchorX": 54.1,
+   "anchorY": 66.5,
+   "ppc": 32
+  }
+ },
+ "rocket_stormglass": {
+  "file": "voyage/rocket_stormglass.png",
+  "frameW": 306,
+  "frameH": 638,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 153.4,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb"
+  ],
+  "view": "side",
+  "ppu": 57.97,
+  "bodyPx": 400.0,
+  "tierScale": 1.5,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_stormglass.png",
+   "frameW": 153,
+   "frameH": 319,
+   "anchorX": 76.7,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_stormglass_rear": {
+  "file": "voyage/rocket_stormglass_rear.png",
+  "frameW": 170,
+  "frameH": 154,
+  "frames": 4,
+  "fps": 10,
+  "anchorX": 85.0,
+  "anchorY": 110.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 100,
+  "bodyRadiusPx": 40.0,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_stormglass_rear.png",
+   "frameW": 85,
+   "frameH": 77,
+   "anchorX": 42.5,
+   "anchorY": 55.0,
+   "ppc": 32
+  }
+ },
+ "rocket_torchbearer": {
+  "file": "voyage/rocket_torchbearer.png",
+  "frameW": 302,
+  "frameH": 636,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 151.3,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb"
+  ],
+  "view": "side",
+  "ppu": 57.14,
+  "bodyPx": 400.0,
+  "tierScale": 1.15,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_torchbearer.png",
+   "frameW": 151,
+   "frameH": 318,
+   "anchorX": 75.7,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_torchbearer_rear": {
+  "file": "voyage/rocket_torchbearer_rear.png",
+  "frameW": 210,
+  "frameH": 144,
+  "frames": 4,
+  "fps": 10,
+  "anchorX": 105.0,
+  "anchorY": 111.4,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 100,
+  "bodyRadiusPx": 40.0,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_torchbearer_rear.png",
+   "frameW": 105,
+   "frameH": 72,
+   "anchorX": 52.5,
+   "anchorY": 55.7,
+   "ppc": 32
+  }
+ },
+ "rocket_warpship": {
+  "file": "voyage/rocket_warpship.png",
+  "frameW": 204,
+  "frameH": 492,
+  "frames": 4,
+  "fps": 8,
+  "anchorX": 102.0,
+  "anchorY": 402.0,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "rows": [
+   "pad",
+   "ignite",
+   "climb",
+   "warp"
+  ],
+  "view": "side",
+  "ppu": 60.61,
+  "bodyPx": 400.0,
+  "tierScale": 1.0,
+  "use": "anchor = the feet; scale = (rocket height on screen) / bodyPx",
+  "lo": {
+   "file": "lo/voyage/rocket_warpship.png",
+   "frameW": 102,
+   "frameH": 246,
+   "anchorX": 51.0,
+   "anchorY": 201.0,
+   "ppc": 32
+  }
+ },
+ "rocket_warpship_rear": {
+  "file": "voyage/rocket_warpship_rear.png",
+  "frameW": 194,
+  "frameH": 180,
+  "frames": 8,
+  "fps": 10,
+  "anchorX": 96.1,
+  "anchorY": 113.7,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "view": "side",
+  "world": "space",
+  "ppu": 64,
+  "bodyRadiusPx": 25.6,
+  "noseTilt": 0.12,
+  "use": "anchor = the engine end of the body axis (the nose leans away and up by noseTilt rad); scale so bodyRadiusPx matches the hull radius on screen",
+  "lo": {
+   "file": "lo/voyage/rocket_warpship_rear.png",
+   "frameW": 97,
+   "frameH": 90,
+   "anchorX": 48.0,
+   "anchorY": 56.9,
+   "ppc": 32
+  }
+ },
  "royce": {
   "file": "characters/royce.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/royce_shadow.png",
@@ -24308,9 +24850,9 @@
   "lo": {
    "file": "lo/characters/royce.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/royce_shadow.png"
   }
@@ -24318,11 +24860,11 @@
  "saffi": {
   "file": "characters/saffi.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/saffi_shadow.png",
@@ -24356,9 +24898,9 @@
   "lo": {
    "file": "lo/characters/saffi.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/saffi_shadow.png"
   }
@@ -24949,6 +25491,150 @@
    "ppc": 32
   }
  },
+ "starward_suit": {
+  "file": "characters/starward_suit.png",
+  "frameW": 96,
+  "frameH": 108,
+  "frames": 16,
+  "fps": 8,
+  "anchorX": 30,
+  "anchorY": 72,
+  "cellsW": 0.6,
+  "cellsH": 0.6,
+  "shadow": "characters/starward_suit_shadow.png",
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "work": [
+    10,
+    15
+   ]
+  },
+  "suit": true,
+  "use": "the player wearing this mark (rows and anims as the player / villager sheet)",
+  "lo": {
+   "file": "lo/characters/starward_suit.png",
+   "frameW": 48,
+   "frameH": 54,
+   "anchorX": 15.0,
+   "anchorY": 36.0,
+   "ppc": 32,
+   "shadow": "lo/characters/starward_suit_shadow.png"
+  }
+ },
+ "starward_suit_mk2": {
+  "file": "characters/starward_suit_mk2.png",
+  "frameW": 96,
+  "frameH": 108,
+  "frames": 16,
+  "fps": 8,
+  "anchorX": 30,
+  "anchorY": 72,
+  "cellsW": 0.6,
+  "cellsH": 0.6,
+  "shadow": "characters/starward_suit_mk2_shadow.png",
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "work": [
+    10,
+    15
+   ]
+  },
+  "suit": true,
+  "use": "the player wearing this mark (rows and anims as the player / villager sheet)",
+  "lo": {
+   "file": "lo/characters/starward_suit_mk2.png",
+   "frameW": 48,
+   "frameH": 54,
+   "anchorX": 15.0,
+   "anchorY": 36.0,
+   "ppc": 32,
+   "shadow": "lo/characters/starward_suit_mk2_shadow.png"
+  }
+ },
+ "starward_suit_mk3": {
+  "file": "characters/starward_suit_mk3.png",
+  "frameW": 96,
+  "frameH": 110,
+  "frames": 16,
+  "fps": 8,
+  "anchorX": 30,
+  "anchorY": 72,
+  "cellsW": 0.6,
+  "cellsH": 0.6,
+  "shadow": "characters/starward_suit_mk3_shadow.png",
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "work": [
+    10,
+    15
+   ]
+  },
+  "suit": true,
+  "use": "the player wearing this mark (rows and anims as the player / villager sheet)",
+  "lo": {
+   "file": "lo/characters/starward_suit_mk3.png",
+   "frameW": 48,
+   "frameH": 55,
+   "anchorX": 15.0,
+   "anchorY": 36.0,
+   "ppc": 32,
+   "shadow": "lo/characters/starward_suit_mk3_shadow.png"
+  }
+ },
  "steam_engine": {
   "file": "buildings/steam_engine.png",
   "frameW": 237,
@@ -25224,6 +25910,131 @@
    "shadow": "lo/units/stray_bloom_shadow.png"
   }
  },
+ "suit_dash_trail": {
+  "file": "fx/suit_dash_trail.png",
+  "frames": 1,
+  "frameW": 64,
+  "frameH": 16,
+  "cellsW": 1.0,
+  "cellsH": 0.25,
+  "fps": 0,
+  "anchorX": 60,
+  "anchorY": 8,
+  "blend": "lighter",
+  "use": "behind a Blink Jets dash: rotate to the dash direction (the head points +x), anchor = the player; fade out over ~0.25 s; 'lighter'",
+  "lo": {
+   "file": "lo/fx/suit_dash_trail.png",
+   "frameW": 32,
+   "frameH": 8,
+   "anchorX": 30.0,
+   "anchorY": 4.0,
+   "ppc": 32
+  }
+ },
+ "suit_deflector": {
+  "file": "fx/suit_deflector.png",
+  "frames": 4,
+  "frameW": 64,
+  "frameH": 64,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "fps": 8,
+  "anchorX": 32,
+  "anchorY": 32,
+  "blend": "lighter",
+  "use": "the deflector weave round the player while it holds charge (scale with the charge); anchor = the player's centre; 'lighter'",
+  "lo": {
+   "file": "lo/fx/suit_deflector.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 16.0,
+   "anchorY": 16.0,
+   "ppc": 32
+  }
+ },
+ "suit_escort_drone": {
+  "file": "fx/suit_escort_drone.png",
+  "frames": 2,
+  "frameW": 32,
+  "frameH": 32,
+  "cellsW": 0.5,
+  "cellsH": 0.5,
+  "fps": 16,
+  "anchorX": 16,
+  "anchorY": 16,
+  "use": "an escort drone circling the player, top-down (frames = rotor blur, loop fast); the lamp is the default drone colour 9fd8ff (tint the 2 px lamp or leave it)",
+  "lo": {
+   "file": "lo/fx/suit_escort_drone.png",
+   "frameW": 16,
+   "frameH": 16,
+   "anchorX": 8.0,
+   "anchorY": 8.0,
+   "ppc": 32
+  }
+ },
+ "suit_recall_flash": {
+  "file": "fx/suit_recall_flash.png",
+  "frames": 4,
+  "frameW": 64,
+  "frameH": 64,
+  "cellsW": 1.0,
+  "cellsH": 1.0,
+  "fps": 12,
+  "anchorX": 32,
+  "anchorY": 32,
+  "blend": "lighter",
+  "loops": false,
+  "use": "the Recall Beacon / Lifeline burn: play once where the player leaves and again where they arrive; 'lighter'",
+  "lo": {
+   "file": "lo/fx/suit_recall_flash.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 16.0,
+   "anchorY": 16.0,
+   "ppc": 32
+  }
+ },
+ "suit_sounder_ping": {
+  "file": "fx/suit_sounder_ping.png",
+  "frames": 4,
+  "frameW": 32,
+  "frameH": 32,
+  "cellsW": 0.5,
+  "cellsH": 0.5,
+  "fps": 8,
+  "anchorX": 16,
+  "anchorY": 16,
+  "use": "marks a deposit the sounder found (loop the 4 frames; the pip alone = frame 0's centre)",
+  "lo": {
+   "file": "lo/fx/suit_sounder_ping.png",
+   "frameW": 16,
+   "frameH": 16,
+   "anchorX": 8.0,
+   "anchorY": 8.0,
+   "ppc": 32
+  }
+ },
+ "suit_thruster": {
+  "file": "fx/suit_thruster.png",
+  "frames": 3,
+  "frameW": 32,
+  "frameH": 32,
+  "cellsW": 0.5,
+  "cellsH": 0.5,
+  "fps": 12,
+  "anchorX": 16,
+  "anchorY": 2,
+  "blend": "lighter",
+  "use": "under the suit's pack while thrusting / gliding (glide: draw at 0.5 alpha); anchor = the nozzle; 'lighter'",
+  "lo": {
+   "file": "lo/fx/suit_thruster.png",
+   "frameW": 16,
+   "frameH": 16,
+   "anchorX": 8.0,
+   "anchorY": 1.0,
+   "ppc": 32
+  }
+ },
  "sun_disc": {
   "file": "voyage/sun_disc.png",
   "frames": 4,
@@ -25372,11 +26183,11 @@
  "tamar": {
   "file": "characters/tamar.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/tamar_shadow.png",
@@ -25410,9 +26221,9 @@
   "lo": {
    "file": "lo/characters/tamar.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/tamar_shadow.png"
   }
@@ -25420,11 +26231,11 @@
  "tamsin": {
   "file": "characters/tamsin.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/tamsin_shadow.png",
@@ -25458,9 +26269,9 @@
   "lo": {
    "file": "lo/characters/tamsin.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/tamsin_shadow.png"
   }
@@ -25468,11 +26279,11 @@
  "teo": {
   "file": "characters/teo.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/teo_shadow.png",
@@ -25506,9 +26317,9 @@
   "lo": {
    "file": "lo/characters/teo.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/teo_shadow.png"
   }
@@ -25801,12 +26612,12 @@
  },
  "tova": {
   "file": "characters/tova.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/tova_shadow.png",
@@ -25840,9 +26651,9 @@
   "lo": {
    "file": "lo/characters/tova.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/tova_shadow.png"
   }
@@ -26010,11 +26821,11 @@
  "tull": {
   "file": "characters/tull.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/tull_shadow.png",
@@ -26048,9 +26859,9 @@
   "lo": {
    "file": "lo/characters/tull.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/tull_shadow.png"
   }
@@ -26115,14 +26926,35 @@
    "shadow": "lo/buildings/unloader_shadow.png"
   }
  },
+ "vent_mouth": {
+  "file": "terrain/vent_mouth.png",
+  "frames": 3,
+  "fps": 0,
+  "frameW": 64,
+  "frameH": 64,
+  "anchorX": 22,
+  "anchorY": 32,
+  "cellsW": 1,
+  "cellsH": 1,
+  "variants": 3,
+  "use": "Triton's geyser vent on the ground (frames = 3 variants, pick by hash); plume_geyser rises from the anchor",
+  "lo": {
+   "file": "lo/terrain/vent_mouth.png",
+   "frameW": 32,
+   "frameH": 32,
+   "anchorX": 11.0,
+   "anchorY": 16.0,
+   "ppc": 32
+  }
+ },
  "veyra": {
   "file": "characters/veyra.png",
-  "frameW": 91,
-  "frameH": 102,
+  "frameW": 92,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/veyra_shadow.png",
@@ -26156,9 +26988,9 @@
   "lo": {
    "file": "lo/characters/veyra.png",
    "frameW": 46,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/veyra_shadow.png"
   }
@@ -26166,11 +26998,11 @@
  "villager": {
   "file": "characters/villager.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/villager_shadow.png",
@@ -26204,9 +27036,9 @@
   "lo": {
    "file": "lo/characters/villager.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/villager_shadow.png"
   }
@@ -26491,11 +27323,11 @@
  "wendel": {
   "file": "characters/wendel.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/wendel_shadow.png",
@@ -26529,9 +27361,9 @@
   "lo": {
    "file": "lo/characters/wendel.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/wendel_shadow.png"
   }
@@ -26818,11 +27650,11 @@
  "wynn": {
   "file": "characters/wynn.png",
   "frameW": 90,
-  "frameH": 102,
+  "frameH": 104,
   "frames": 16,
   "fps": 8,
   "anchorX": 29,
-  "anchorY": 69,
+  "anchorY": 70,
   "cellsW": 0.6,
   "cellsH": 0.6,
   "shadow": "characters/wynn_shadow.png",
@@ -26856,9 +27688,9 @@
   "lo": {
    "file": "lo/characters/wynn.png",
    "frameW": 45,
-   "frameH": 51,
+   "frameH": 52,
    "anchorX": 14.5,
-   "anchorY": 34.5,
+   "anchorY": 35.0,
    "ppc": 32,
    "shadow": "lo/characters/wynn_shadow.png"
   }
