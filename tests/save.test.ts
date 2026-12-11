@@ -64,7 +64,7 @@ describe('save / load', () => {
     step(w, 20);
     const save = JSON.parse(saveToJson(w)) as { format: string; version: number; state: { buildings: { id: string }[] } };
     expect(save.format).toBe('rc-factory-save');
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
     save.state.buildings[1]!.id = 'no_such_building';
     const n = save.state.buildings.length;
     const back = loadFromJson(JSON.stringify(save));
@@ -72,18 +72,31 @@ describe('save / load', () => {
     step(back, 20);
   });
 
-  it('a version 1 save (wave 1: the home area only) still loads and migrates to version 2', () => {
+  it('a version 1 save (wave 1: the home area only) still loads and migrates to version 3', () => {
     const w = factory();
     step(w, 20);
     const save = JSON.parse(saveToJson(w)) as { version: number; state: { version: number } };
     save.version = 1;
     save.state.version = 1;
     const back = loadFromJson(JSON.stringify(save));
-    expect(back.state.version).toBe(2);
+    expect(back.state.version).toBe(3);
     expect(back.state.player.world).toBe('earth');
     step(back, 20);
     step(w, 20);
     expect(back.state.buildings.length).toBe(w.state.buildings.length);
+  });
+
+  it('a version 2 save (sailing and space part 1) migrates to version 3 with no space record', () => {
+    const w = factory();
+    step(w, 20);
+    const save = JSON.parse(saveToJson(w)) as { version: number; state: { version: number; space?: unknown } };
+    save.version = 2;
+    save.state.version = 2;
+    delete save.state.space;
+    const back = loadFromJson(JSON.stringify(save));
+    expect(back.state.version).toBe(3);
+    expect(back.state.space).toBeUndefined();
+    step(back, 20);
   });
 
   it('a generated world saves and loads too', () => {

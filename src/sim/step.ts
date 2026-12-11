@@ -2,6 +2,8 @@
 // placement order, then belts from the end of each line backwards, stats; then the player's crafting queue, node
 // regrowth, worker XP and the story.
 import { stepCombat } from './combat';
+import { stepHazards } from './hazards';
+import { stepSuit } from './suit';
 import { stepCrafting, stepNodes } from './crafting';
 import { logisticsSecond } from './drones';
 import { rebuildTopo, stepBelt, stepInserter, stepUnloader } from './logistics';
@@ -13,10 +15,12 @@ import { randInt } from './rng';
 import { stepStats } from './stats';
 import { storyCheck } from './story';
 import { projectsSecond } from './projects';
+import { stepSpaceOps } from './spaceops';
+import { stepDyson } from './dyson';
 import { stepSea } from './sea';
 import { stepTravel } from './travel';
 import { stepVoyage } from './voyage';
-import { def, emit, homeWorld, notify, setStatus, type World } from './world';
+import { def, emit, notify, setStatus, type World } from './world';
 
 /** Day clock and thunderstorms (World envLoop): storms every STORM_EVERY s for STORM_LENGTH s. */
 function stepEnv(w: World): void {
@@ -75,9 +79,17 @@ function tick(w: World): void {
   stepVoyage(w);
   stepTravel(w);
   if (w.state.tick % w.db.hz === 0) projectsSecond(w);
-  // survival, creatures, defences, statues and machines (Services/Survival, Defenses, Vehicles): on the home area only
-  // (part 1: the regions' and the Moon's bosses keep their stand-in sites at home)
-  if (w.state.player.world === homeWorld(w) && !w.state.sea && !w.state.voyage) stepCombat(w);
+  // space part 2: cargo rockets, routes and the Orbital Dispatch, then the Dyson swarm, once a second (spaceops.ts, dyson.ts)
+  if (w.state.tick % w.db.hz === 0) {
+    stepSpaceOps(w);
+    stepDyson(w);
+  }
+  // survival, creatures, defences, statues and machines (Services/Survival, Defenses, Vehicles): on whatever area the
+  // player is in (space part 2: bosses wait at their landmarks on their own areas); not at sea or in flight
+  if (!w.state.sea && !w.state.voyage) stepCombat(w);
+  // space part 2: the suit every tick; planetary hazards once a second (suit.ts, hazards.ts)
+  stepSuit(w);
+  if (w.state.tick % w.db.hz === 0) stepHazards(w);
   if (w.state.tick % w.db.hz === 0) storyCheck(w);
 }
 

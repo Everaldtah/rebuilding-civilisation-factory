@@ -8,6 +8,10 @@ import { HEIGHT_PX, P } from './projection';
 import { ctx2d, makeCanvas } from './sprites';
 
 const puffCache = new Map<string, HTMLCanvasElement>();
+/** A soft round puff of one colour (64 px, cached): smoke, steam, the planets' plumes (sky.ts). */
+export function puffSprite(color: string): HTMLCanvasElement {
+  return puff(color);
+}
 function puff(color: string): HTMLCanvasElement {
   let c = puffCache.get(color);
   if (!c) {

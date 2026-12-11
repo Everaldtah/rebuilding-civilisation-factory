@@ -254,8 +254,10 @@ function drawUnitBody(g: CanvasRenderingContext2D, a: Actor, u: UnitDraw, s: num
   const fx = Math.sin(u.facing);
   const fz = -Math.cos(u.facing);
   const tint = (c: string) => (flash > 0 ? mix(c, '#FFFFFF', flash * 0.8) : c);
-  if (look === 'raider' || (u.boss && !u.char)) {
-    drawFigure(g, a.x, a.y, k, u.moving ? 'walk' : 'idle', t, a.dir, figureFor(look === 'raider' ? '#8E3B2E' : '#6E5A8C', flash));
+  // bosses without a character sheet are machines (the Custodian, Wynn's airship, the planets' walkers, engines and
+  // krakens): until their sprites ship they are drawn as big robots (drawRobot's palette for their look, else grey)
+  if (look === 'raider') {
+    drawFigure(g, a.x, a.y, k, u.moving ? 'walk' : 'idle', t, a.dir, figureFor('#8E3B2E', flash));
     // a spear held on the facing side
     const side = fx >= 0 ? 1 : -1;
     g.strokeStyle = tint('#6B4A2C');
@@ -663,7 +665,11 @@ export function drawTinted(g: CanvasRenderingContext2D, sp: Sprite, col: number,
   const scale = s / sp.sheet.ppc;
   const prev = g.globalAlpha;
   g.globalAlpha = prev * alpha;
+  // a full-size tinted frame shrunk to the zoom: mipmapped filtering (the main pass is bilinear, renderer.ts)
+  const q = g.imageSmoothingQuality;
+  if (scale < 0.67) g.imageSmoothingQuality = 'medium';
   g.drawImage(c, Math.round(x - sp.e.anchorX * scale), Math.round(y - sp.e.anchorY * scale), c.width * scale, c.height * scale);
+  g.imageSmoothingQuality = q;
   g.globalAlpha = prev;
 }
 

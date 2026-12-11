@@ -18,7 +18,7 @@ const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
 
 /** Landmarks the home-world fights and statues use, as (angle, cells from the camp). */
-const SITES: Record<string, [number, number]> = {
+export const SITES: Record<string, [number, number]> = {
   arena: [0.6, 20], // Orrin's trial ground in the village square (past a boss's waking distance from the camp)
   halcyon_village: [2.4, 26], // Søren; the 8.3 wake statues
   island_palace: [4.2, 32], // Speaker Corve
@@ -93,9 +93,19 @@ export function placeStatues(w: World): void {
   }
 }
 
-/** World.restone: a recruited character turned back to stone by the story stands near the camp. */
+/**
+ * World.restone: a recruited character turned back to stone by the story stands near the camp. The camp's map is the
+ * player's only on the home area: away, the statue goes up when they are back (combat.ts stepCombat).
+ */
 export function placeRestone(w: World, id: string): void {
   const c = cs(w);
+  if (w.state.player.world !== homeWorld(w)) {
+    const later = (c.restoneLater ??= []);
+    if (!later.includes(id)) later.push(id);
+    const old = c.statues.find((s) => s.char === id);
+    if (old) old.revived = false;
+    return;
+  }
   const [hx, hz] = camp(w);
   const old = c.statues.find((s) => s.char === id);
   const taken = new Set<number>();

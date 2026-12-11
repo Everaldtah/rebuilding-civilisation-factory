@@ -65,9 +65,7 @@ describe('views follow the player area', () => {
 });
 
 describe('Handbook', () => {
-  it('travel and the Moon voyage are playable; space part 2 stays Later', () => {
-    expect(LATER.has('travel')).toBe(false);
-    expect(LATER.has('voyage')).toBe(false);
-    for (const id of ['warpship', 'dyson', 'observatory', 'platforms', 'spacesuit']) expect(LATER.has(id)).toBe(true);
+  it('travel, the rocket legs, the Warpship and the platforms are playable (space part 2)', () => {
+    for (const id of ['travel', 'voyage', 'warpship', 'platforms']) expect(LATER.has(id)).toBe(false);
   });
 });

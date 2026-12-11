@@ -100,6 +100,14 @@ export class Scene {
   wires: Wire[] = [];
   /** cell index -> building (home world) */
   grid = new Map<number, RB>();
+  /**
+   * Colony Platforms (def.kind 'platform'): a floor layer of their own, like the sim's rt.floors. Drawn by the terrain
+   * under everything (render/terrain.ts setFloors), never sorted with the buildings, cast no shadow, and kept out of
+   * `grid` (the player walks on them; buildings stand on them).
+   */
+  floors: RB[] = [];
+  /** cell index -> Colony Platform */
+  floorGrid = new Map<number, RB>();
   version = 0;
   private sig = '';
 
@@ -141,11 +149,23 @@ export class Scene {
 
   private rebuild(views: BuildingView[], nodes: NodeState[]): void {
     this.buildings = [];
+    this.floors = [];
     this.byUid.clear();
     this.grid.clear();
+    this.floorGrid.clear();
     for (const v of views) {
       const def = this.defs.get(v.id);
       if (!def) continue;
+      if (def.kind === 'platform') {
+        const rb: RB = {
+          uid: v.uid, id: v.id, def, kind: def.kind, cx: v.cx, cz: v.cz, rot: v.rot, w: v.w, d: v.d, gx: v.cx + v.w / 2,
+          gz: v.cz + v.d / 2, sprite: this.spriteFor(def, v.w, v.d), row: 0, sortZ: v.cz + v.d, hv: 0.1, phase: 0, tier: 0, flat: true,
+        };
+        this.floors.push(rb);
+        this.byUid.set(rb.uid, rb);
+        for (let x = v.cx; x < v.cx + v.w; x++) for (let z = v.cz; z < v.cz + v.d; z++) this.floorGrid.set(z * this.mapW + x, rb);
+        continue;
+      }
       const sprite = this.spriteFor(def, v.w, v.d);
       const rb: RB = {
         uid: v.uid, id: v.id, def, kind: def.kind, cx: v.cx, cz: v.cz, rot: v.rot, w: v.w, d: v.d,
@@ -260,7 +280,11 @@ export class Scene {
       col: 0, row: 0, faded: false, tall: n.kind === 'tree' ? 1.6 : 0.5,
     };
     const proc = (): RN => {
-      const sprite = this.store.getOr(`node_${n.kind}`, () => this.store.procedural(`node:${n.kind}`, () => nodeSprite(n.kind, this.items.get(n.item)?.color)));
+      // a shipped node_<kind> sheet, else the procedural prop in this item's colour (keyed by colour: Mars' ice and
+      // Europa's ice are both "ice" nodes)
+      const color = this.items.get(n.item)?.color;
+      const sprite = this.store.get(`node_${n.kind}`)
+        ?? this.store.procedural(`node:${n.kind}:${color ?? ''}`, () => nodeSprite(n.kind, color));
       base.sprite = sprite;
       base.row = sprite.rowOf.get(empty ? 'empty' : 'full') ?? 0;
       base.col = Math.min(variant, sprite.sheet.cols - 1);

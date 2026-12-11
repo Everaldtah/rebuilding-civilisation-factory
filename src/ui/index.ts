@@ -34,6 +34,11 @@ import { RosterWindow } from './windows/roster';
 import { HandbookWindow } from './windows/handbook';
 import { LogbookWindow } from './windows/logbook';
 import { TravelWindow } from './windows/travel';
+import { CargoWindow } from './windows/cargo';
+import { DysonWindow } from './windows/dyson';
+import { ObservatoryWindow } from './windows/observatory';
+import { SuitWindow } from './windows/suit';
+import { FleetWindow } from './windows/fleet';
 import { GuideCtl } from './guide';
 import { StoryDirector } from './story';
 
@@ -138,6 +143,13 @@ export class Ui {
   readonly handbook: HandbookWindow;
   readonly logbook: LogbookWindow;
   readonly travel: TravelWindow;
+  // space part 2 side windows (opened beside their building's panel)
+  readonly cargo: CargoWindow;
+  readonly dyson: DysonWindow;
+  readonly observatory: ObservatoryWindow;
+  /** the Starward Suit's grid (U) */
+  readonly suit: SuitWindow;
+  readonly fleet: FleetWindow;
   readonly guide: GuideCtl;
   readonly story: StoryDirector;
   private dirtyFlag = true;
@@ -186,6 +198,11 @@ export class Ui {
     this.handbook = new HandbookWindow(this);
     this.logbook = new LogbookWindow(this);
     this.travel = new TravelWindow(this);
+    this.cargo = new CargoWindow(this);
+    this.dyson = new DysonWindow(this);
+    this.observatory = new ObservatoryWindow(this);
+    this.suit = new SuitWindow(this);
+    this.fleet = new FleetWindow(this);
     this.guide = new GuideCtl(this);
     this.hud.root.appendChild(this.guide.card.el);
     this.story = new StoryDirector(this);
@@ -324,19 +341,24 @@ export class Ui {
       case 'handbook': return this.handbook.win;
       case 'logbook': return this.logbook.win;
       case 'travel': return this.travel.win;
+      case 'cargo': return this.cargo.win;
+      case 'dyson': return this.dyson.win;
+      case 'observatory': return this.observatory.win;
+      case 'suit': return this.suit.win;
+      case 'fleet': return this.fleet.win;
       default: return undefined;
     }
   }
 
   /** True while a centre or full-screen window is open (it covers the HUD a tip may ring). */
   get windowOpen(): boolean {
-    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.guide.win.win, this.tech.win, this.map.win]
+    return [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.suit.win, this.guide.win.win, this.tech.win, this.map.win]
       .some((w) => w.isOpen);
   }
 
   /** centre windows share the middle of the screen: one at a time */
   private closeCentre(except: Win): void {
-    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.guide.win.win]) {
+    for (const w of [this.inv.win, this.store.win, this.mach.win, this.roster.win, this.handbook.win, this.logbook.win, this.travel.win, this.suit.win, this.guide.win.win]) {
       if (w !== except && w.isOpen) w.close(true);
     }
   }
@@ -371,6 +393,10 @@ export class Ui {
         } else {
           this.closeCentre(this.mach.win);
           this.mach.show(uid);
+          // space part 2: the building's own window opens beside its panel
+          if (b.id === 'launch_pad' || b.id === 'cargo_port' || b.id === 'orbital_dispatch') this.cargo.show(uid);
+          else if (b.id === 'swarm_control_hub') this.dyson.show();
+          else if (b.id === 'stellar_observatory') this.observatory.show();
         }
         break;
       }
@@ -425,6 +451,27 @@ export class Ui {
         this.closeFull();
         this.closeCentre(this.travel.win);
         this.travel.show();
+        break;
+      case 'cargo':
+        this.closeFull();
+        this.cargo.show(typeof arg === 'string' ? arg : undefined);
+        break;
+      case 'dyson':
+        this.closeFull();
+        this.dyson.show();
+        break;
+      case 'observatory':
+        this.closeFull();
+        this.observatory.show();
+        break;
+      case 'suit':
+        this.closeFull();
+        this.closeCentre(this.suit.win);
+        this.suit.show();
+        break;
+      case 'fleet':
+        this.closeFull();
+        this.fleet.show();
         break;
       default:
         break;
@@ -689,6 +736,12 @@ export class Ui {
       this.hud.hotbar.activate(i);
       return true;
     }
+    // the Suit window: R turns the picked / selected module, Delete takes it out
+    if (this.suit.win.isOpen && (code === 'KeyR' || code === 'Delete') && !this.api.tool().building) {
+      if (code === 'KeyR') this.suit.turn();
+      else this.suit.takeOut();
+      return true;
+    }
     switch (code) {
       case 'KeyE':
         // Shift+E builds the ghosts near you (the game handles it)
@@ -706,6 +759,13 @@ export class Ui {
         return true;
       case 'KeyJ':
         this.togglePanel('travel');
+        return true;
+      case 'KeyU':
+        this.togglePanel('suit');
+        return true;
+      case 'KeyO':
+        // the Hangar (the source's Versus key)
+        this.togglePanel('fleet');
         return true;
       case 'KeyB':
         this.togglePanel('build');
@@ -761,7 +821,7 @@ export class Ui {
     if (was) this.tvCache = undefined;
     this.hud.update(force || was);
     this.guide.update(force || was);
-    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel]) {
+    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel, this.cargo, this.dyson, this.observatory, this.suit, this.fleet]) {
       if (p.win.isOpen) p.update(force || was);
     }
     if (this.title.visible) this.title.update();

@@ -520,8 +520,8 @@ export interface CombatState {
   creatures: CreatureState[];
   nextId: number;
   tele: TelegraphState[];
-  /** decoy beacons (cells): robots chase these instead of the player */
-  decoys: { x: number; z: number; until: number }[];
+  /** decoy beacons (cells): robots chase these instead of the player; world = the area (absent: the home area) */
+  decoys: { x: number; z: number; until: number; world?: string }[];
   /** places on this edition's map for things the source puts at landmarks: boss arenas, the raid camp (cells) */
   sites: Record<string, [number, number]>;
   statues: StatueState[];
@@ -536,6 +536,8 @@ export interface CombatState {
   killed: Record<string, number>;
   /** chapters whose wake statues are out (Story wakeStatues) */
   woke?: Record<string, true>;
+  /** characters re-stoned while the player was off the home area: their statues go up when the player is home */
+  restoneLater?: string[];
 }
 
 export type WorkerMode = 'optional' | 'required';
@@ -570,7 +572,7 @@ export interface SimSettings {
 }
 
 export interface WorldState {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   tick: number;
   /** mulberry32 state */
   rng: number;
@@ -587,6 +589,8 @@ export interface WorldState {
   travel?: TravelState;
   sea?: SeaState;
   voyage?: VoyageState;
+  /** space part 2: rockets on pads, the Warpship, hazards, the suit, cargo, the Dyson swarm (created on first use) */
+  space?: SpaceState;
   /** in placement order: the order buildings are stepped in */
   buildings: BuildingState[];
   nextUid: number;
@@ -652,7 +656,8 @@ export type SimEvent =
   /** the player arrived in another area or world (travel.ts, sea.ts, voyage.ts) */
   | { type: 'travel'; to: string; by: 'sail' | 'air' | 'launch' | 'rocket' | 'balloon' }
   /** rocket flights (voyage.ts) */
-  | { type: 'voyage'; what: 'countdown' | 'launch' | 'gate' | 'hit' | 'land' | 'turned'; to: string; n?: number }
+  | { type: 'hazard'; id: string; dps: number }
+  | { type: 'voyage'; what: 'countdown' | 'launch' | 'gate' | 'hit' | 'land' | 'turned' | 'built'; to: string; n?: number }
   /** a project site finished (projects.ts) */
   | { type: 'project'; id: string; uid: string }
   | { type: 'deconstruct'; id: string }
@@ -747,6 +752,226 @@ export interface VoyageState {
   phase: 'countdown' | 'flight' | 'arrived' | 'turned';
   /** seconds left in countdown / arrival fade */
   wait: number;
+  /** the Warpship's flight home (Voyages.WARP) */
+  warp?: true;
+}
+
+/**
+ * Space part 2 (Services/Voyage rockets + warp, Survival hazards, Suit, SpaceOps, Dyson, Observatory, Fleet): one
+ * record, created on first use (space.ts `sp(w)`). Modules own their sub-records.
+ */
+export interface SpaceState {
+  /** a leg's rocket standing on this world's Launch Pad, built from the world's store (Voyage.build) */
+  rockets: Record<string, { tier: number; to: string; pad: string }>;
+  /** the Warpship at Pluto's Warp Cradle: parts installed per kind, finished, flown home */
+  warp: { parts: Record<string, number>; done: boolean; flown: boolean };
+  /** hazard toasts: hazard id -> sim second of the last one (Survival hazardNote, at most one per 30 s) */
+  note: Record<string, number>;
+  /** the Starward Suit (suit.ts) */
+  suit?: SuitState;
+  /** cargo rockets, routes and dispatch (spaceops.ts) */
+  ops?: SpaceOpsState;
+  /** the Dyson swarm (dyson.ts) */
+  dyson?: DysonState;
+  /** Observatory visits (observatory.ts) */
+  obs?: ObservatoryState;
+  /** the raid fleet: Hangar, squads, the Colossus (fleet.ts) */
+  fleet?: FleetState;
+  /** transit tubes (tubes.ts) */
+  tubes?: TubesState;
+}
+
+/** A module fitted on the suit's grid: cell (x, y) from the top-left, 0-based; r = 1 turns it a quarter (w and h swap). */
+export interface SuitEntry {
+  m: string;
+  x: number;
+  y: number;
+  r: 0 | 1;
+}
+
+/** The Starward Suit's flight states (Services/Suit SuitFly): thrusting, gliding, 3-axis open-space flight, falling. */
+export type SuitFly = 'thrust' | 'glide' | 'void' | 'fall';
+
+/**
+ * The Starward Suit (suit.ts; Services/Suit prof.suit + its live record). Saved fields first (the source's profile),
+ * then the source's transient per-player state, kept in the save so a load continues tick for tick. Times are sim
+ * seconds (tick / SIM_HZ); positions are cells; heights are studs above the ground / deck line.
+ */
+export interface SuitState {
+  v: 1;
+  /** the frame worn (a chassis id); unset = no suit */
+  chassis?: string;
+  grid: SuitEntry[];
+  /** kJ in the shared buffer */
+  energy: number;
+  /** deflector points */
+  shield: number;
+  /** modules switched off (by module id) */
+  off: Record<string, true>;
+  /** Void Life Support air, seconds */
+  o2: number;
+  /** the first air tank came full */
+  o2Init?: true;
+  /** sim second when the Lifeline Burner is charged again */
+  lifeAt: number;
+  /** bumps on every grid / frame / switch change (derived stats cache) */
+  rev: number;
+  /** the suit's own random stream (drone shot timing) */
+  rng: number;
+  // ---- live (Services/Suit `live[p]`)
+  fly?: SuitFly;
+  flyT: number;
+  /** the thrust control is held (the client's held jump): void flight only ends over solid ground once let go */
+  held?: boolean;
+  /** height above the ground / deck line (studs) and vertical speed (studs/s) while flying */
+  alt: number;
+  vy: number;
+  lockUntil: number;
+  dashUntil: number;
+  /** action cooldown ends (dash, pulse, ping, recall) */
+  cd: Record<string, number>;
+  /** next shot per automatic weapon (d1.., l1.., coil, lance, rack, screen) */
+  next: Record<string, number>;
+  lastHit: number;
+  engaged: boolean;
+  powered: boolean;
+  filtersOn: boolean;
+  filterOffAt?: number;
+  gen: number;
+  draw: number;
+  /** a Recall Beacon channel: started at t0 standing at (x, z) */
+  recall?: { t0: number; x: number; z: number };
+  /** a manual Lifeline burn channel started at this second */
+  lifeChannel?: number;
+  spawnGrace: number;
+  lastTopUp: number;
+  refillAt: number;
+  refill: boolean;
+  shade: boolean;
+  /** air is the suit's own (Void Life Support is the only seal right now) */
+  relied: boolean;
+  warned: Record<string, true>;
+  o2Warned: Record<string, true>;
+  /** studs/s over the last tick (servos, the Heliostat Wing's tracking, the Vector Drive's hold) */
+  speed: number;
+  /** the way the player last moved (cells, unit length): a dash with no direction goes this way */
+  face?: [number, number];
+  px?: number;
+  pz?: number;
+  /** the area the suit last stepped on (a change resets flight and the refill check) */
+  world?: string;
+  /** the player was blacked out last tick (a respawn tops the suit up) */
+  wasDead?: true;
+  /** Bot Cradle jobs in flight: target key, what, done at `at`, the bot home at `back` */
+  bots: { key: string; kind: 'ghost' | 'decon' | 'node'; ref: string; at: number; back: number; done?: true }[];
+  botScan: number;
+  failUntil: Record<string, number>;
+  ammoNote: number;
+  /** the last sounder ping's marks (cells), shown until `until` */
+  marks?: { until: number; list: { x: number; z: number; label: string }[] };
+}
+/**
+ * Interplanetary logistics (spaceops.ts, Services/SpaceOps; the source's Kingdom.data.space routes / flights /
+ * requests). Times are sim seconds (tick / SIM_HZ).
+ */
+export interface SpaceOpsState {
+  /** one-off cargo rockets (launch) and Orbital Dispatch ships in flight */
+  flights: CargoFlight[];
+  routes: CargoRoute[];
+  /** the source's D.nextFlight (the first flight is "f2") and D.nextRoute ("r1") */
+  nextFlight: number;
+  nextRoute: number;
+  /** interplanetary requests: world -> item -> minimum stock (the Orbital Dispatch's list; the Dyson logistics swarm reads it too) */
+  requests: Record<string, Record<string, number>>;
+  /** sim second of the last dispatch round (the source's lastDispatch; unset: the first round runs at once) */
+  lastDispatch?: number;
+  /** world -> sim second of the last "Interceptors are raiding cargo" note (at most one per 20 s) */
+  raidNote: Record<string, number>;
+}
+
+export interface CargoFlight {
+  id: string;
+  kind: 'rocket' | 'dispatch';
+  from: string;
+  to: string;
+  depart: number;
+  arrive: number;
+  cargo: Record<string, number>;
+  label: string;
+}
+
+/** A cargo route (SpaceOps.routeCreate): ship i departs at t0 + i x 2T/S + k x 2T, loads then, delivers T later. */
+export interface CargoRoute {
+  id: string;
+  from: string;
+  to: string;
+  item: string;
+  perTrip: number;
+  ships: number;
+  ship: 'cargo_ship' | 'bulk_freighter';
+  /** one-way travel time T (Planets.travel), seconds */
+  travel: number;
+  t0: number;
+  /** the sim second the timetable was last stepped */
+  last: number;
+  inflight: { dep: number; arrive: number; n: number; ship: number }[];
+  delivered?: number;
+}
+
+/** The Dyson swarm (dyson.ts, Services/Dyson; the source's Kingdom.data.space.swarm + swarmMoved / swarmBuilt). */
+export interface DysonState {
+  /** percent per category, steps of 5 summing to 100 (default 60 / 20 / 20) */
+  alloc: { energy: number; defense: number; logistics: number };
+  /** items the logistics swarm has beamed (space.swarmMoved) */
+  moved: number;
+  /** collectors the Swarm Builder Bots set in the swarm (space.swarmBuilt) */
+  built: number;
+  /** seconds since the last builder round / logistics round */
+  buildAcc: number;
+  logAcc: number;
+  /** sim second the defence sails may strike next (the source's raid clock c.swarmNext) */
+  strikeAt?: number;
+  /** the swarm's own random stream (which hostiles a strike picks) */
+  rng: number;
+}
+
+/** The Stellar Observatory (observatory.ts, Services/Observatory with the source's Studio rivals). */
+export interface ObservatoryState {
+  /** seeds the rival systems (fixed for the save, so they stay the same systems) */
+  seed: number;
+  /** the owner hid this system from the Observatory (space.obsPrivate) */
+  private?: boolean;
+}
+/**
+ * The raid fleet (Services/Fleet `K.data.fleet`, fleet.ts). Squads and spare mechs are items in Earth's store, docked
+ * mechs are Mech Bay hangar entries; taking a fleet out moves them into `out` until the raid reports.
+ */
+export interface FleetState {
+  /** the Hangar's saved loadout { unitId: n }: clamped to the tier and caps when saved, to stock at launch */
+  loadout: Record<string, number>;
+  /** destroyed units waiting for a repair in the Hangar, by unit id */
+  damaged: Record<string, number>;
+  /** fleets out on a raid: raid id -> the units taken and when (sim seconds) */
+  out: Record<string, FleetOut>;
+  /** the Hangar has been opened once (profile.fleetSeen) */
+  seen?: boolean;
+}
+
+/** One fleet in flight (Services/Fleet f.out[raidId]). */
+export interface FleetOut {
+  units: FleetUnitRef[];
+  /** sim seconds when it left */
+  t: number;
+  tier: number;
+}
+
+/** A unit taken out of the Dawnhold (FleetLogic.take): from Earth's store or a Mech Bay's hangar; hp 0.05..1. */
+export interface FleetUnitRef {
+  id: string;
+  src: 'store' | 'hangar';
+  bay?: string;
+  world?: string;
+  hp: number;
 }
 
 /** A project site's progress (projects.ts: the Lunar Slipway), kept on its building. */
@@ -758,4 +983,20 @@ export interface ProjectState {
   t: number;
   repeat: boolean;
   built: number;
+  /** a Transit Tube Terminal's link (tubes.ts: the key of state.space.tubes.links) */
+  link?: string;
+}
+
+/** Transit tubes (Services/Projects tube network): links between worlds' terminals, routes and pods in flight. */
+export interface TubesState {
+  /** "a|b" (sorted) -> segments needed / delivered, finished */
+  links: Record<string, { a: string; b: string; need: number; have: number; built: boolean }>;
+  routes: { id: string; from: string; to: string; item: string; rate: number; moved: number }[];
+  /** times in sim seconds; `deliver`: the last hop hands the items to that world's store */
+  pods: { from: string; to: string; depart: number; arrive: number; item: string; n: number; deliver?: string }[];
+  nextRoute: number;
+  /** seconds since the last pod window */
+  acc: number;
+  /** link capacity used in this window: link key -> items */
+  used?: Record<string, number>;
 }

@@ -13,6 +13,9 @@ import { icon } from './svg';
 import { slot } from './slots';
 import { HOTBAR_PAGES, HOTBAR_SIZE } from './prefs';
 import { BossBar, drawMinimapCombat, Vitals, VITALS_W } from './combat';
+import { SuitCard } from './windows/suit';
+import { suitUnlocked } from '../sim/suit';
+import { fleetTier } from '../sim/fleet';
 import type { Ui } from './index';
 
 function plate(cls: string): { el: HTMLElement; in: HTMLElement } {
@@ -263,7 +266,7 @@ class Minimap {
     const x0 = cam.x - span / 2;
     const z0 = cam.z - span / 2;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = CHART.water;
+    g.fillStyle = ov.backdrop ?? CHART.water;
     g.fillRect(0, 0, px, px);
     g.imageSmoothingEnabled = false;
     g.drawImage(ov.chart, -x0 * k, -z0 * k, ov.width * k, ov.height * k);
@@ -665,6 +668,11 @@ export class Hud {
   readonly buildBtn = plate('buildbtn');
   readonly vitals: Vitals;
   readonly boss: BossBar;
+  /** the Starward Suit's card above the vitals (windows/suit.ts) and its tools button (shown once unlocked) */
+  readonly suitCard: SuitCard;
+  private suitBtn!: HTMLElement;
+  /** the Hangar (the raid fleet): shown once a fleet tier is researched */
+  private fleetBtn!: HTMLElement;
   private vitalsH = 0;
   private fps = h('div.plate', { style: 'padding:4px 8px;pointer-events:none' });
 
@@ -679,6 +687,7 @@ export class Hud {
     this.clock = new Clock(ui);
     this.vitals = new Vitals(ui);
     this.boss = new BossBar(ui);
+    this.suitCard = new SuitCard(ui);
     const tool = (ic: string, tt: string, hint: string, fn: () => void) =>
       h('button.btn.ib', { 'data-tip': 't', 'data-tt': tt, 'data-hint': hint, onclick: fn, 'aria-label': tt }, icon(ic, 20));
     this.tools.in.append(
@@ -687,6 +696,8 @@ export class Hud {
       tool('flask', 'Knowledge', 'T: knowledge', () => ui.togglePanel('tech')),
       tool('map', 'Map', 'M: map', () => ui.togglePanel('map')),
       tool('pin', 'Travel and the sea chart', 'J: travel', () => ui.togglePanel('travel')),
+      (this.suitBtn = tool('grid', 'Starward Suit', 'U: the suit and its module grid', () => ui.togglePanel('suit'))),
+      (this.fleetBtn = tool('shield', 'Hangar: the raid fleet', 'O: load Strike Squads, mechs and the Colossus', () => ui.togglePanel('fleet'))),
       tool('person', 'People', 'P: your people', () => ui.togglePanel('roster')),
       tool('help', 'Guide', 'G: what to do next', () => ui.togglePanel('guide')),
       tool('list', 'Handbook', 'H: how to play, every item and building', () => ui.togglePanel('handbook')),
@@ -699,7 +710,7 @@ export class Hud {
     }, icon('catProduction', 28)));
     this.root.append(this.research.p.el, this.objectives.p.el, this.minimap.p.el, this.minimap.region.el, this.minimap.toggles,
       this.alerts.el, this.clock.p.el, this.queue.p.el, this.hotbar.p.el, this.power.p.el, this.tools.el, this.buildBtn.el, this.vitals.p.el,
-      this.boss.p.el);
+      this.boss.p.el, this.suitCard.p.el);
     if (ui.opts.debug) this.root.append(this.fps);
     host.appendChild(this.root);
     this.layout();
@@ -725,6 +736,9 @@ export class Hud {
     // health and hunger sit above the build button; the boss bar above the quickbar and the craft queue
     this.vitalsH = this.vitals.height;
     place(this.vitals.p.el, 16, H - 16 - 56 - 12 - this.vitalsH, VITALS_W, this.vitalsH);
+    // the suit card stacks on the vitals (on the build button when survival is off)
+    const vitalsTop = this.vitals.p.el.style.display === 'none' ? H - 16 - 56 : H - 16 - 56 - 12 - this.vitalsH;
+    place(this.suitCard.p.el, 16, vitalsTop - 8 - this.suitCard.p.el.offsetHeight, VITALS_W);
     place(this.boss.p.el, Math.round(hx + 524 / 2 - 230), H - 16 - 108 - 8 - 44 - 12 - 62, 460, undefined);
     place(this.fps, W - 16 - MINI - 12 - 296, 64);
   }
@@ -756,6 +770,7 @@ export class Hud {
     this.minimap.frame(dt);
     this.alerts.frame(dt);
     if (this.vitals.update() && this.vitals.height !== this.vitalsH) this.layout();
+    if (this.suitCard.update()) this.layout();
     this.boss.update();
     if (this.ui.opts.debug) {
       const f = this.ui.api.stats();
@@ -773,6 +788,8 @@ export class Hud {
     this.queue.update(force);
     this.power.update();
     this.clock.update(force);
+    show(this.suitBtn, suitUnlocked(this.ui.api.world));
+    show(this.fleetBtn, fleetTier(this.ui.api.world).tier > 0);
   }
 }
 

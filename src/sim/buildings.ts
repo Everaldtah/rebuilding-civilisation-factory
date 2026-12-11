@@ -12,7 +12,7 @@ import { isPort, portAccepts, takeDocked } from './robots';
 import { storyEvent } from './story';
 import type { BuildingState, Limit, Result, Rot } from './types';
 import {
-  at, BELTISH, cellIndex, def, dir, emit, gridOf, homeWorld, inBounds, isWater, mapOf, planetOf, tagsAt, type World,
+  at, BELTISH, cellIndex, def, dir, emit, floorOf, gridOf, homeWorld, inBounds, isWater, mapOf, planetOf, tagsAt, type World,
 } from './world';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -84,7 +84,8 @@ export function register(w: World, b: BuildingState): void {
     if (dep) b.deposit = dep;
   }
   if (mapOf(w, b.world)) {
-    const g = gridOf(w, b.world);
+    // Colony Platforms are a floor layer of their own: buildings stand on them (Factory floors)
+    const g = d.kind === 'platform' ? floorOf(w, b.world) : gridOf(w, b.world);
     for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.set(cellIndex(w, x, z, b.world), b);
   }
   w.rt.topoDirty = true;
@@ -95,7 +96,7 @@ export function register(w: World, b: BuildingState): void {
 
 export function unregister(w: World, b: BuildingState): void {
   const d = def(w, b);
-  const g = gridOf(w, b.world);
+  const g = d.kind === 'platform' ? floorOf(w, b.world) : gridOf(w, b.world);
   for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) {
     const k = cellIndex(w, x, z, b.world);
     if (g.get(k) === b) g.delete(k);
@@ -152,8 +153,9 @@ function waterNear(w: World, x0: number, z0: number, half: number, area?: string
 export function canPlace(w: World, world: string, id: string, cx: number, cz: number, rot: number, byPlayer = false): Result<null> {
   const d = w.db.buildings.get(id);
   if (!d) return fail('Unknown building');
-  // platforms and the Transit Tube Terminal are part 2; the Lunar Slipway is simulated (projects.ts)
-  if (d.kind === 'platform' || (d.kind === 'project' && d.project !== 'slipway')) return fail('Not available in this version');
+  // the project sites simulated (projects.ts): the Lunar Slipway and the Transit Tube Terminal
+  if (d.kind === 'project' && d.project !== 'slipway' && d.project !== 'tube') return fail('Not available in this version');
+  if (d.kind === 'platform') return platformPlace(w, world, d, cx, cz, rot, byPlayer);
   if (d.onlyOn && d.onlyOn !== planetOf(w, world)) return fail(`Only on ${d.onlyOn[0]!.toUpperCase()}${d.onlyOn.slice(1)}`);
   if (!mapOf(w, world)) return fail('Nobody has been there yet');
   if (d.worlds && !d.worlds.includes(planetOf(w, world))) return fail(`Not on ${planetName(w, world)}`);
@@ -168,7 +170,10 @@ export function canPlace(w: World, world: string, id: string, cx: number, cz: nu
     const p = w.state.player;
     if (Math.hypot(x0 - p.x, z0 - p.z) > BUILD_REACH_STUDS / cfg.CELL) return fail('Too far away');
   }
-  for (const [x, z] of cells) if (isWater(w, x, z, world)) return fail("Can't build on water or empty space");
+  const floor = floorOf(w, world);
+  for (const [x, z] of cells) {
+    if (isWater(w, x, z, world) && !floor.has(cellIndex(w, x, z, world))) return fail("Can't build on water or empty space");
+  }
   const need = d.needs;
   if (need) {
     if (need === 'forest' && countTagged(w, 'forest', x0, z0, 28 / cfg.CELL, world) < 3) return fail('Needs at least 3 trees nearby');
@@ -180,6 +185,44 @@ export function canPlace(w: World, world: string, id: string, cx: number, cz: nu
         return fail(`Must stand on a ${item === 'any' ? 'mineral' : itemName(w, item)} deposit`);
       }
     }
+  }
+  return ok(null);
+}
+
+/**
+ * Factory platformPlace: a Colony Platform never goes over a building or another platform, nor over trees and rocks;
+ * the first one is laid where some ground or water lies under it (not wholly over empty space); after that a platform that touches another (edge or
+ * corner) may reach out over empty space, so a deck grows in every direction.
+ */
+function platformPlace(w: World, world: string, d: BuildingDef, cx: number, cz: number, rot: number, byPlayer: boolean): Result<null> {
+  if (!mapOf(w, world)) return fail('Nobody has been there yet');
+  const cells = cellsOf(d, cx, cz, rot);
+  const floor = floorOf(w, world);
+  const grid = gridOf(w, world);
+  for (const [x, z] of cells) if (!inBounds(w, x, z, world)) return fail("That's past the edge of this world's map");
+  for (const [x, z] of cells) {
+    const k = cellIndex(w, x, z, world);
+    if (floor.has(k)) return fail('A platform is already there');
+    if (grid.has(k)) return fail('Clear the buildings here first, then lay the platform');
+    const n = world === w.state.player.world ? w.rt.nodeAt.get(k) : undefined;
+    if (n && n.left > 0) return fail('Clear the trees and rocks here first (or mark them for the construction bots)');
+  }
+  if (byPlayer && w.state.settings.enforceReach) {
+    const [x0, z0] = centerOf(d, cx, cz, rot);
+    const p = w.state.player;
+    if (Math.hypot(x0 - p.x, z0 - p.z) > BUILD_REACH_STUDS / w.db.data.config.CELL) return fail('Too far away');
+  }
+  const [fw, fd] = footprint(d, rot);
+  let joins = false;
+  for (let i = -1; i <= fw && !joins; i++) {
+    for (let j = -1; j <= fd && !joins; j++) {
+      if (i !== -1 && j !== -1 && i !== fw && j !== fd) continue;
+      if (inBounds(w, cx + i, cz + j, world) && floor.has(cellIndex(w, cx + i, cz + j, world))) joins = true;
+    }
+  }
+  // a first platform sits on the highest ground or water under it: some of its footprint must be something
+  if (!joins && cells.every(([x, z]) => tagsAt(w, x, z, world).includes('void'))) {
+    return fail('Lay the first platform on solid ground, then build out from it');
   }
   return ok(null);
 }
@@ -232,6 +275,12 @@ export function remove(w: World, uid: string, sink?: (item: string, n: number) =
   const d = def(w, b);
   if (d.protected) return fail("The storehouse can't be removed");
   if (b.id === 'storehouse') return fail('Protected');
+  if (d.kind === 'platform') {
+    const g = gridOf(w, b.world);
+    for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) {
+      if (g.has(cellIndex(w, x, z, b.world))) return fail('Take the buildings off this platform first');
+    }
+  }
   const give: Counts = { [b.id]: 1 };
   for (const inv of [b.inp, b.out, b.fuel]) for (const [item, n] of Object.entries(inv)) give[item] = (give[item] ?? 0) + n;
   if (b.item) give[b.item] = (give[b.item] ?? 0) + 1;
@@ -253,7 +302,7 @@ export function rotate(w: World, uid: string): Result<Rot> {
   const [fw, fd] = footprint(def(w, b), b.rot);
   if (fw !== fd) return fail('Only square buildings rotate in place');
   const d = def(w, b);
-  const g = gridOf(w, b.world);
+  const g = d.kind === 'platform' ? floorOf(w, b.world) : gridOf(w, b.world);
   for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.delete(cellIndex(w, x, z, b.world));
   b.rot = ((b.rot + 1) % 4) as Rot;
   for (const [x, z] of cellsOf(d, b.cx, b.cz, b.rot)) g.set(cellIndex(w, x, z, b.world), b);

@@ -14,8 +14,12 @@ export interface HowTo {
   later: boolean;
 }
 
-/** ACTIONS ids not playable in this edition yet (space part 2, Versus). Travel and the Moon voyage are ported. */
-export const LATER = new Set(['warpship', 'dyson', 'convergence', 'observatory', 'raid', 'platforms', 'spacesuit']);
+/**
+ * ACTIONS ids not playable in this edition yet. 'raid' is the source's multiplayer Versus raid on a rival player's
+ * system (Galaxy, Scout, the crossing, breaching vaults): Versus is not in this edition. The Hangar it loads (the raid
+ * fleet: O) is ported, but the fleet only flies with a Versus raid, so the entry stays "later".
+ */
+export const LATER = new Set(['raid']);
 
 const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
   travel: {
@@ -32,14 +36,50 @@ const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
   },
   voyage: {
     key: 'J',
-    name: 'Fly a rocket to the Moon',
+    name: 'Fly a rocket to the Moon and the planets',
     steps: [
-      'Build a Launch Pad (one per world) and make the Moon Rocket: the first flight is the Firstlight.',
-      'At the pad (or in Travel, J) press Launch: a countdown, lift-off, then the voyage lane.',
-      'Steer with W A S D through every gold gate; rocks dent the hull. Miss a gate and the ship turns back for it.',
-      'After the first landing a Transfer Rocket makes the trip a quick one. The other planets come in a later update.',
+      'Build a Launch Pad (one per world) and make the Moon Rocket: the first flight to the Moon is the Firstlight.',
+      'After the Moon, every planet\'s first trip is flown. Click the Launch Pad on the world you are on (or open Travel, J): it shows the rocket for the next planet and every part it needs from this world\'s Storehouse.',
+      'Research the rocket\'s drive, fill the Storehouse, then press Build rocket: the rocket stands on the pad.',
+      'Press Launch: a countdown, lift-off, then the voyage lane. Steer with W A S D through every gold gate; rocks dent the hull. Miss a gate and the ship turns back for it.',
+      'Pass the last gate to land. From then on a Transfer Rocket makes the trip a quick one from any Launch Pad (Travel, J): each trip uses one.',
     ],
-    tip: 'Salvage the relay wrecks on the Moon with the deconstruction planner (Z): robots take them apart for their parts.',
+    tip: 'Rockets get stronger the further out you go: Pathfinder, Torchbearer, Longwind, Stormglass, Daybreak. Each is built from the world you leave. Every planet has its own Storehouse, power and hazards.',
+  },
+  warpship: {
+    key: 'J',
+    name: 'Build the Warpship and fly home',
+    steps: [
+      'Reach Pluto, research Warp Theory and build the Warp Cradle there (Pluto only).',
+      'Each planet makes one part from its own materials: Ferrite Spine (Mars), Belt Keel (Ceres), Sunforged Plating (Mercury), Cloudglass Canopy (Venus), Tholin Ribs (Titan), Tide Lens (Europa), Helium Heart (Uranus), Cryo Lattice (Triton) and the Warp Core (Pluto).',
+      'Bring the parts to Pluto\'s Storehouse (Orbital Dispatch, Transit Tubes or your backpack). Click the Warp Cradle and press Install parts.',
+      'Finished, press Fly home and fly the warp lane home to Earth.',
+      'Once it is home, the Sun\'s Dyson yard opens: take a Transfer Rocket to the Sun and build the swarm.',
+    ],
+    tip: 'The hardest build in the game: 26 parts from 9 worlds.',
+  },
+  spacesuit: {
+    key: 'U',
+    name: 'Space suits and the Starward Suit',
+    steps: [
+      'Each world\'s hazards need the right protective suit in your backpack (Pressure, Acid-Proof, Radiation, Sunside, Thermal, Deep-Cold): the red chips over your health name the one you are missing.',
+      'Research the Starward Suit (Mars) and make the frame. U (or the grid button by the menu) opens the Suit: press Wear on the frame in your backpack.',
+      'Fit modules: click one in the backpack list, then a cell of the grid for its top-left corner. R turns it; click a fitted module to move, turn, switch off or take it out (Delete).',
+      'Everything runs on the suit\'s charge: Sun Film (strong near the Sun, a trickle out by Pluto), reactors, Charge Cells. Filters stand in for the carried suits while powered; cargo pods add backpack slots; the deflector soaks blows.',
+      'Hold Shift to fly on a thruster pack (let go to glide down), Q dashes with Blink Jets, V pulses the Arc Collar, N pings the Deposit Sounder, Y fires the Lifeline Burner. The card over your health shows energy, deflector and air.',
+    ],
+    tip: 'The Mk III frame takes the EVA kit: Void Life Support (air of its own), the Vector Drive (open-space flight in the Sun\'s yard) and the Lifeline Burner, which brings you back when you fall off a deck or run out of air.',
+  },
+  platforms: {
+    key: 'B',
+    name: 'Build on platforms',
+    steps: [
+      'Research Colony Platforms (after the Moon Landing) and craft Colony Platforms.',
+      'Build (B) > Logistics > Colony Platform, then click to lay it on ground or water, on Earth, the Moon or any planet.',
+      'Lay more next to it (edge or corner): joined to a deck, a platform may reach out over the cloud sea of Venus or the open space of the Sun\'s yard.',
+      'Put machines, belts and everything else on top, and walk on it. Take the buildings off a platform before you remove it.',
+    ],
+    tip: 'Colony Platform XL (Terraform Bots) lays 8 x 8 at once. Over a drop, a platform only goes down when it joins a deck.',
   },
   move: {
     key: 'WASD',
@@ -145,6 +185,42 @@ const EDITION: Record<string, Partial<Omit<HowTo, 'id' | 'later'>>> = {
   upgrade: {
     steps: ['Click a machine, lab, extractor or generator.', 'Upgrade shows the cost of the next level: each level is 25% faster.'],
     tip: '',
+  },
+  // space part 2 (spaceops.ts, dyson.ts, observatory.ts): this edition's windows open beside the building's panel
+  dyson: {
+    key: '',
+    steps: [
+      'After the Warpship is home, fly to the Dyson Yard. Collector Fabs build Dyson Collectors from statite frames, thin-film sheets, mirror foil and chips.',
+      'Mercury\'s Mass Driver (recipe Launch a Collector) puts each collector into orbit as a Swarm Unit. Swarm Units in any world\'s storehouse count toward the swarm of 4,000.',
+      'Click the Swarm Control Hub: The Dyson Swarm window opens beside it. Split the swarm into Energy, Defence and Logistics with + and - (steps of 5%), then Apply.',
+      'Energy powers every Power Receiver on every world (5,000 kW each on its own, up to 20,000 with the beam): build one on each world you run.',
+      'Defence strikes up to 3 raiders or Grey Tide units every 5 s. Logistics beams items between worlds for your requests (the Cargo window\'s Requests).',
+      'Swarm Builder Bots (1 Terraform Bot + 2 Statite Frames + 2 Radiation-Hardened Chips): leave them in any Storehouse. Every 10 s each lifts one Dyson Collector from any storehouse into the swarm, with no Mass Driver. Up to 50 work at once.',
+      'Sentinel Bots (1 Construction Bot + 2 Superconductor Coils + 4 Mirror Foil + 2 Radiation-Hardened Chips): each one in a Storehouse counts as 10 Defence sails, up to 100.',
+      'Research The Dyson Swarm in the Convergence Lab to complete it.',
+    ],
+  },
+  convergence: {
+    key: 'T',
+    steps: [
+      'On Pluto, research The Convergence Lab (after the Pluto Kit and Deep-Space Relay).',
+      'Craft the Convergence Lab and place it on Pluto: 8 x 8 cells, 1,200 kW.',
+      'It is the only lab that draws science kits from every world\'s storehouse, so each planet\'s kits can stay where they are made.',
+      'Pick Dyson Science in the Tech Tree (T): it costs one of every planet\'s kit per unit and only this lab can research it.',
+      'Dyson Science unlocks the Dyson Pack: 1 Statite Frame + 1 Mercury Kit + 1 Pluto Kit, by hand or in a Workbench or Assembler.',
+      'Dyson Packs research Swarm Control, Swarm Builder Bots, Sentinel Bots, Galactic Observatory, Power Beaming and The Dyson Swarm, all in the Convergence Lab.',
+    ],
+  },
+  observatory: {
+    key: '',
+    steps: [
+      'Research Galactic Observatory (after Swarm Control) and build a Stellar Observatory.',
+      'Click it: the Stellar Observatory window opens beside it. The galaxy map shows the other Dawnholds as stars: size is power, colour is what they are doing.',
+      'Click a star\'s row to see that base\'s outline and its crew. Switch worlds with the buttons; < Galaxy goes back.',
+      'Hide system keeps yours off the Observatory.',
+      'Until Versus arrives the other systems are rival Dawnholds grown from the same tech tree as yours, and visiting one in person comes later.',
+    ],
+    tip: 'Scout the rivals: their power tells you how far ahead or behind you are.',
   },
 };
 

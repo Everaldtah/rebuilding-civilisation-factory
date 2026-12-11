@@ -47,6 +47,19 @@ function maxHpOf(w: World, d: VehicleDef): number {
   return Math.floor(d.hp * (1 + mod(w, 'mech_hp')));
 }
 
+/** Vehicles sunOK: the Solar Lance fires on the Sun, or anywhere once the Dyson swarm is online. */
+export function sunOK(w: World, v: VehicleState): boolean {
+  return v.world === 'sun' || hasFlag(w, 'dyson_online') || hasFlag(w, 'dyson_complete');
+}
+
+/**
+ * Vehicles stationOf for one player: a weapon of the pilot's seat at full damage; any other station's weapon is
+ * manned by the pilot standing in (CrewStandIn: Single Player, the Colossus included) at half damage.
+ */
+export function standIn(wp: VehicleWeapon): number {
+  return wp.seat === 'pilot' ? 1 : 0.5;
+}
+
 function dmgMult(w: World, v: VehicleState): number {
   let m = 1 + mod(w, 'mech_dmg');
   if ((v.scanUntil ?? 0) > w.state.tick) m *= v.scanMult ?? 1.5;
@@ -326,9 +339,9 @@ function blocked(w: World, v: VehicleState): string | undefined {
   return undefined;
 }
 
-function area(w: World, x: number, z: number, radius: number, dmg: number, dtype: DType, skip?: number): number {
+function area(w: World, x: number, z: number, radius: number, dmg: number, dtype: DType, skip?: number, world = w.state.player.world): number {
   let n = 0;
-  for (const h of hostilesNear(w, x, z, radius)) {
+  for (const h of hostilesNear(w, x, z, radius, world)) {
     if (h.id === skip) continue;
     damageCreature(w, h, dmg, 'mech', dtype, [x, z]);
     n++;
@@ -356,7 +369,7 @@ function applyWeapon(w: World, v: VehicleState, wp: VehicleWeapon, ax: number, a
     const r = studs(w, wp.range * 0.5);
     const cx = v.x + fx * r;
     const cz = v.z + fz * r;
-    area(w, cx, cz, wp.radius ?? wp.range * 0.5, dmg, dtype);
+    area(w, cx, cz, wp.radius ?? wp.range * 0.5, dmg, dtype, undefined, v.world);
     emit(w, { type: 'blast', x: cx, z: cz, r: studs(w, wp.radius ?? 6), style: 'stomp' });
   } else if (wp.kind === 'projectile' || wp.kind === 'beam') {
     const range = studs(w, wp.range + (d.size ?? 0));
@@ -368,21 +381,21 @@ function applyWeapon(w: World, v: VehicleState, wp: VehicleWeapon, ax: number, a
       tz = v.z + fz * range;
     }
     // forgiving aim: the nearest hostile to the impact point
-    const near = hostilesNear(w, tx, tz, Math.max(wp.radius ?? 0, 4) + 2);
+    const near = hostilesNear(w, tx, tz, Math.max(wp.radius ?? 0, 4) + 2, v.world);
     const direct = near[0];
     if (direct) {
       tx = direct.x;
       tz = direct.z;
       damageCreature(w, direct, dmg, 'mech', dtype, [v.x, v.z]);
     }
-    if ((wp.radius ?? 0) > 0) area(w, tx, tz, wp.radius!, dmg * 0.6, dtype, direct?.id);
+    if ((wp.radius ?? 0) > 0) area(w, tx, tz, wp.radius!, dmg * 0.6, dtype, direct?.id, v.world);
     emit(w, { type: 'shot', from: [v.x, v.z], to: [tx, tz], style: wp.kind === 'beam' ? 'beam' : 'slug', h });
   } else if (wp.kind === 'lance') {
     const len = studs(w, wp.range);
     const tx = v.x + fx * len;
     const tz = v.z + fz * len;
     const r = studs(w, wp.radius ?? 3);
-    for (const c of hostilesNear(w, (v.x + tx) / 2, (v.z + tz) / 2, wp.range / 2 + (wp.radius ?? 3) + 10)) {
+    for (const c of hostilesNear(w, (v.x + tx) / 2, (v.z + tz) / 2, wp.range / 2 + (wp.radius ?? 3) + 10, v.world)) {
       // distance from the segment
       const t = Math.max(0, Math.min(1, ((c.x - v.x) * (tx - v.x) + (c.z - v.z) * (tz - v.z)) / (len * len)));
       const sd = Math.hypot(c.x - (v.x + (tx - v.x) * t), c.z - (v.z + (tz - v.z) * t));
@@ -391,7 +404,7 @@ function applyWeapon(w: World, v: VehicleState, wp: VehicleWeapon, ax: number, a
     emit(w, { type: 'shot', from: [v.x, v.z], to: [tx, tz], style: 'beam', h });
   } else if (wp.kind === 'cone' || wp.kind === 'sonic') {
     const cosA = Math.cos(((wp.arc ?? 60) * Math.PI) / 180);
-    for (const c of hostilesNear(w, v.x, v.z, wp.range)) {
+    for (const c of hostilesNear(w, v.x, v.z, wp.range, v.world)) {
       const dx = c.x - v.x;
       const dz = c.z - v.z;
       const l = Math.hypot(dx, dz);
@@ -399,7 +412,7 @@ function applyWeapon(w: World, v: VehicleState, wp: VehicleWeapon, ax: number, a
     }
     emit(w, { type: 'blast', x: v.x + fx * studs(w, wp.range / 2), z: v.z + fz * studs(w, wp.range / 2), r: studs(w, wp.range / 2), style: 'sonic' });
   } else if (wp.kind === 'emp') {
-    area(w, v.x, v.z, wp.radius ?? wp.range, dmg, (wp.dtype ?? 'emp') as DType);
+    area(w, v.x, v.z, wp.radius ?? wp.range, dmg, (wp.dtype ?? 'emp') as DType, undefined, v.world);
     emit(w, { type: 'blast', x: v.x, z: v.z, r: studs(w, wp.radius ?? wp.range), style: 'emp' });
   }
 }
@@ -414,7 +427,8 @@ export function fire(w: World, weaponId: string, ax: number, az: number): Result
   if (!wp) return fail('Not your station');
   const why = blocked(w, v);
   if (why) return fail(why);
-  if (wp.kind === 'grapple' || wp.needsSun) return fail(LATER);
+  if (wp.kind === 'grapple') return fail(LATER);
+  if (wp.needsSun && !sunOK(w, v)) return fail('The Solar Lance needs the Sun or the Dyson swarm online');
   const t = w.state.tick;
   if ((v.cds[wp.id] ?? 0) > t) return fail('Cooling down');
   if (wp.ammoItem) {
@@ -427,7 +441,7 @@ export function fire(w: World, weaponId: string, ax: number, az: number): Result
     v.ammo -= need;
   }
   v.cds[wp.id] = t + secs(w, wp.cd);
-  applyWeapon(w, v, wp, ax, az, wp.damage * dmgMult(w, v));
+  applyWeapon(w, v, wp, ax, az, wp.damage * standIn(wp) * dmgMult(w, v));
   return ok(null);
 }
 
@@ -444,7 +458,7 @@ export function mechAbility(w: World, abilityId: string): Result<null> {
   if ((v.cds[a.id] ?? 0) > t) return fail('Cooling down');
   if (a.kind === 'double_jump') return ok(null); // the game's jump
   if (a.kind === 'slam' || a.kind === 'stomp') {
-    area(w, v.x, v.z, a.radius ?? 20, (a.damage ?? 0) * dmgMult(w, v), (a.dtype ?? 'kinetic') as DType);
+    area(w, v.x, v.z, a.radius ?? 20, (a.damage ?? 0) * dmgMult(w, v), (a.dtype ?? 'kinetic') as DType, undefined, v.world);
     emit(w, { type: 'blast', x: v.x, z: v.z, r: studs(w, a.radius ?? 20), style: 'stomp' });
   } else if (a.kind === 'boost') {
     v.boostUntil = t + secs(w, a.dur ?? 3);
@@ -456,6 +470,11 @@ export function mechAbility(w: World, abilityId: string): Result<null> {
     const dur = a.dur ?? 6;
     v.healUntil = t + secs(w, dur);
     v.healRate = (v.maxHp * (a.heal ?? 0.1)) / dur;
+  } else if (a.kind === 'scan') {
+    // Weak-Point Scan: every weapon of the machine deals mult x for dur s; the crew sees what is within 250 studs
+    v.scanUntil = t + secs(w, a.dur ?? 15);
+    v.scanMult = a.mult ?? 1.5;
+    emit(w, { type: 'blast', x: v.x, z: v.z, r: studs(w, 60), style: 'pulse' });
   } else {
     return fail(LATER);
   }

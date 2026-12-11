@@ -36,7 +36,7 @@ export type Category = keyof typeof CATEGORY;
 export function categoryOf(kind: string): Category {
   switch (kind) {
     case 'belt': case 'splitter': case 'underground': case 'inserter': case 'unloader': case 'chest':
-    case 'storehouse': case 'hub': case 'tbay':
+    case 'storehouse': case 'hub': case 'tbay': case 'platform':
       return 'logistics';
     case 'machine': return 'production';
     case 'extractor': return 'extraction';

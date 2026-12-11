@@ -77,6 +77,8 @@ export interface Runtime {
   /** occupancy grids and tile tags of the areas the player is not in (areas.ts; `grid` / `tileTags` are the current one's) */
   grids?: Map<string, Map<number, BuildingState>>;
   areaTags?: Map<string, string[][]>;
+  /** Colony Platforms' floor layer per area: cell index -> the platform (platforms.ts; buildings stand on them) */
+  floors?: Map<string, Map<number, BuildingState>>;
 }
 
 /** A roboport as the network code sees it (Roboports Port: derived parts + the saved docks in `st`). */
@@ -190,6 +192,17 @@ export function gridOf(w: World, area: string): Map<number, BuildingState> {
 }
 
 /** Factory `at`: the building covering a cell of an area's map. */
+/** Colony Platforms' floor layer of an area (cell index -> the platform there). */
+export function floorOf(w: World, area: string): Map<number, BuildingState> {
+  w.rt.floors ??= new Map();
+  let f = w.rt.floors.get(area);
+  if (!f) {
+    f = new Map();
+    w.rt.floors.set(area, f);
+  }
+  return f;
+}
+
 export function at(w: World, world: string, cx: number, cz: number): BuildingState | undefined {
   if (!inBounds(w, cx, cz, world)) return undefined;
   return gridOf(w, world).get(cellIndex(w, cx, cz, world));
@@ -282,7 +295,7 @@ export function initialState(db: GameDb, spec: MapSpec, opts: CreateWorldOptions
   const settings: SimSettings = { ...DEFAULT_SETTINGS, ...opts.settings };
   const home = db.data.config.WORLD;
   return {
-    version: 2,
+    version: 3,
     tick: 0,
     rng: seedRng(opts.seed ?? 1),
     settings,

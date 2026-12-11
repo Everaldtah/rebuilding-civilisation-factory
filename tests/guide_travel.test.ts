@@ -2,6 +2,7 @@
 // does only what nextStep() says (its do-its: sail, travel, launch; place; walk to the marked landmark).
 import { describe, expect, it } from 'vitest';
 import { createWorld, debug, type World } from '../src/sim/index';
+import { visitedAreas } from '../src/sim/areas';
 import { jumpToChapter } from '../src/sim/story';
 import { runGuideBot } from './guidebot';
 import { must } from './helpers';
@@ -31,7 +32,8 @@ describe('the Guide abroad', () => {
       const r = runGuideBot(w, { untilChapter: next, maxSeconds: w.state.tick / w.db.hz + 1500, stuckSeconds: 600 });
       log.push(...r.log);
       if (process.env.GT_LOG) console.log(r.log.slice(-12).join('\n'));
-      expect(w.state.player.world).toBe(where);
+      // the bot went there (it may have gone on: the chapter's later steps can send it elsewhere, sulfur at Cinderkeep)
+      expect(w.state.player.world === where || visitedAreas(w).includes(where)).toBe(true);
       const i = w.db.chapters.get(ch)!.objectives.findIndex((o) => o.kind === 'travel');
       expect(w.state.story.done[ch] === true || (w.state.story.tracks['main']!.prog[i] ?? 0) >= 1).toBe(true);
     }

@@ -2,6 +2,7 @@
 // uses, the Eat button, the blacked-out / stone countdown, the machine being piloted (integrity, slugs, its weapons
 // and keys), the boss bar, and creatures / raid warnings drawn on the minimap.
 import type { CombatView } from '../sim/index';
+import { hazardView } from '../sim/hazards';
 import { clamp, h, Memo, nu, setText, show } from './dom';
 import { icon } from './svg';
 import { STATE, VIOLET } from './tokens';
@@ -42,7 +43,7 @@ export class Vitals {
       const r = ui.api.combat.eat();
       if (!r.ok) ui.toast({ title: r.error, kind: 'bad' });
     });
-    const hpRow = h('div.row.vrow', { 'data-tip': 't', 'data-tt': 'Health', 'data-tb': 'Creatures, raiders and the cold take it. A full belly heals slowly; a Clinic, medicine and meals heal faster. At 0 you black out and wake at the clearing.' },
+    const hpRow = h('div.row.vrow', { 'data-tip': 't', 'data-tt': 'Health', 'data-tb': 'Creatures, raiders and the cold take it. A full belly heals slowly; a Clinic, medicine and meals heal faster. At 0 you black out and wake at the clearing (on another world: by a shelter there, or at the landing site).' },
       h('span.vic', { style: `color:${STATE.bad}` }, icon('heart', 16)), this.hp, this.hpN);
     const foodRow = h('div.row.vrow', { 'data-tip': 't', 'data-tt': 'Hunger', 'data-tb': 'Falls slowly. Empty, it costs health; above 60 it heals you. Eat berries, cooked meat, fish or bread.' },
       h('span.vic', { style: 'color:var(--amber-400)' }, icon('food', 16)), this.food, this.foodN);
@@ -60,8 +61,11 @@ export class Vitals {
     show(this.p.el, v.on);
     if (!v.on) return false;
     const pv = v.vehicles.find((x) => x.piloted);
+    // planetary hazards on the player's world (empty on Earth): the ones hurting now get a chip
+    const hz = hazardView(ui.api.world);
     const key = JSON.stringify([Math.ceil(v.hp), v.maxHp, Math.ceil(v.hunger), v.wear, v.weapon, Math.round(v.weaponDmg), v.dead !== undefined ? Math.ceil(v.dead) : -1,
-      v.stone !== undefined ? Math.ceil(v.stone) : -1, v.guard, v.calm, v.walkBonus, pv ? [pv.id, Math.ceil(pv.hp), pv.ammo, pv.warmUntil > ui.api.world.state.tick, pv.stoneUntil > ui.api.world.state.tick] : 0]);
+      v.stone !== undefined ? Math.ceil(v.stone) : -1, v.guard, v.calm, v.walkBonus, pv ? [pv.id, Math.ceil(pv.hp), pv.ammo, pv.warmUntil > ui.api.world.state.tick, pv.stoneUntil > ui.api.world.state.tick] : 0,
+      hz.map((x) => [x.active, x.safe])]);
     if (!this.memo.changed(key)) return false;
     setBar(this.hp, v.hp / v.maxHp);
     this.hp.classList.toggle('low', v.hp < v.maxHp * 0.3);
@@ -78,6 +82,12 @@ export class Vitals {
     if (v.guard) gear.push(h('span.chip.t-small', { style: 'color:var(--ok)' }, 'Guarded'));
     if (v.calm) gear.push(h('span.chip.t-small', { style: 'color:var(--info)' }, 'Calm'));
     if (v.walkBonus > 0) gear.push(h('span.chip.t-small', { style: 'color:var(--amber-300)' }, 'Fizz'));
+    for (const x of hz) {
+      if (!x.active || x.safe) continue;
+      const tb = x.protect ? `${x.text} ${L.name(x.protect)} protects.` : x.text;
+      const dps = Math.round(x.dps * 10) / 10;
+      gear.push(h('span.chip.t-small', { style: `color:${STATE.bad}`, 'data-tip': 't', 'data-tt': x.name, 'data-tb': tb }, `${x.name} `, nu(`-${dps}`, '/s')));
+    }
     this.gear.replaceChildren(...gear);
     if (v.dead !== undefined) {
       setText(this.state, `Blacked out · you wake at the clearing in ${Math.ceil(v.dead)} s`);

@@ -2,9 +2,15 @@
 // places you can go (quick trips once a route is charted: Travel.evaluate), setting sail on the Lodestar for a region
 // (the first trip is sailed: Client/Sailing), the rocket courses from a Launch Pad (Voyage), and the nautical chart
 // with the harbours, the charted lanes and the ship. At sea it is the helm's chart: set or change the course, put back
-// into the harbour you left. In flight: abort (back to the pad).
+// into the harbour you left. In flight: abort (back to the pad). Space part 2: the next rocket leg from this world (its
+// rocket built at the Launch Pad from the store: Voyage board), the Warpship at Pluto's Warp Cradle, the planets'
+// hazards, and the Transit Tube Terminal's links and routes.
 import { areaInfo, areaOfRegion, visitedAreas } from '../../sim/areas';
-import { launchGate, legOf, rocketOf } from '../../sim/voyage';
+import { launchGate, legOf, legStatus, rocketOf, warpStatus, WARP } from '../../sim/voyage';
+import { gravityOf, isPlanet, worldName } from '../../sim/planets';
+import { hazardView } from '../../sim/hazards';
+import { sp } from '../../sim/space';
+import { tubesView, TUBE_CAPACITY } from '../../sim/tubes';
 import { DESIGNS, projectOf } from '../../sim/projects';
 import { regionList, sailGate, travelState } from '../../sim/sea';
 import { travelOptions, type TravelOption } from '../../sim/travel';
@@ -15,7 +21,7 @@ import { icon } from '../svg';
 import { Panel } from '../win';
 import type { Ui } from '../index';
 
-const BY: Record<TravelOption['by'], string> = { sail: 'Fast sail', air: 'Fly', home: 'Go home', launch: 'Launch', rocket: 'Rocket' };
+const BY: Record<TravelOption['by'], string> = { sail: 'Fast sail', air: 'Fly', home: 'Go home', launch: 'Launch', rocket: 'Rocket', balloon: 'Balloon' };
 
 export class TravelWindow extends Panel {
   private head = h('div', { style: 'display:flex;flex-direction:column;gap:2px;margin-bottom:10px' });
@@ -60,7 +66,8 @@ export class TravelWindow extends Panel {
     const S = w.state;
     const opts = travelOptions(w);
     const key = JSON.stringify([S.player.world, !!S.sea, S.sea?.dest, !!S.voyage, S.voyage?.phase, opts.map((o) => [o.id, o.ok, o.reason]),
-      sailGate(w), Object.keys(travelState(w).sailed), Object.keys(travelState(w).flown), launchGate(w, 'moon'), launchGate(w, homeWorld(w))]);
+      sailGate(w), Object.keys(travelState(w).sailed), Object.keys(travelState(w).flown), launchGate(w, 'moon'), launchGate(w, homeWorld(w)),
+      legStatus(w, S.player.world), S.space?.warp, hazardView(w).map((x) => [x.safe, x.active])]);
     if (!this.memo.changed(key) && !force) return;
     const here = areaInfo(w, S.player.world);
     const planet = planetOf(w, S.player.world);
@@ -68,8 +75,13 @@ export class TravelWindow extends Panel {
     this.head.append(
       h('span.t-cap.t-muted', null, S.sea ? 'At sea' : S.voyage ? 'In flight' : 'You are in'),
       h('span.t-h2', null, S.sea ? 'The Lodestar' : S.voyage ? rocketOf(S.voyage.tier).name : here?.name ?? S.player.world),
-      h('span.t-small.t-muted', null, S.sea ? `Out of ${areaInfo(w, S.sea.from)?.name ?? S.sea.from}` : planet === 'moon' ? 'The Moon: its own store and power' : 'Earth'),
+      h('span.t-small.t-muted', null, S.sea ? `Out of ${areaInfo(w, S.sea.from)?.name ?? S.sea.from}` : planet === 'moon' ? 'The Moon: its own store and power'
+        : isPlanet(planet) ? `${worldName(w, planet)}: its own store and power; gravity ${gravityOf(planet).toFixed(2)} m/s²` : 'Earth'),
     );
+    for (const hz of hazardView(w)) {
+      this.head.append(h('span.t-small' + (hz.safe ? '.t-muted' : '.t-warn'), null,
+        `${hz.name}: ${hz.safe ? 'kept off' : `${hz.dps} damage a second${hz.active ? '' : ' (not here now)'}`}${hz.protect ? ` · ${hz.protect} protects` : ''}`));
+    }
     const rows: Node[] = [];
     if (S.sea) rows.push(...this.helmRows());
     else if (S.voyage) rows.push(...this.flightRows());
@@ -152,6 +164,12 @@ export class TravelWindow extends Panel {
           h('span.t-small' + (why ? '.t-warn' : '.t-muted'), null, why ?? 'Countdown, lift-off, then steer through the gates.')),
         h('button.btn' + (why ? '' : '.pri'), { disabled: !!why, 'data-act': 'launch', onclick: () => this.run({ type: 'launch', to }, true) }, 'Launch')));
     }
+    const pad = w.state.buildings.find((b) => b.world === w.state.player.world && b.id === 'launch_pad');
+    out.push(...legRows(this.ui, pad?.uid, () => this.update(true)));
+    if (planet === WARP.from) {
+      const cradle = w.state.buildings.find((b) => b.world === w.state.player.world && b.id === WARP.cradle);
+      if (cradle) out.push(...warpRows(this.ui, cradle.uid, () => this.update(true)));
+    }
     return out.length > 1 ? out : [];
   }
 
@@ -212,8 +230,11 @@ export function buildingJourneyRows(ui: Ui, id: string, uid: string): Node[] {
           h('span.t-small' + (why ? '.t-warn' : '.t-muted'), null, why ?? 'Countdown, lift-off, then steer through the gates.')),
         h('button.btn' + (why ? '' : '.pri'), { disabled: !!why, 'data-act': 'launch', onclick: () => ui.dispatch({ type: 'launch', to }) }, 'Launch')));
     }
+    out.push(...legRows(ui, uid));
   }
+  if (id === WARP.cradle) out.push(...warpRows(ui, uid));
   const pd = ui.api.db.buildings.get(id);
+  if (pd?.project === 'tube') out.push(...tubeRows(ui, uid));
   if (pd?.project === 'slipway') {
     const P = projectOf(b);
     const cur = DESIGNS.find((d) => d.id === P.design);
@@ -229,7 +250,106 @@ export function buildingJourneyRows(ui: Ui, id: string, uid: string): Node[] {
   }
   if (pd?.project === 'terraform') {
     out.push(h('div.sect', null, 'Terraform bay'),
-      h('div.t-small.t-muted', null, 'Terraform Bots from the store work out of powered bays: each bay holds a few, each trip moves rock and soil. (Terraforming the other planets opens in a later update.)'));
+      h('div.t-small.t-muted', null, 'Terraform Bots from the store work out of powered bays: each bay holds a few, each trip moves rock and soil, and they lay the tube segments for a Transit Tube Terminal on this world.'));
   }
+  return out;
+}
+
+/** The next rocket leg from the player's world (Voyage board): build its rocket at the pad from the store, then launch. */
+function legRows(ui: Ui, padUid: string | undefined, after?: () => void): Node[] {
+  const w = ui.api.world;
+  const here = padUid ? w.state.buildings.find((b) => b.uid === padUid)?.world ?? w.state.player.world : w.state.player.world;
+  const st = legStatus(w, here);
+  if (!st || st.to === 'moon') return [];
+  const item = (id: string) => ui.api.db.items.get(id)?.name ?? id;
+  const why = launchGate(w, st.to);
+  const out: Node[] = [];
+  const cost = h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 10px' },
+    ...st.cost.map((c) => h('span.t-small' + (c.have >= c.need ? '.t-muted' : '.t-warn'), null, `${Math.min(c.have, c.need)}/${c.need} ${item(c.item)}${c.keep ? ' (kept)' : ''}`)));
+  const status = !st.researched ? `Research ${st.propulsion ?? 'the drive'} first`
+    : st.built ? `The ${st.rocket} stands on the pad.`
+      : `Built from ${worldName(w, st.from)}'s storehouse.`;
+  const canBuild = !!padUid && st.researched && !st.built && st.cost.every((c) => c.have >= c.need) && !w.state.voyage;
+  out.push(h('div.well', { style: 'display:flex;flex-direction:column;gap:6px;padding:8px 10px', 'data-leg': st.to },
+    h('div', { style: 'display:flex;align-items:center;gap:10px' },
+      h('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column;gap:2px' },
+        h('span.t-strong', null, `The course to ${st.toName}: the ${st.rocket}`),
+        h('span.t-small' + (st.researched ? '.t-muted' : '.t-warn'), null, status)),
+      st.built
+        ? h('button.btn' + (why ? '' : '.pri'), { disabled: !!why, 'data-act': 'launch', onclick: () => { ui.dispatch({ type: 'launch', to: st.to }); after?.(); } }, 'Launch')
+        : h('button.btn' + (canBuild ? '.pri' : ''), { disabled: !canBuild, 'data-act': 'rocket', onclick: () => { if (padUid) ui.dispatch({ type: 'buildRocket', uid: padUid }); after?.(); } }, 'Build rocket')),
+    st.built ? h('span.t-small.t-muted', null, why ?? 'Countdown, lift-off, then steer through the gates. The rocket is spent on landing.') : cost));
+  return out;
+}
+
+/** The Warpship at Pluto's Warp Cradle (Voyage WARP): install the parts from Pluto's store, then fly everyone home. */
+function warpRows(ui: Ui, uid: string, after?: () => void): Node[] {
+  const w = ui.api.world;
+  const ws = warpStatus(w);
+  const item = (id: string) => ui.api.db.items.get(id)?.name ?? id;
+  if (ws.flown) return [h('div.sect', null, 'Warpship'), h('div.t-small.t-muted', null, 'The Warpship flew home: the Sun\'s yard is open.')];
+  const why = launchGate(w, WARP.to);
+  const missing = ws.parts.some((p) => p.installed < p.need && p.have > 0);
+  return [
+    h('div.sect', null, 'Warpship'),
+    h('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:2px 10px' },
+      ...ws.parts.flatMap((p) => [
+        h('span.t-small', null, `${item(p.item)} (made on ${worldName(w, p.world)})`),
+        h('span.t-small' + (p.installed >= p.need ? '.t-muted' : '.t-warn'), null, `${p.installed}/${p.need}${p.installed < p.need && p.have > 0 ? ` (+${Math.min(p.have, p.need - p.installed)} in store)` : ''}`),
+      ])),
+    h('div', { style: 'display:flex;gap:6px;justify-content:flex-end' },
+      h('button.btn' + (missing ? '.pri' : ''), { disabled: !missing || ws.done, 'data-act': 'warp', onclick: () => { ui.dispatch({ type: 'warpInstall', uid }); after?.(); } }, 'Install parts'),
+      h('button.btn' + (why ? '' : '.pri'), { disabled: !!why, 'data-act': 'launch', onclick: () => { ui.dispatch({ type: 'launch', to: WARP.to }); after?.(); } }, 'Fly home')),
+    h('div.t-small.t-muted', null, ws.done ? (why ?? 'Board the Warpship: the flight home opens the Sun\'s yard.') : 'Bring the parts to Pluto\'s storehouse, then install them here.'),
+  ];
+}
+
+/** A Transit Tube Terminal: link it to another world's terminal; the links' segments; the routes through the tubes. */
+function tubeRows(ui: Ui, uid: string): Node[] {
+  const w = ui.api.world;
+  const b = w.state.buildings.find((x) => x.uid === uid);
+  if (!b) return [];
+  const here = b.world;
+  const item = (id: string) => ui.api.db.items.get(id)?.name ?? id;
+  const tv = tubesView(w);
+  const mine = tv.links.filter((l) => l.a === here || l.b === here);
+  // worlds that can hold the other terminal: Earth and every world landed on
+  const worlds = ['earth', ...Object.keys(w.state.travel?.flown ?? {}), ...(sp(w).warp.flown ? ['sun'] : [])]
+    .filter((x, i, a) => a.indexOf(x) === i && x !== here && !mine.some((l) => l.a === x || l.b === x));
+  const out: Node[] = [h('div.sect', null, 'Transit tubes')];
+  for (const l of mine) {
+    const other = l.a === here ? l.b : l.a;
+    out.push(h('div', { style: 'display:flex;align-items:center;gap:10px' },
+      h('div', { style: 'flex:1;display:flex;flex-direction:column' },
+        h('span.t-strong', null, `To ${worldName(w, other)}`),
+        h('span.t-small.t-muted', null, l.built ? `Open: ${Math.round(l.flow)} of ${TUBE_CAPACITY} items a second` : `Laying segments: ${l.have}/${l.need} (terraform bots bring them from the store)`)),
+      h('button.btn', { onclick: () => ui.dispatch({ type: 'tubeUnlink', uid }) }, l.built ? 'Close' : 'Cancel')));
+  }
+  if (worlds.length > 0) {
+    const sel = h<HTMLSelectElement>('select.field', { style: 'flex:1' }, ...worlds.map((x) => h('option', { value: x }, worldName(w, x))));
+    out.push(h('div', { style: 'display:flex;gap:6px' }, sel,
+      h('button.btn.pri', { 'data-act': 'tubeLink', onclick: () => ui.dispatch({ type: 'tubeLink', uid, world: sel.value }) }, 'Link')));
+  }
+  const routes = tv.routes.filter((r) => r.from === here || r.to === here);
+  if (routes.length > 0) out.push(h('div.t-cap.t-muted', null, 'Routes'));
+  for (const r of routes) {
+    out.push(h('div', { style: 'display:flex;align-items:center;gap:6px' },
+      h('span.t-small', { style: 'flex:1' }, `${item(r.item)}: ${worldName(w, r.from)} to ${worldName(w, r.to)}, ${r.rate}/s${r.path.length ? '' : ' (no open tube)'} · ${r.moved} moved`),
+      h('button.btn', { onclick: () => ui.dispatch({ type: 'tubeRouteEdit', id: r.id, rate: Math.max(1, r.rate - 5) }) }, '-'),
+      h('button.btn', { onclick: () => ui.dispatch({ type: 'tubeRouteEdit', id: r.id, rate: Math.min(TUBE_CAPACITY, r.rate + 5) }) }, '+'),
+      h('button.btn', { onclick: () => ui.dispatch({ type: 'tubeRouteDelete', id: r.id }) }, 'Remove')));
+  }
+  if (tv.links.some((l) => l.built)) {
+    const dests = [...new Set(tv.links.filter((l) => l.built).flatMap((l) => [l.a, l.b]))].filter((x) => x !== here);
+    const store = w.state.stores[here] ?? {};
+    const items = Object.keys(store).filter((k) => (store[k] ?? 0) > 0).sort();
+    if (dests.length > 0 && items.length > 0) {
+      const to = h<HTMLSelectElement>('select.field', null, ...dests.map((x) => h('option', { value: x }, worldName(w, x))));
+      const it = h<HTMLSelectElement>('select.field', { style: 'flex:1' }, ...items.map((x) => h('option', { value: x }, item(x))));
+      out.push(h('div', { style: 'display:flex;gap:6px' }, it, to,
+        h('button.btn.pri', { onclick: () => ui.dispatch({ type: 'tubeRoute', from: here, to: to.value, item: it.value, rate: 10 }) }, 'Send 10/s')));
+    }
+  }
+  out.push(h('div.t-small.t-muted', null, 'A finished tube carries 30 items a second between two worlds with terminals. Routes send a pod every 3 s along the open tubes.'));
   return out;
 }

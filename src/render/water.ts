@@ -26,8 +26,20 @@ const DEEP_K = 0.35 / 0.6;
 /** sheen gain on shallow water over the zoom-dependent base alpha (deep water gets DEEP_K of it) */
 const SHALLOW_GAIN = 1.35;
 
+/** Water look per area (space part 2): Titan's still methane lakes lie inside land, ripple slowly and glint amber. */
+export interface WaterLook {
+  /** the area past the map edge is open sea (default true) */
+  outside?: boolean;
+  /** sheen colour (default white-teal 226, 242, 240) */
+  rgb?: readonly [number, number, number];
+  /** ripple speed (1 = the sea's) */
+  speed?: number;
+  /** sheen strength (default 1) */
+  strength?: number;
+}
+
 /** Turns RGB normals (XYZ, +Y up the screen) into a soft sheen: white-teal with alpha from the light facing. */
-function sheen(px: Uint8ClampedArray): void {
+function sheen(px: Uint8ClampedArray, rgb: readonly [number, number, number] = [226, 242, 240]): void {
   // light low from the upper left of the screen (+Y = up): ripple faces turned to it catch a soft sheen
   let lx = -0.6;
   let ly = 0.6;
@@ -41,9 +53,9 @@ function sheen(px: Uint8ClampedArray): void {
     const nl = Math.hypot(nx, ny, nz) || 1;
     const lit = (nx * lx + ny * ly + nz * lz) / nl;
     const a = Math.max(0, Math.min(1, (lit - 0.7) * 2.5));
-    px[i] = 226;
-    px[i + 1] = 242;
-    px[i + 2] = 240;
+    px[i] = rgb[0];
+    px[i + 1] = rgb[1];
+    px[i + 2] = rgb[2];
     px[i + 3] = Math.round(a * 255);
   }
 }
@@ -65,14 +77,24 @@ export class WaterFx {
   /** strength 0..1 (1 = default look) */
   strength = 1;
 
-  constructor(water: Uint8Array, readonly w: number, readonly h: number) {
-    // distance to land (8-neighbour, capped at 3), outside the map is open sea
+  /** the open sea lies past the map edge */
+  private readonly outside: boolean;
+  private readonly rgb: readonly [number, number, number] | undefined;
+  private readonly speed: number;
+
+  constructor(water: Uint8Array, readonly w: number, readonly h: number, look?: WaterLook) {
+    this.outside = look?.outside ?? true;
+    this.rgb = look?.rgb;
+    this.speed = look?.speed ?? 1;
+    if (look?.strength !== undefined) this.strength = look.strength;
+    // distance to land (8-neighbour, capped at 3), outside the map is open sea (unless the area has no sea round it)
     const W = w + MARGIN * 2;
     const H = h + MARGIN * 2;
+    const outside = this.outside;
     const isW = (x: number, z: number) => {
       const mx = x - MARGIN;
       const mz = z - MARGIN;
-      if (mx < 0 || mz < 0 || mx >= w || mz >= h) return true;
+      if (mx < 0 || mz < 0 || mx >= w || mz >= h) return outside;
       return water[mz * w + mx] === 1;
     };
     const dist = new Uint8Array(W * H);
@@ -134,7 +156,7 @@ export class WaterFx {
       const y = Math.floor(f / per) * size;
       if (x + size > iw || y + size > ih) break;
       const d = g.getImageData(x, y, size, size);
-      sheen(d.data);
+      sheen(d.data, this.rgb);
       const fc = makeCanvas(size, size);
       ctx2d(fc).putImageData(d, 0, 0);
       out.push(fc);
@@ -153,7 +175,7 @@ export class WaterFx {
     const g = ctx2d(c);
     g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, n, m);
-    sheen(d.data);
+    sheen(d.data, this.rgb);
     g.putImageData(d, 0, 0);
     this.hi = c;
     this.patA = undefined;
@@ -161,8 +183,9 @@ export class WaterFx {
   }
 
   /** Draws the shimmer over the water in view. (ox, oy) = screen px of world (0, 0); s = device px per cell. */
-  draw(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, W: number, H: number, now: number, zoomCss: number): void {
+  draw(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, W: number, H: number, clock: number, zoomCss: number): void {
     if ((!this.hi && !this.anim) || this.strength <= 0) return;
+    const now = clock * this.speed;
     // the bounding box (screen px) of the water in view: chunks with water + whatever of the view lies off the map
     let bx0 = Infinity;
     let by0 = Infinity;
@@ -183,10 +206,12 @@ export class WaterFx {
     const my0 = oy;
     const mx1 = ox + this.w * s;
     const my1 = oy + this.h * s;
-    if (mx0 > 0) add(0, 0, mx0, H);
-    if (my0 > 0) add(0, 0, W, my0);
-    if (mx1 < W) add(mx1, 0, W, H);
-    if (my1 < H) add(0, my1, W, H);
+    if (this.outside) {
+      if (mx0 > 0) add(0, 0, mx0, H);
+      if (my0 > 0) add(0, 0, W, my0);
+      if (mx1 < W) add(mx1, 0, W, H);
+      if (my1 < H) add(0, my1, W, H);
+    }
     const cs = CHUNK * s;
     const kx0 = Math.max(0, Math.floor(-ox / cs));
     const kz0 = Math.max(0, Math.floor(-oy / cs));

@@ -10,18 +10,21 @@ import { footprint, techTier } from './db';
 import { recipeUnlocked } from './buildings';
 import { bestTool, nodeAtCell } from './crafting';
 import { bonusAt } from './people';
-import { enemyDef } from './creatures';
+import { bossWhere, enemyDef } from './creatures';
 import { statueFor, standingStatues } from './statues';
 import { awayChars } from './story';
-import { available, bagCount, nearStore } from './inventory';
+import { available, bagCount, bagRoom, nearStore, storeKey } from './inventory';
 import { missingFor, techUnits } from './research';
 import type { BuildingState, NodeState } from './types';
 import { def, homeWorld, isWater, planetOf, type World } from './world';
 import { generatorNeedsWorker, rebuildPower } from './power';
-import { areaLandmarks, areaOfRegion, MOON, regionOfArea, WRECK_KIND } from './areas';
+import { areaInfos, areaLandmarks, areaOfRegion, areasWithItem, MOON, regionOfArea, WRECK_KIND } from './areas';
 import { lodestar, nextWaypoint, point16, bearing, sailGate, travelState } from './sea';
 import { travelOptions } from './travel';
-import { launchGate } from './voyage';
+import { launchGate, legStatus, legTo, warpStatus, WARP } from './voyage';
+import { IMPORTS, isPlanet as isPlanetId, propulsionOf, reachable as worldReachable, worldName } from './planets';
+import { cargoWorlds, ops, SHIP_ITEM } from './spaceops';
+import { sp } from './space';
 import { DESIGNS, projectOf } from './projects';
 
 /** Panels a step opens (the source's panel ids). */
@@ -41,6 +44,9 @@ export type GuideAct =
   | { kind: 'travel'; label: string; to: string }
   | { kind: 'launch'; label: string; to: string }
   | { kind: 'design'; label: string; uid: string; design: string }
+  /** space part 2: build the leg's rocket at this Launch Pad / install the Warpship's parts at the Warp Cradle */
+  | { kind: 'rocket'; label: string; uid: string }
+  | { kind: 'warp'; label: string; uid: string }
   | { kind: 'open'; label: string; uid: string }
   /** set the machine to the recipe (if it isn't) and Insert what the backpack holds for it */
   | { kind: 'machine'; label: string; uid: string; recipe: string }
@@ -48,7 +54,11 @@ export type GuideAct =
   | { kind: 'take'; label: string; uid: string }
   | { kind: 'assign'; label: string; who: string; uid: string }
   | { kind: 'experiment'; label: string; a: string; b: string }
-  | { kind: 'storeTake'; label: string; item: string; n: number };
+  | { kind: 'storeTake'; label: string; item: string; n: number }
+  /** space part 2: put carried items into this world's Storehouse (a rocket is built from the store) */
+  | { kind: 'storePut'; label: string; item: string; n: number }
+  /** open a cargo route (SpaceOps routeCreate: one Cargo Ship from the source store) */
+  | { kind: 'route'; label: string; from: string; to: string; item: string };
 
 export interface PlanStep {
   text: string;
@@ -137,12 +147,21 @@ function nm(w: World, id: string): string {
 }
 
 function storeOf(w: World): Record<string, number> {
-  return w.state.stores[planetOf(w, w.state.player.world)] ?? {};
+  return w.state.stores[storeKey(w, w.state.player.world)] ?? {};
 }
 
 /** Backpack + this world's Storehouse (the source's haveAll). */
 export function haveAll(w: World, id: string): number {
   return bagCount(w, id) + (storeOf(w)[id] ?? 0);
+}
+
+/**
+ * Port addition: Storehouse items another build already counts on (a rocket's other parts) while a plan is made for
+ * one of its parts; the plan leaves them in the store instead of taking them out (then putting them back).
+ */
+let reserved: Record<string, number> | undefined;
+function storeFree(w: World, id: string): number {
+  return Math.max(0, (storeOf(w)[id] ?? 0) - (reserved?.[id] ?? 0));
 }
 
 /** Cells a hidden node may be marked further away than a visible one. */
@@ -395,11 +414,36 @@ export function poweredNow(w: World, b: BuildingState): boolean {
 }
 
 /** The generator the Guide suggests for `kw` of demand: the earliest unlocked one that covers it, else the strongest. */
-function generatorFor(w: World, kw: number, world: string): { d: BuildingDef; n: number } | undefined {
+/** Does making `item` need one of `outs` (its recipe's ingredients, a few levels down)? */
+function madeFrom(w: World, item: string, outs: ReadonlySet<string>, depth = 3): boolean {
+  if (outs.has(item)) return true;
+  if (depth <= 0) return false;
+  const r = makeRecipe(w, item);
+  return !!r && Object.keys(r.ins).some((x) => madeFrom(w, x, outs, depth - 1));
+}
+
+/** Is `item` (or an ingredient a few levels down) made only in a machine that needs electricity? */
+function needsPower(w: World, item: string, depth = 3): boolean {
+  const r = makeRecipe(w, item);
+  if (!r) return false;
+  if (!r.cats.includes('hand')) {
+    const [m] = makerOf(w, r, [0, 0]);
+    if (m && (m.power ?? 0) > 0) return true;
+  }
+  return depth > 0 && Object.keys(r.ins).some((x) => needsPower(w, x, depth - 1));
+}
+
+function generatorFor(w: World, kw: number, world: string, avoid?: ReadonlySet<string>): { d: BuildingDef; n: number } | undefined {
   const ok: BuildingDef[] = [];
+  // port: the first generator on a world is one built without electricity (cranks and wheels before steam)
+  const first = !w.state.buildings.some((x) => x.world === world && def(w, x).kind === 'generator');
   for (const d of w.db.data.buildings) {
     if (d.kind !== 'generator' || (d.gen ?? 0) <= 0 || d.needs || d.onlyOn || (d.worlds && !d.worlds.includes(planetOf(w, world)))) continue;
     if (d.id === 'power_receiver') continue; // the Dyson swarm's: not a first generator
+    // port: never a generator built from what the unpowered machine itself makes (a Steam Engine's steel plates for
+    // the Blast Furnace's first steel)
+    if (avoid && avoid.size > 0 && bagCount(w, d.id) <= 0 && madeFrom(w, d.id, avoid)) continue;
+    if (first && bagCount(w, d.id) <= 0 && needsPower(w, d.id)) continue;
     const r = makeRecipe(w, d.id);
     if (bagCount(w, d.id) <= 0 && !(r && recipeUnlocked(w, r))) continue;
     if (generatorNeedsWorkerDef(w, d)) continue;
@@ -462,7 +506,7 @@ function powerStepsInner(w: World, b: BuildingState, at: [number, number], d: Bu
     const fuel = fuelFor(w);
     const k = 10;
     if (bagCount(w, fuel) < 1) {
-      const inStore = storeOf(w)[fuel] ?? 0;
+      const inStore = storeFree(w, fuel);
       if (inStore > 0) {
         const n = Math.min(k, inStore);
         const st: PlanStep = { text: `Take ${n} ${nm(w, fuel)} from the Storehouse`, how: EDITION.takeFromStore(n, nm(w, fuel)), done: false,
@@ -515,7 +559,8 @@ function powerStepsInner(w: World, b: BuildingState, at: [number, number], d: Bu
     }
   }
   // no generator: build one beside it
-  const pick = generatorFor(w, kw - (net?.gen ?? 0), b.world);
+  const rec = b.recipe ? w.db.recipes.get(b.recipe) : undefined;
+  const pick = generatorFor(w, kw - (net?.gen ?? 0), b.world, new Set(Object.keys(rec?.out ?? {})));
   if (!pick) {
     out.push({ text: `Power for the ${d.name}`, done: false, panel: 'techtree',
       how: `It needs ${kw} kW of electricity: research a generator (Tech Tree, T), then join it with power poles.` });
@@ -605,6 +650,13 @@ export function toolNeeded(w: World, item: string): string | undefined {
  * With the Guide on, an objective that needs an item becomes a checklist: every gather, research, building and craft
  * it takes, deepest first, each with how, where (find) and a do-it. What the backpack and the store hold counts once.
  */
+/**
+ * How deep plan() follows ingredients (space-age chains, a rocket's aluminium down to the campfire's charcoal, run a
+ * dozen levels deep), and how many items it expands at most (the plan shows 16 steps; this bounds the work).
+ */
+const PLAN_DEPTH = 16;
+const PLAN_CALLS = 600;
+
 export function plan(w: World, item: string, n: number, fresh = false, from?: [number, number]): PlanStep[] {
   const at = from ?? [w.state.player.x, w.state.player.z];
   const steps: PlanStep[] = [];
@@ -614,14 +666,22 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
   const haves = new Map<string, PlanStep>();
   const queued = new Map<string, number>();
   const have = (id: string): number => {
-    if (!avail.has(id)) avail.set(id, haveAll(w, id));
+    if (!avail.has(id)) avail.set(id, bagCount(w, id) + storeFree(w, id));
     return avail.get(id)!;
   };
+  // up to 16 open steps (port: ticked-off ones do not use up the room, or a long plan's open steps fall off its end)
+  let open = 0;
   const add = (st: PlanStep) => {
-    if (steps.length < 16) steps.push(st);
+    if (st.done ? steps.length < 32 : open < 16) {
+      steps.push(st);
+      if (!st.done) open++;
+    }
   };
   const built = new Set(homeBuildings(w).map((b) => b.id));
+  let calls = 0;
+  const deeper = (depth: number) => depth < PLAN_DEPTH && calls < PLAN_CALLS;
   const expand = (id: string, need: number, depth: number, force = false): void => {
+    calls++;
     const hv0 = force ? 0 : Math.min(have(id), need);
     avail.set(id, have(id) - hv0);
     let short = need - hv0;
@@ -663,7 +723,8 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
         const ext = ex[2];
         if (!built.has(ext.id) && !placing.has(ext.id)) {
           placing.add(ext.id);
-          if (depth < 6) expand(ext.id, 1, depth + 1);
+          if (deeper(depth)) expand(ext.id, 1, depth + 1);
+          if (inStoreOnly(w, ext.id)) add(takeStep(w, ext.id, ext.name));
           const st: PlanStep = { text: `Place the ${ext.name}`, done: false, panel: 'buildmenu',
             how: `Build (B) > ${ext.name}, then click ${siteText(w, ext, id)} (R rotates).` };
           const a = placeAct(w, ext.id);
@@ -693,7 +754,10 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
         const tool = toolNeeded(w, id);
         if (tool && !placing.has(`tool:${tool}`)) {
           placing.add(`tool:${tool}`);
-          if (depth < 6) expand(tool, 1, depth + 1);
+          // port: a tool in the Storehouse counts as owned, but gathering wants it in the backpack
+          const stored = storedTool(w, id);
+          if (stored) add(takeStep(w, stored));
+          else if (deeper(depth)) expand(tool, 1, depth + 1);
         }
         const [text, how] = gatherHow(w, id, short);
         const st: PlanStep = { text, how, done: false, find: { node: id }, label: nm(w, id), item: id, n: short };
@@ -739,7 +803,7 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
       }
       if (times <= 0) return;
     }
-    if (depth < 6) for (const x of sortedKeys(r.ins)) expand(x, r.ins[x]! * times, depth + 1);
+    if (deeper(depth)) for (const x of sortedKeys(r.ins)) expand(x, r.ins[x]! * times, depth + 1);
     const made = times * outN;
     if (r.cats.includes('hand')) {
       const st: PlanStep = { text: `Craft ${made} ${nm(w, id)}`, done: false, panel: 'crafting',
@@ -761,7 +825,8 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
     }
     if (!placed && !placing.has(mdef.id)) {
       placing.add(mdef.id);
-      if (depth < 6) expand(mdef.id, 1, depth + 1);
+      if (deeper(depth)) expand(mdef.id, 1, depth + 1);
+      if (inStoreOnly(w, mdef.id)) add(takeStep(w, mdef.id, mdef.name));
       const st: PlanStep = { text: `Place the ${mdef.name}`, done: false, panel: 'buildmenu',
         how: `Build (B) > ${mdef.name}, then click the ground to place it (R rotates).` };
       const a = placeAct(w, mdef.id);
@@ -772,9 +837,13 @@ export function plan(w: World, item: string, n: number, fresh = false, from?: [n
     for (const x of sortedKeys(r.ins)) {
       const want = r.ins[x]! * times;
       const inBag = bagCount(w, x);
-      const inStore = storeOf(w)[x] ?? 0;
-      if (inBag >= want || inStore <= 0) continue;
-      const k = Math.min(want - inBag, inStore);
+      const inStore = storeFree(w, x);
+      // a backpack full of it already: the machine works through that first
+      // (a stack at a time: the machine only takes a few runs' worth, and the backpack keeps room for the rest)
+      const room = bagRoom(w, x);
+      const stack = w.db.items.get(x)?.stack ?? 100;
+      if (inBag >= want || inStore <= 0 || (inBag > 0 && room <= 0) || inBag >= stack) continue;
+      const k = Math.min(want - inBag, inStore, Math.max(1, room), stack - inBag);
       const st: PlanStep = { text: `Take ${k} ${nm(w, x)} from the Storehouse`, how: EDITION.takeFromStore(k, nm(w, x)), done: false,
         find: { building: 'storehouse' }, label: 'Storehouse', panel: 'storehouse', item: x, n: k };
       if (nearStore(w)) st.act = { kind: 'storeTake', label: `Take ${k} ${nm(w, x)}`, item: x, n: k };
@@ -900,12 +969,22 @@ function researchPlan(w: World, id: string, at: [number, number]): PlanStep[] | 
   const out: PlanStep[] = [];
   const tier = techTier(w.db, id);
   if (!t.lab && !hasLabFor(w, tier)) {
+    // port addition: labs in another area (the factory at home) research for every world: go there, not build anew
+    // (another area of this planet: the kits are made from the same store, so the plan goes on without a new lab)
+    const here = w.state.player.world;
+    const labs = w.state.buildings.filter((b) => b.world !== here && def(w, b).kind === 'lab' && (def(w, b).tier ?? 1) >= tier);
+    const samePlanet = labs.some((b) => planetOf(w, b.world) === planetOf(w, here));
+    const there = labs.length > 0 ? (baseArea(w, planetOf(w, labs[0]!.world)) ?? labs[0]!.world) : undefined;
+    const to = there && labs.some((b) => b.world === there) ? there : labs[0]?.world;
+    const g = to && !samePlanet ? goToWorld(w, to, `Your labs are in ${areaName(w, to)}.`, '') : undefined;
+    if (g?.act) return [{ text: `Go to ${areaName(w, to!)} (your labs)`, how: g.how, done: false, act: g.act, panel: g.panel }];
     let need: BuildingDef | undefined;
-    for (const b of w.db.data.buildings) {
+    if (!samePlanet) for (const b of w.db.data.buildings) {
       if (b.kind === 'lab' && (b.tier ?? 1) >= tier && (!need || (b.arc ?? 1) < (need.arc ?? 1))) need = b;
     }
     if (need) {
-      if (bagCount(w, need.id) <= 0) out.push(...plan(w, need.id, 1, false, at));
+      if (inStoreOnly(w, need.id)) out.push(takeStep(w, need.id, need.name));
+      else if (bagCount(w, need.id) <= 0) out.push(...plan(w, need.id, 1, false, at));
       const st: PlanStep = { text: `Place the ${need.name}`, done: false, panel: 'buildmenu',
         how: `Build (B) > ${need.name}, then click the ground to place it (R rotates).${(need.power ?? 0) > 0 ? ` It needs ${need.power} kW: join it to a generator with power poles.` : ''}` };
       const a = placeAct(w, need.id);
@@ -1008,6 +1087,8 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
   const kind = o.kind;
   const hintPre = hint ? `${hint} ` : '';
   let planned: PlanStep[] | undefined;
+  /** why the plan is made, when it serves something else (the Transfer Rocket a trip waits on) */
+  let planWhy: string | undefined;
   let tool: string | undefined;
   if ((kind === 'gather' || kind === 'discover') && o.id) {
     find = { node: o.id };
@@ -1063,10 +1144,30 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
       act = { kind: 'experiment', label: `Experiment: ${nm(w, e.a)} + ${nm(w, e.b)}`, a: e.a, b: e.b };
     }
   } else if (kind === 'reach') {
-    label = o.id ?? '';
-    find = { landmark: o.id ?? '' };
+    // the landmark's area (port addition: a landmark in another area sends the player there first)
+    const lmId = o.id ?? '';
+    const here = w.state.player.world;
+    let where: string | undefined;
+    for (const a of [here, ...areaInfos(homeWorld(w)).keys()]) {
+      if (areaLandmarks(w, a).some((l) => l.id === lmId)) {
+        where = a;
+        break;
+      }
+    }
+    label = (where ? areaLandmarks(w, where).find((l) => l.id === lmId)?.name : undefined) ?? lmId;
+    find = { landmark: lmId };
     how = `${hintPre}Walk to ${label}: the gold marker and the arrows on the ground point the way, and the Area map shows it.`;
-  } else if (kind === 'land' || kind === 'launch' || kind === 'travel' || kind === 'deconstruct' || kind === 'project') {
+    if (where && where !== here) {
+      const g = goToWorld(w, where, `${label} is on ${worldName(w, where)}.`, hintPre);
+      how = g.how;
+      panel = g.panel;
+      if (g.act) act = g.act;
+      if (g.plan) {
+        planned = g.plan;
+        planWhy = g.how;
+      }
+    }
+  } else if (kind === 'land' || kind === 'launch' || kind === 'travel' || kind === 'deconstruct' || kind === 'project' || kind === 'route') {
     const t = travelStep(w, kind, o, at);
     how = t.how;
     if (t.find) find = t.find;
@@ -1126,14 +1227,19 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     }
   } else if (kind === 'defeat') {
     const e = o.id ? enemyInfo(w, o.id) : undefined;
+    let bossAway: string | undefined;
     const bits: string[] = [];
     if (hint) bits.push(hint);
     if (e) {
       if (e.minion) {
         bits.push(`They come to you while this objective is open: stay out in the open and they find you (${e.name}).`);
       } else if (e.landmark) {
-        bits.push(`${e.name} waits at ${EARTH_PLACE[e.landmark] ?? 'the marked place'}.`);
-        if (w.state.combat?.sites[e.landmark]) find = { landmark: e.landmark };
+        // the boss waits at its landmark on its own area (creatures.ts bossWhere): go there first
+        const bw = o.id ? bossWhere(w, o.id) : undefined;
+        const lm = bw ? areaLandmarks(w, bw.area).find((l) => l.id === e.landmark) : undefined;
+        bits.push(`${e.name} waits at ${EARTH_PLACE[e.landmark] ?? lm?.name ?? 'the marked place'}${bw && bw.area !== w.state.player.world ? ` (${areaName(w, regionOfArea(w, bw.area))})` : ''}.`);
+        if (bw && bw.area !== w.state.player.world) bossAway = bw.area;
+        else if (w.state.combat?.sites[e.landmark] || lm) find = { landmark: e.landmark };
       }
       if (e.weak) bits.push(`${e.minion ? '' : 'Weak point: '}${e.weak}`);
     }
@@ -1142,7 +1248,21 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     how = bits.join(' ');
     if (o.id && findTarget(w, { enemy: o.id }, at)) find = { enemy: o.id };
     if (e) label = e.name;
-  } else if (kind === 'wake' || kind === 'botbuild' || kind === 'route') {
+    // port addition: a planet chapter's fight is on that world (its track is the planet), a boss at its own area: go
+    // there first
+    const away = bossAway ?? (track !== 'main' && isPlanetId(track) && planetOf(w, w.state.player.world) !== track ? track : undefined);
+    if (away) {
+      const g = goToWorld(w, away, `The fight is ${isPlanetId(away) ? `on ${worldName(w, away)}` : `in ${areaName(w, regionOfArea(w, away))}`}.`, '');
+      how = `${g.how} ${how}`;
+      panel = g.panel;
+      find = undefined;
+      if (g.act) act = g.act;
+      if (g.plan) {
+        planned = g.plan;
+        planWhy = g.how;
+      }
+    }
+  } else if (kind === 'wake' || kind === 'botbuild') {
     how = hint ?? '';
   }
   if (how === '') how = o.text ?? '';
@@ -1159,6 +1279,15 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     // port: a tech that waits on other research plans that research first (the deepest one that can start now)
     const target = missingFor(w, o.id).length === 0 ? o.id : researchableRoot(w, o.id, new Set());
     if (target) pl = researchPlan(w, target, at);
+    else {
+      // port addition: a material still to be found (Martian Regolith): gather one (the trip there when it is abroad)
+      // (by hand: one gathered is the sample; an extractor's plan would build a whole mine first)
+      const d = missingFor(w, o.id).find((m) => m.kind === 'disc' && !w.db.experiments.some((x) => x.id === m.id) && w.db.items.has(m.id));
+      if (d && (w.state.nodes.some((n) => n.item === d.id) || areasWithItem(w, d.id).length > 0)) {
+        const [text, gh] = gatherHow(w, d.id, 1);
+        pl = [{ text, how: gh, done: false, find: { node: d.id }, label: nm(w, d.id), item: d.id, n: 1 }];
+      } else if (d) pl = plan(w, d.id, 1, true, at);
+    }
   } else if (kind === 'experiment') {
     const e = w.db.experiments.find((x) => x.id === o.id);
     if (e && !findTarget(w, { building: 'research_bench' }, at)) {
@@ -1176,6 +1305,7 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     } else if (kind === 'build' && bagCount(w, o.id) <= 0) {
       pl = plan(w, o.id, 1, false, at);
       const name = w.db.buildings.get(o.id)?.name ?? nm(w, o.id);
+      if (inStoreOnly(w, o.id)) pl.push(takeStep(w, o.id, name));
       const st: PlanStep = { text: `Place the ${name}`, done: false, panel: 'buildmenu',
         how: `Build (B) > ${name}, then click the ground to place it (R rotates).` };
       const a = placeAct(w, o.id);
@@ -1191,15 +1321,79 @@ export function nextStep(w: World, from?: [number, number]): GuideStep | undefin
     }
   }
   if (pl) {
-    const i = pl.findIndex((st) => !st.done);
+    let i = pl.findIndex((st) => !st.done);
+    // port addition: a gather step whose node this area lacks waits while a later one can be gathered right here
+    // (the trip to the other area comes when nothing here is left to do)
+    const absent = (st: PlanStep) => !!st.find && 'node' in st.find && st.find.node !== 'water' && st.find.node !== WRECK_KIND && !findTarget(w, st.find, at);
+    if (i >= 0 && absent(pl[i]!)) {
+      const j = pl.findIndex((st, k) => k > i && !st.done && !!st.find && 'node' in st.find && !absent(st) && !toolNeeded(w, st.find.node));
+      if (j >= 0) i = j;
+    }
     if (i >= 0) {
       const st = pl[i]!;
       how = st.how;
       if (hint && kind !== 'deliver' && i === pl.length - 1) how = `${hint} ${how}`;
+      if (planWhy) how = `${planWhy} ${how}`;
       find = st.find;
       label = st.label;
       act = st.act;
       panel = st.panel ?? panel;
+      // port addition: away from the base on a gathering trip, a step that needs a building (or places one) is done
+      // back at the base, where the factory stands, rather than with a second one here
+      const here = w.state.player.world;
+      const atBuilding = !!st.find && 'building' in st.find && !findTarget(w, st.find, at);
+      if (atBuilding || /^Place the /.test(st.text)) {
+        const base = baseArea(w);
+        if (base && base !== here) {
+          const g = goToWorld(w, base, `That is done at your base in ${areaName(w, base)}.`, '');
+          if (g.act) {
+            how = `${g.how} ${how}`;
+            act = g.act;
+            panel = g.panel;
+          }
+        }
+      }
+    }
+  }
+  // port addition: a node this area has none of (bauxite abroad, a planet's ice): the quick trip to an area that has it
+  // (an emptied one here grows back soon: wait for it rather than leave)
+  const node = find && 'node' in find ? find.node : undefined;
+  if (node && node !== 'water' && node !== WRECK_KIND && !act && !findTarget(w, find!, at) && w.state.nodes.some((n) => n.item === node && n.regrowAt !== undefined)) {
+    how = `The ${nm(w, node)} here has been gathered: it grows back in a moment. ${how}`;
+  } else if (find && 'node' in find && find.node !== 'water' && find.node !== WRECK_KIND && !act && !findTarget(w, find, at)) {
+    const opts = travelOptions(w);
+    for (const a of areasWithItem(w, find.node)) {
+      const t = opts.find((x) => x.to === a && x.ok && !x.here);
+      if (!t) continue;
+      how = `There is no ${nm(w, find.node)} here: travel to ${t.name}. ${how}`;
+      act = { kind: 'travel', label: `Travel: ${t.name}`, to: t.id };
+      panel = 'travel';
+      break;
+    }
+  }
+  // ... and open water (a dry planet before its ice is melted): the jars are filled at home
+  if (find && 'node' in find && find.node === 'water' && !act && !findTarget(w, find, at) && w.state.player.world !== homeWorld(w)) {
+    const g = goToWorld(w, homeWorld(w), 'There is no open water here.', '');
+    if (g.act) {
+      how = `${g.how} ${how}`;
+      act = g.act;
+      panel = g.panel;
+    }
+  }
+  // port addition: a full backpack takes nothing out of the Storehouse; the bulkiest load goes in first
+  const taking = act?.kind === 'storeTake' ? act.item : undefined;
+  if (taking !== undefined && bagRoom(w, taking) <= 0) {
+    const bag = w.state.player.bag;
+    const stacks = (id: string) => Math.ceil((bag[id] ?? 0) / (w.db.items.get(id)?.stack ?? 100));
+    // what the plan still takes out is kept back when anything else can go in
+    const wanted = new Set((pl ?? []).filter((st) => !st.done && st.act?.kind === 'storeTake').map((st) => st.item));
+    const cand = Object.keys(bag).filter((id) => id !== taking && (bag[id] ?? 0) > 0 && !w.db.items.get(id)?.tool)
+      .sort((a, b) => stacks(b) - stacks(a) || (a < b ? -1 : 1));
+    const out = cand.find((id) => !wanted.has(id)) ?? cand[0];
+    if (out) {
+      const n = bag[out]!;
+      how = `Your backpack is full: put the ${n} ${nm(w, out)} in the Storehouse first. ${how}`;
+      act = { kind: 'storePut', label: `Store ${n} ${nm(w, out)}`, item: out, n };
     }
   }
   const step: GuideStep = { chapter: `${ch.id}  ${ch.title}`, chapterId: ch.id, track, index, kind, title, how };
@@ -1298,7 +1492,7 @@ export function findTarget(w: World, find: GuideFind | undefined, from: [number,
     let best: { id: number; x: number; z: number } | undefined;
     let bd = Infinity;
     for (const c of w.state.combat?.creatures ?? []) {
-      if (c.hp <= 0 || c.world !== homeWorld(w) || !(c.def === find.enemy || c.kind === find.enemy)) continue;
+      if (c.hp <= 0 || c.world !== w.state.player.world || !(c.def === find.enemy || c.kind === find.enemy)) continue;
       const d = Math.hypot(c.x - fx, c.z - fz);
       if (d < bd) {
         bd = d;
@@ -1494,20 +1688,22 @@ function travelStep(w: World, kind: string, o: Chapter['objectives'][number], at
       const t = travelOptions(w).find((x) => regionOfArea(w, x.to) === atRegion);
       return { how: `${hint}Go to ${regionName(atRegion)}.`, ...(t?.ok ? { act: { kind: 'travel', label: `Travel: ${t.name}`, to: t.id } as GuideAct } : {}) };
     }
-    if (why === 'Build a Launch Pad here first') return { how: `${hint}Build a Launch Pad here.`, plan: [...plan(w, 'launch_pad', 1, false, at), placeStep(w, 'launch_pad')] };
+    if (why === 'Build a Launch Pad here first') return { how: `${hint}Build a Launch Pad here.`, plan: buildSteps(w, 'launch_pad', at) };
     if (why?.startsWith('Needs')) return { how: `${hint}${why}.`, plan: plan(w, 'moon_rocket', 1, false, at) };
     if (why) return { how: `${hint}${why}.` };
     return { how: `${hint}Board at the Launch Pad and launch.`, find: { building: 'launch_pad' }, label: 'Launch Pad', act: { kind: 'launch', label: 'Launch', to: o.id } };
   }
   if (kind === 'land' && o.id) {
-    if (here === o.id) return { how: `${hint}You are on ${o.id === MOON ? 'the Moon' : o.id}.` };
+    if (here === o.id) return { how: `${hint}You are on ${o.id === MOON ? 'the Moon' : worldName(w, o.id)}.` };
     const t = travelOptions(w).find((x) => x.to === o.id);
     if (t?.ok) return { how: `${hint}Travel (J) > ${t.name}.`, act: { kind: 'travel', label: `Travel: ${t.name}`, to: t.id } };
+    if (o.id !== MOON) return spaceLegStep(w, o.id, hint, at);
     const why = launchGate(w, o.id);
     if (!why) return { how: `${hint}Launch from this pad and fly the course gates.`, find: { building: 'launch_pad' }, label: 'Launch Pad', act: { kind: 'launch', label: 'Launch', to: o.id } };
-    if (why === 'Build a Launch Pad here first') return { how: `${hint}${why}.`, plan: [...plan(w, 'launch_pad', 1, false, at), placeStep(w, 'launch_pad')] };
+    if (why === 'Build a Launch Pad here first') return { how: `${hint}${why}.`, plan: buildSteps(w, 'launch_pad', at) };
     return { how: `${hint}${why}.` };
   }
+  if (kind === 'route' && o.id) return routeStep(w, o.id, hint, at);
   if (kind === 'deconstruct') {
     const wreck = w.state.nodes.find((n) => n.kind === WRECK_KIND && n.left > 0);
     return { how: `${hint}Construction bots clear it: Build mode > Deconstruct, then drag over the wreckage near a Roboport.`,
@@ -1516,7 +1712,7 @@ function travelStep(w: World, kind: string, o: Chapter['objectives'][number], at
   if (kind === 'project' && o.id) {
     const slip = w.state.buildings.find((b) => b.world === here && def(w, b).project === 'slipway');
     const d = DESIGNS.find((x) => x.id === o.id);
-    if (!slip) return { how: `${hint}Build a Lunar Slipway.`, plan: [...plan(w, 'lunar_slipway', 1, false, at), placeStep(w, 'lunar_slipway')] };
+    if (!slip) return { how: `${hint}Build a Lunar Slipway.`, plan: buildSteps(w, 'lunar_slipway', at) };
     const P = projectOf(slip);
     if (P.design !== o.id && d) return { how: `${hint}Click the Slipway and pick ${d.name}.`, find: { building: 'lunar_slipway' }, label: 'Lunar Slipway', act: { kind: 'design', label: `Build a ${d.name}`, uid: slip.uid, design: d.id } };
     const need = d ? Object.entries(d.needs).filter(([id, n]) => (P.got[id] ?? 0) < n) : [];
@@ -1524,6 +1720,203 @@ function travelStep(w: World, kind: string, o: Chapter['objectives'][number], at
       find: { building: 'lunar_slipway' }, label: 'Lunar Slipway' };
   }
   return { how: o.text };
+}
+
+/**
+ * Port addition: the first trip to a planet (Voyage: build the leg's rocket at a Launch Pad on the world it leaves from,
+ * from that world's store, then fly it) and to the Sun's yard (the Warpship home from Pluto first).
+ */
+function spaceLegStep(w: World, dest: string, hint: string, at: [number, number]): {
+  how: string; find?: GuideFind; label?: string; act?: GuideAct; panel?: GuidePanel; plan?: PlanStep[];
+} {
+  const here = w.state.player.world;
+  const hereP = planetOf(w, here);
+  const goTo = (world: string, why: string) => {
+    const t = travelOptions(w).find((x) => x.to === world);
+    return { how: `${hint}${why} Go to ${worldName(w, world)}${t?.ok ? '' : `: ${t?.reason ?? 'not yet'}`}.`,
+      ...(t?.ok ? { act: { kind: 'travel', label: `Travel: ${t.name}`, to: t.id } as GuideAct } : {}), panel: 'travel' as GuidePanel };
+  };
+  if (dest === 'sun' && !sp(w).warp.flown) {
+    // the Warpship: a Warp Cradle on Pluto, its parts from eight worlds, then the flight home
+    if (hereP !== WARP.from) return goTo(WARP.from, 'The Warpship is built at a Warp Cradle on Pluto.');
+    const ws = warpStatus(w);
+    if (!ws.cradle) return { how: `${hint}Build a Warp Cradle on Pluto.`, plan: buildSteps(w, WARP.cradle, at) };
+    const cradle = w.state.buildings.find((b) => b.id === WARP.cradle && planetOf(w, b.world) === WARP.from)!;
+    if (!ws.done) {
+      const missing = ws.parts.filter((p) => p.installed < p.need);
+      const ready = missing.some((p) => p.have > 0);
+      const list = missing.map((p) => `${p.need - p.installed} ${nm(w, p.item)} (made on ${worldName(w, p.world)})`).join(', ');
+      return { how: `${hint}The Warpship still needs ${list}: bring them to Pluto's storehouse, then install them at the Warp Cradle.`,
+        find: { building: WARP.cradle }, label: 'Warp Cradle', ...(ready ? { act: { kind: 'warp', label: 'Install the parts', uid: cradle.uid } as GuideAct } : {}) };
+    }
+    return { how: `${hint}The Warpship is finished: board it at the Warp Cradle and fly everyone home.`, find: { building: WARP.cradle }, label: 'Warp Cradle',
+      act: { kind: 'launch', label: 'Fly the Warpship home', to: WARP.to } };
+  }
+  const leg = legTo(dest);
+  if (!leg) return { how: `${hint}No course is charted to ${worldName(w, dest)}.` };
+  if (hereP !== leg.from) return goTo(leg.from, `The course to ${worldName(w, dest)} leaves from ${worldName(w, leg.from)}.`);
+  const st = legStatus(w, here);
+  if (!st || st.to !== dest) return { how: `${hint}${launchGate(w, dest) ?? 'Launch from the pad.'}` };
+  if (!st.researched) {
+    const tech = propulsionOf(dest)?.tech;
+    const pl = tech ? researchPlan(w, tech, at) : undefined;
+    if (pl) return { how: `${hint}The ${st.rocket} needs ${st.propulsion ?? 'its drive'}.`, plan: pl };
+    return { how: `${hint}Research ${st.propulsion ?? 'the drive'} (Tech Tree, T).`, panel: 'techtree' };
+  }
+  const pad = w.state.buildings.find((b) => b.world === here && b.id === 'launch_pad');
+  // port: a pad in another area of this planet serves (the parts come from the planet's store); go there to use it
+  const padThere = pad ? undefined : w.state.buildings.find((b) => b.id === 'launch_pad' && b.world !== here && planetOf(w, b.world) === hereP);
+  if (!pad && !padThere) return { how: `${hint}Build a Launch Pad here.`, plan: buildSteps(w, 'launch_pad', at) };
+  const toPad = () => padThere && goToWorld(w, padThere.world, `Your Launch Pad is in ${areaName(w, padThere.world)}.`, hint);
+  if (!st.built) {
+    const missing = st.cost.filter((c) => c.have < c.need);
+    // carried parts go into the store first (the rocket is built from it)
+    const carried = missing.find((c) => !c.keep && bagCount(w, c.item) > 0);
+    if (carried) {
+      const n = Math.min(bagCount(w, carried.item), carried.need - carried.have);
+      return { how: `${hint}You carry ${n} ${nm(w, carried.item)} for the ${st.rocket}: put them in the Storehouse.`, panel: 'storehouse',
+        act: { kind: 'storePut', label: `Store ${n} ${nm(w, carried.item)}`, item: carried.item, n } };
+    }
+    if (missing.length > 0) {
+      const first = missing[0]!;
+      const list = missing.map((c) => `${c.need - c.have} ${nm(w, c.item)}`).join(', ');
+      // the parts already in the store stay there for the rocket (the plan for this one does not take them out)
+      reserved = Object.fromEntries(st.cost.filter((c) => !c.keep && c.item !== first.item).map((c) => [c.item, Math.min(c.have, c.need)]));
+      let pl: PlanStep[];
+      try {
+        pl = plan(w, first.item, first.need, false, at);
+      } finally {
+        reserved = undefined;
+      }
+      return { how: `${hint}The ${st.rocket} is built from ${worldName(w, st.from)}'s storehouse: it still needs ${list}.`,
+        plan: pl, panel: 'storehouse' };
+    }
+    if (!pad) return toPad()!;
+    return { how: `${hint}Build the ${st.rocket} at the Launch Pad.`, find: { building: 'launch_pad' }, label: 'Launch Pad',
+      act: { kind: 'rocket', label: `Build the ${st.rocket}`, uid: pad.uid } };
+  }
+  if (!pad) return toPad()!;
+  return { how: `${hint}Board the ${st.rocket} at the Launch Pad and fly the course gates to ${worldName(w, dest)}.`, find: { building: 'launch_pad' },
+    label: 'Launch Pad', act: { kind: 'launch', label: 'Launch', to: dest } };
+}
+
+/** The area of a planet (the player's) with the most buildings: its base. */
+function baseArea(w: World, planet?: string): string | undefined {
+  const p = planet ?? planetOf(w, w.state.player.world);
+  const count = new Map<string, number>();
+  for (const b of w.state.buildings) if (planetOf(w, b.world) === p) count.set(b.world, (count.get(b.world) ?? 0) + 1);
+  let best: string | undefined;
+  let n = 0;
+  for (const [a, k] of [...count].sort((x, y) => (x[0] < y[0] ? -1 : 1))) if (k > n) {
+    best = a;
+    n = k;
+  }
+  return best;
+}
+
+/** Go to a world (the quick trip when there is one). */
+function goToWorld(w: World, world: string, why: string, hint: string): { how: string; act?: GuideAct; panel: GuidePanel; plan?: PlanStep[] } {
+  const t = travelOptions(w).find((x) => x.to === world);
+  const out: { how: string; act?: GuideAct; panel: GuidePanel; plan?: PlanStep[] } = {
+    how: `${hint}${why} Go to ${worldName(w, world)}${t?.ok ? '' : `: ${t?.reason ?? 'not yet'}`}.`,
+    ...(t?.ok ? { act: { kind: 'travel', label: `Travel: ${t.name}`, to: t.id } as GuideAct } : {}), panel: 'travel' };
+  // port addition: the trip waits on a Transfer Rocket: its plan (made from this world's store); on a Launch Pad: the
+  // planet's pad in another area (the quick trip there), else one to build here
+  const at: [number, number] = [w.state.player.x, w.state.player.z];
+  if (t && !t.ok && /Transfer Rocket/.test(t.reason ?? '') && w.db.items.has('transfer_rocket')) {
+    out.plan = plan(w, 'transfer_rocket', 1, false, at);
+  } else if (t && !t.ok && /Launch Pad/.test(t.reason ?? '')) {
+    const here = w.state.player.world;
+    const pad = w.state.buildings.find((b) => b.id === 'launch_pad' && b.world !== here && planetOf(w, b.world) === planetOf(w, here));
+    // (the Transfer Rocket first, made wherever its plan leads; then the pad)
+    const rocket = !w.db.items.has('transfer_rocket') || haveAll(w, 'transfer_rocket') > 0 ? [] : plan(w, 'transfer_rocket', 1, false, at);
+    const g = pad && rocket.length === 0 ? goToWorld(w, pad.world, `Your Launch Pad is in ${areaName(w, pad.world)}.`, '') : undefined;
+    if (g?.act) {
+      out.how = `${out.how} ${g.how}`;
+      out.act = g.act;
+    } else if (rocket.length > 0 || !pad) out.plan = [...rocket, ...(pad ? [] : buildSteps(w, 'launch_pad', at))];
+  }
+  return out;
+}
+
+/**
+ * Port addition: a `route` objective (SpaceOps cargo routes into a world): a Cargo Port on both worlds, a Cargo Ship
+ * in the source world's store, then the route, carrying what the destination imports from there (Planets.IMPORTS) or
+ * the source's most plentiful item. The source is the world the rocket leg leaves from (the Sun's yard: any visited
+ * world but Mercury, whose store it shares), one route per source and item.
+ */
+function routeStep(w: World, dest: string, hint: string, at: [number, number]): {
+  how: string; find?: GuideFind; label?: string; act?: GuideAct; panel?: GuidePanel; plan?: PlanStep[];
+} {
+  const here = planetOf(w, w.state.player.world);
+  const used = new Set(ops(w).routes.filter((r) => r.to === dest).map((r) => `${r.from}|${r.item}`));
+  const worlds = cargoWorlds(w).filter((x) => x !== dest && x !== 'sun' && !(dest === 'sun' && x === 'mercury') && worldReachable(w, x));
+  const leg = legTo(dest);
+  const sources = [...(leg && worlds.includes(leg.from) ? [leg.from] : []), ...worlds.filter((x) => x !== leg?.from)];
+  let src: string | undefined;
+  let item: string | undefined;
+  for (const x of sources) {
+    const imp = ((IMPORTS as Record<string, { from: string[]; item: string }[]>)[dest] ?? []).find((i) => i.from.includes(x) && !used.has(`${x}|${i.item}`));
+    const store = w.state.stores[storeKey(w, x)] ?? {};
+    const most = Object.keys(store).filter((k) => (store[k] ?? 0) > 0 && k !== SHIP_ITEM && !used.has(`${x}|${k}`)).sort((a, b) => (store[b] ?? 0) - (store[a] ?? 0) || (a < b ? -1 : 1))[0];
+    const pick = imp?.item ?? most;
+    if (pick) {
+      src = x;
+      item = pick;
+      break;
+    }
+  }
+  if (!src || !item) return { how: `${hint}Open a cargo route into ${worldName(w, dest)} from another world you have reached (click a Cargo Port).` };
+  const port = (x: string) => w.state.buildings.find((b) => b.id === 'cargo_port' && planetOf(w, b.world) === x);
+  for (const x of [src, dest]) {
+    if (port(x)) continue;
+    if (here !== x) return goToWorld(w, x, `The route needs a Cargo Port on ${worldName(w, x)}.`, hint);
+    return { how: `${hint}Build a Cargo Port here.`, plan: buildSteps(w, 'cargo_port', at) };
+  }
+  if ((w.state.stores[storeKey(w, src)]?.[SHIP_ITEM] ?? 0) < 1) {
+    if (here !== src) return goToWorld(w, src, `A Cargo Ship for the route waits in ${worldName(w, src)}'s storehouse.`, hint);
+    const carried = bagCount(w, SHIP_ITEM);
+    if (carried > 0) return { how: `${hint}Put the Cargo Ship in the Storehouse.`, panel: 'storehouse', act: { kind: 'storePut', label: 'Store the Cargo Ship', item: SHIP_ITEM, n: 1 } };
+    return { how: `${hint}Make a Cargo Ship for the route.`, plan: plan(w, SHIP_ITEM, 1, false, at) };
+  }
+  const p = port(src)!;
+  return { how: `${hint}Click the Cargo Port and open a route: ${worldName(w, src)} to ${worldName(w, dest)}, ${nm(w, item)}.`, find: { building: 'cargo_port' }, label: 'Cargo Port',
+    act: { kind: 'route', label: `Route: ${nm(w, item)} to ${worldName(w, dest)}`, from: src, to: dest, item }, ...(here === planetOf(w, p.world) ? {} : { panel: 'travel' as GuidePanel }) };
+}
+
+/**
+ * Make (or fetch) a building and place it: one waiting in the backpack is placed; one in this world's Storehouse comes
+ * out first (Place takes from the backpack); else its plan.
+ */
+function buildSteps(w: World, id: string, at: [number, number]): PlanStep[] {
+  if (bagCount(w, id) > 0) return [placeStep(w, id)];
+  if ((storeOf(w)[id] ?? 0) > 0) return [takeStep(w, id, w.db.buildings.get(id)?.name ?? nm(w, id)), placeStep(w, id)];
+  return [...plan(w, id, 1, false, at), placeStep(w, id)];
+}
+
+/** A building made but sent to the Storehouse (a full backpack): Place takes from the backpack only. */
+function inStoreOnly(w: World, id: string): boolean {
+  return bagCount(w, id) <= 0 && (storeOf(w)[id] ?? 0) > 0;
+}
+
+/** Take one of an item out of this world's Storehouse into the backpack. */
+function takeStep(w: World, id: string, name = nm(w, id)): PlanStep {
+  const take: PlanStep = { text: `Take the ${name} from the Storehouse`, how: EDITION.takeFromStore(1, name), done: false,
+    find: { building: 'storehouse' }, label: 'Storehouse', panel: 'storehouse', item: id, n: 1 };
+  if (nearStore(w)) take.act = { kind: 'storeTake', label: `Take ${name}`, item: id, n: 1 };
+  return take;
+}
+
+/** A tool good enough for an item's nodes waiting in this world's Storehouse (gathering only counts the backpack). */
+function storedTool(w: World, item: string): string | undefined {
+  const need = toolNeeded(w, item);
+  const t = need ? w.db.items.get(need)?.tool : undefined;
+  if (!t) return undefined;
+  const store = storeOf(w);
+  return Object.keys(store).sort().find((id) => {
+    const u = (store[id] ?? 0) > 0 ? w.db.items.get(id)?.tool : undefined;
+    return !!u && u.kind === t.kind && u.tier >= t.tier;
+  });
 }
 
 function placeStep(w: World, id: string): PlanStep {
@@ -1534,7 +1927,7 @@ function placeStep(w: World, id: string): PlanStep {
   return st;
 }
 
-function areaName(_w: World, region: string): string {
+function areaName(w: World, region: string): string {
   const names: Record<string, string> = { japan: 'Japan', cinderkeep: 'Cinderkeep', america: 'North America', amazon: 'South America', india: 'India', moon: 'the Moon' };
-  return names[region] ?? region;
+  return names[region] ?? worldName(w, region);
 }

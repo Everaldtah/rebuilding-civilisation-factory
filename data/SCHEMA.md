@@ -165,7 +165,8 @@ interface Chapter {
 ```
 
 Objective kinds: `gather craft have research build experiment discover assign` are observed by the wave-1 sim;
-`revive deliver reach defeat travel wake launch land route botbuild deconstruct project` belong to later waves.
+`revive deliver reach defeat travel wake launch land route botbuild deconstruct project` belong to later waves
+(`route {id: world, n}` counts the cargo routes delivering to that world since space part 2: src/sim/spaceops.ts).
 
 ### characters.json: `CharactersFile`
 

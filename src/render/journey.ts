@@ -9,12 +9,17 @@
 // rocket from behind. The countdown and the first seconds of flight are the launch: the pad, vapour, ignition, the
 // climb through a darkening sky and the smoke column left behind.
 // Procedural only: sprites.json has no ship or rocket sheets yet (art/REQUESTS.md, "Sailing + space part 1").
-import { sea as seaData } from '../data/index';
+// Space part 2: every rocket tier has its own look (Defs/Space/Voyages ROCKETS: shell, glow and trim colours, scale,
+// the drive: methalox bells, nuclear-thermal radiators, ion wings, magnetoplasma coils, fusion bells, the Warpship's
+// ring and its streaking stars), the destination is the planet itself (Planets terrain and sky colours, with the giant
+// planet behind its moon), and the launch stands on the world it leaves.
+import { planets as planetsData, sea as seaData, voyages as voyagesData } from '../data/index';
 import { chartLand, maskLand, regionList, regionNear } from '../sim/sea';
 import type { Lane } from '../sim/voyage';
 import { AMBER, CHART, FONT, SLATE, TERRAIN, TEXT } from '../ui/tokens';
-import { AREA_PALETTES } from './areas';
+import { AREA_PALETTES, AREA_SKY } from './areas';
 import { haloText } from './procedural';
+import { paintBody, type SkyBody } from './sky';
 import { ctx2d, makeCanvas } from './sprites';
 
 export interface SeaDraw {
@@ -67,9 +72,29 @@ export interface FlightDraw {
   shell: string;
   glow: string;
   trim: string;
+  /** rocket tier (0 the hand-built moonship .. 6 the Warpship); default: looked up by `name` in ROCKETS */
+  tier?: number;
+  /** the Warpship's flight */
+  warp?: boolean;
+  /** size relative to the Pathfinder (ROCKETS scale) */
+  scale?: number;
 }
 
 export type JourneyDraw = SeaDraw | FlightDraw;
+
+interface RocketSpec { id: string; name: string; tier: number; scale?: number; warp?: boolean; drive?: string }
+const ROCKET_SPECS: RocketSpec[] = [
+  ...((voyagesData as unknown as { ROCKETS?: RocketSpec[] }).ROCKETS ?? []),
+  ...((voyagesData as unknown as { MOONSHIP?: RocketSpec }).MOONSHIP ? [(voyagesData as unknown as { MOONSHIP: RocketSpec }).MOONSHIP] : []),
+];
+
+/** A flight's rocket: tier, scale and warp (from the frame, else ROCKETS by name). */
+export function rocketLook(f: Pick<FlightDraw, 'name' | 'tier' | 'warp' | 'scale'>): { tier: number; scale: number; warp: boolean } {
+  const spec = ROCKET_SPECS.find((r) => (f.tier !== undefined ? r.tier === f.tier : r.name === f.name));
+  const tier = f.tier ?? spec?.tier ?? 1;
+  const warp = f.warp ?? spec?.warp ?? tier >= 6;
+  return { tier, scale: f.scale ?? spec?.scale ?? 1, warp };
+}
 
 const hash = (a: number, b: number, s: number): number => {
   let h = (a * 374761393 + b * 668265263 + s * 2147483647) | 0;
@@ -563,22 +588,74 @@ function hex6(c: string): string {
   return c.startsWith('#') ? c : `#${c}`;
 }
 
-/** A rocket seen side-on (launch) or from behind (flight). */
-function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h: number, f: FlightDraw, flame: number, now: number): void {
-  const w = h * 0.22;
+/** A rocket seen side-on (launch), drawn for its tier (rocketLook). */
+function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h0: number, f: FlightDraw, flame: number, now: number): void {
+  const L = rocketLook(f);
+  const tier = L.tier;
+  const h = h0 * Math.min(1.5, L.scale);
+  const w = h * (L.warp ? 0.2 : tier === 3 ? 0.17 : tier === 5 ? 0.26 : tier === 0 ? 0.26 : 0.22);
+  const glowC = hex6(f.glow);
+  // the exhaust: methalox flame, a clear nuclear-thermal jet, a thin ion beam, a violet plasma, a long fusion torch
   if (flame > 0) {
-    const fl = h * (0.35 + 0.5 * flame) * (1 + 0.08 * Math.sin(now * 40));
-    const grd = g.createLinearGradient(x, y, x, y + fl);
-    grd.addColorStop(0, '#FFF4D8');
-    grd.addColorStop(0.3, hex6(f.glow));
-    grd.addColorStop(1, 'rgba(255,120,40,0)');
-    g.fillStyle = grd;
-    g.beginPath();
-    g.moveTo(x - w * 0.35, y);
-    g.quadraticCurveTo(x, y + fl * 1.1, x + w * 0.35, y);
-    g.fill();
+    const long = tier === 3 ? 1.6 : tier === 5 ? 1.4 : L.warp ? 0.6 : 1;
+    const thin = tier === 3 ? 0.18 : tier === 2 || tier === 4 ? 0.26 : 0.35;
+    const fl = h * (0.35 + 0.5 * flame) * long * (1 + 0.08 * Math.sin(now * 40));
+    const bells = tier === 5 ? [-0.3, 0, 0.3] : [0];
+    for (const bx of bells) {
+      const grd = g.createLinearGradient(x, y, x, y + fl);
+      grd.addColorStop(0, '#FFF4D8');
+      grd.addColorStop(0.3, glowC);
+      grd.addColorStop(1, `${glowC}00`);
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(x + bx * w - w * thin, y);
+      g.quadraticCurveTo(x + bx * w, y + fl * 1.1, x + bx * w + w * thin, y);
+      g.fill();
+    }
   }
-  g.fillStyle = hex6(f.shell);
+  // the warp ring stands round the hull, its back half behind
+  const ringY = y - h * 0.46;
+  const ring = (front: boolean) => {
+    if (!L.warp) return;
+    g.strokeStyle = hex6(f.trim);
+    g.lineWidth = Math.max(2, h * 0.03);
+    g.beginPath();
+    g.ellipse(x, ringY, w * 1.7, w * 0.42, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+    g.stroke();
+    if (front) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 4);
+      g.fillStyle = `rgba(200,160,255,${0.5 + 0.4 * pulse})`;
+      for (const a of [0.35, 0.95, 1.6, 2.2, 2.8]) {
+        g.beginPath();
+        g.arc(x + Math.cos(a) * w * 1.7, ringY + Math.sin(a) * w * 0.42, Math.max(1.5, h * 0.012), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  };
+  ring(false);
+  // ion wings: two long solar panels out from the body
+  if (tier === 3) {
+    for (const sx of [-1, 1]) {
+      g.fillStyle = '#1E2A44';
+      g.fillRect(sx > 0 ? x + w / 2 : x - w / 2 - w * 1.9, y - h * 0.58, w * 1.9, h * 0.16);
+      g.strokeStyle = '#8D95A4';
+      g.lineWidth = Math.max(1, h * 0.006);
+      g.strokeRect(sx > 0 ? x + w / 2 : x - w / 2 - w * 1.9, y - h * 0.58, w * 1.9, h * 0.16);
+      g.beginPath();
+      for (let i = 1; i < 6; i++) {
+        const xx = sx > 0 ? x + w / 2 + (i * w * 1.9) / 6 : x - w / 2 - (i * w * 1.9) / 6;
+        g.moveTo(xx, y - h * 0.58);
+        g.lineTo(xx, y - h * 0.42);
+      }
+      g.stroke();
+    }
+  }
+  // the body
+  const body = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  body.addColorStop(0, hex6(f.shell));
+  body.addColorStop(0.7, hex6(f.shell));
+  body.addColorStop(1, '#9AA0AA');
+  g.fillStyle = body;
   g.strokeStyle = '#2B2E34';
   g.lineWidth = Math.max(1, h * 0.012);
   g.beginPath();
@@ -593,37 +670,244 @@ function drawRocketSide(g: CanvasRenderingContext2D, x: number, y: number, h: nu
   g.fillStyle = hex6(f.trim);
   g.fillRect(x - w / 2, y - h * 0.62, w, h * 0.05);
   g.fillRect(x - w / 2, y - h * 0.3, w, h * 0.04);
-  // fins and bell
-  g.fillStyle = '#5A6170';
-  for (const sx of [-1, 1]) {
+  if (tier === 0) {
+    // the hand-built moonship: riveted patches
+    g.fillStyle = 'rgba(60,56,50,0.35)';
+    for (let i = 0; i < 6; i++) g.fillRect(x - w / 2 + hash(i, 1, 7) * w * 0.7, y - h * (0.15 + hash(i, 2, 7) * 0.5), w * 0.22, h * 0.05);
+  }
+  if (L.warp) {
+    // the lattice of the warp hull
+    g.strokeStyle = `${hex6(f.trim)}AA`;
+    g.lineWidth = Math.max(1, h * 0.006);
     g.beginPath();
-    g.moveTo(x + sx * w / 2, y - h * 0.24);
-    g.lineTo(x + sx * w * 1.05, y);
-    g.lineTo(x + sx * w / 2, y - h * 0.05);
+    for (let i = 0; i < 6; i++) {
+      const yy = y - h * (0.12 + i * 0.09);
+      g.moveTo(x - w / 2, yy);
+      g.lineTo(x + w / 2, yy - h * 0.045);
+    }
+    g.stroke();
+  }
+  // tier gear at the base: fins / radiators / coils / bells
+  g.fillStyle = '#5A6170';
+  if (tier <= 1) {
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(x + sx * w / 2, y - h * 0.24);
+      g.lineTo(x + sx * w * 1.05, y);
+      g.lineTo(x + sx * w / 2, y - h * 0.05);
+      g.fill();
+    }
+  } else if (tier === 2 || tier === 5) {
+    // radiator panels (nuclear thermal, fusion): long thin plates along the lower body
+    g.fillStyle = tier === 5 ? '#C9A64A' : '#7E8899';
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(x + sx * w / 2, y - h * 0.5);
+      g.lineTo(x + sx * w * (tier === 5 ? 1.15 : 0.95), y - h * 0.42);
+      g.lineTo(x + sx * w * (tier === 5 ? 1.15 : 0.95), y - h * 0.12);
+      g.lineTo(x + sx * w / 2, y - h * 0.1);
+      g.fill();
+    }
+  } else if (tier === 4) {
+    // magnetoplasma: field coils round the engine section
+    g.strokeStyle = hex6(f.trim);
+    g.lineWidth = Math.max(2, h * 0.018);
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.ellipse(x, y - h * (0.06 + i * 0.05), w * 0.62, w * 0.14, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  const bells = tier === 5 ? [-0.3, 0, 0.3] : [0];
+  g.fillStyle = '#2B2E34';
+  for (const bx of bells) {
+    const bw = tier === 5 ? 0.16 : tier === 3 ? 0.18 : 0.28;
+    g.beginPath();
+    g.moveTo(x + bx * w - w * bw, y - h * 0.08);
+    g.lineTo(x + bx * w + w * bw, y - h * 0.08);
+    g.lineTo(x + bx * w + w * bw * 1.3, y);
+    g.lineTo(x + bx * w - w * bw * 1.3, y);
     g.fill();
   }
-  g.fillStyle = '#2B2E34';
-  g.beginPath();
-  g.moveTo(x - w * 0.28, y - h * 0.08);
-  g.lineTo(x + w * 0.28, y - h * 0.08);
-  g.lineTo(x + w * 0.36, y);
-  g.lineTo(x - w * 0.36, y);
-  g.fill();
   g.fillStyle = '#24324F';
   g.beginPath();
   g.arc(x, y - h * 0.78, w * 0.16, 0, Math.PI * 2);
   g.fill();
+  ring(true);
+}
+
+/** The rocket from behind on the lane, for its tier. */
+function drawRocketBack(g: CanvasRenderingContext2D, rr: number, f: FlightDraw, now: number, dpr: number): void {
+  const L = rocketLook(f);
+  const tier = L.tier;
+  const glowC = hex6(f.glow);
+  // the exhaust glow
+  const glow = g.createRadialGradient(0, rr * 0.2, 2, 0, rr * 0.2, rr * (tier === 5 ? 2 : 1.6));
+  glow.addColorStop(0, `${glowC}CC`);
+  glow.addColorStop(1, `${glowC}00`);
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(0, rr * 0.2, rr * (1.4 + 0.1 * Math.sin(now * 30)) * (tier === 3 ? 0.8 : tier === 5 ? 1.3 : 1), 0, Math.PI * 2);
+  g.fill();
+  if (L.warp) {
+    // the warp ring round the ship, nodes pulsing
+    const pulse = 0.5 + 0.5 * Math.sin(now * 5);
+    g.strokeStyle = `${hex6(f.trim)}`;
+    g.lineWidth = Math.max(2, rr * 0.08);
+    g.beginPath();
+    g.ellipse(0, 0, rr * 1.75, rr * 1.75, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = `rgba(200,160,255,${0.25 + 0.3 * pulse})`;
+    g.lineWidth = Math.max(2, rr * 0.22);
+    g.beginPath();
+    g.arc(0, 0, rr * 1.75, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = '#E8DAFF';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + now * 0.6;
+      g.beginPath();
+      g.arc(Math.cos(a) * rr * 1.75, Math.sin(a) * rr * 1.75, rr * 0.07, 0, Math.PI * 2);
+      g.fill();
+    }
+    // struts to the ring
+    g.strokeStyle = '#8D95A4';
+    g.lineWidth = Math.max(1, rr * 0.05);
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      g.moveTo(Math.cos(a) * rr * 0.8, Math.sin(a) * rr * 0.8);
+      g.lineTo(Math.cos(a) * rr * 1.7, Math.sin(a) * rr * 1.7);
+    }
+    g.stroke();
+  } else if (tier === 3) {
+    // ion wings
+    for (const sx of [-1, 1]) {
+      g.fillStyle = '#1E2A44';
+      g.fillRect(sx > 0 ? rr * 0.8 : -rr * 3.2, -rr * 0.16, rr * 2.4, rr * 0.32);
+      g.strokeStyle = '#8D95A4';
+      g.lineWidth = Math.max(1, dpr);
+      g.strokeRect(sx > 0 ? rr * 0.8 : -rr * 3.2, -rr * 0.16, rr * 2.4, rr * 0.32);
+    }
+  } else {
+    // fins (Firstlight, Pathfinder), radiators (Torchbearer, Daybreak), coil stays (Stormglass)
+    const n = tier <= 1 ? 4 : 3;
+    const len = tier === 2 || tier === 5 ? 0.75 : 0.5;
+    g.fillStyle = tier === 5 ? '#C9A64A' : tier === 2 ? '#7E8899' : '#5A6170';
+    for (let a = 0; a < n; a++) {
+      g.save();
+      g.rotate(Math.PI / 4 + (a * Math.PI * 2) / n);
+      g.fillRect(-rr * 0.06, -rr * (0.75 + len), rr * 0.12, rr * len);
+      g.restore();
+    }
+  }
+  g.fillStyle = hex6(f.shell);
+  g.strokeStyle = '#2B2E34';
+  g.lineWidth = 2 * dpr;
+  g.beginPath();
+  g.arc(0, 0, rr * 0.8, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = hex6(f.trim);
+  g.lineWidth = 4 * dpr;
+  g.beginPath();
+  g.arc(0, 0, rr * 0.62, 0, Math.PI * 2);
+  g.stroke();
+  if (tier === 4) {
+    g.lineWidth = 2 * dpr;
+    for (const k of [0.5, 0.42]) {
+      g.beginPath();
+      g.arc(0, 0, rr * k, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  // the bells (three on the fusion ship), lit by the exhaust
+  const bells: [number, number][] = tier === 5 ? [[-0.3, 0.12], [0.3, 0.12], [0, -0.26]] : [[0, 0]];
+  for (const [bx, by] of bells) {
+    const br = rr * (tier === 5 ? 0.2 : tier === 3 ? 0.26 : 0.36);
+    g.fillStyle = '#2B2E34';
+    g.beginPath();
+    g.arc(bx * rr, by * rr, br, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = tier === 3 || L.warp ? glowC : '#FFE2B0';
+    g.beginPath();
+    g.arc(bx * rr, by * rr, br * 0.6, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+/** The body at the end of a lane: the world landed on, with the giant planet behind its moon. */
+interface DestLook { body: SkyBody; parent?: SkyBody }
+const planetRows = planetsData.list as unknown as {
+  id: string; kind?: string; terrain: Record<string, string | boolean>; sky: { FogColor?: string; inSky?: Record<string, unknown> | null };
+}[];
+const DEST_CACHE = new Map<string, DestLook>();
+function destLook(to: string): DestLook {
+  const hit = DEST_CACHE.get(to);
+  if (hit) return hit;
+  let d: DestLook;
+  if (to === 'moon') d = { body: { name: 'Moon', color: 'A6A39E', size: 0, craters: true, patches: ['5E5C59', '8A8884'] } };
+  else if (to === 'sun') d = { body: { name: 'Sun', color: 'FFE6A6', size: 0, star: true } };
+  else {
+    const P = planetRows.find((p) => p.id === to);
+    if (!P) d = { body: { name: 'Earth', color: '3F6FA8', size: 0, clouds: true, patches: ['4E7A3E', '7A6A48'] } };
+    else {
+      const T = P.terrain;
+      const ground = String(T['groundColor'] ?? T['platformColor'] ?? '888888');
+      const body: SkyBody = { name: to, color: ground, size: 0, patches: [String(T['accentColor'] ?? ground), String(T['extraColor'] ?? ground)] };
+      const fog = P.sky.FogColor && P.sky.FogColor !== '000000' ? P.sky.FogColor : undefined;
+      if (to === 'venus') {
+        body.color = 'E6D28A';
+        body.patches = undefined;
+        body.bands = ['E8D9A0', 'DCC67E', 'F0E2B0'];
+        body.haze = 'F0DC8C';
+      } else if (to === 'saturn') {
+        // Titan: an orange haze ball
+        body.color = 'C08A3C';
+        body.patches = ['B07A30'];
+        body.haze = 'D29A3C';
+      } else {
+        if (fog) body.haze = fog;
+        if (to === 'mars') body.cap = 'EFE6DE';
+        if (to === 'mercury' || to === 'ceres' || to === 'uranus') body.craters = true;
+      }
+      const inSky = P.sky.inSky;
+      let parent: SkyBody | undefined;
+      if (P.kind === 'moon_surface' && inSky && typeof inSky['name'] === 'string') {
+        parent = { name: String(inSky['name']), color: String(inSky['color'] ?? '888888'), size: 0 };
+        if (Array.isArray(inSky['bands'])) parent.bands = inSky['bands'] as string[];
+        if (typeof inSky['spot'] === 'string') parent.spot = inSky['spot'] as string;
+        if (inSky['ringsVertical']) parent.rings = 'vertical';
+        else if (parent.name === 'Saturn') parent.rings = 'flat';
+      }
+      d = parent ? { body, parent } : { body };
+    }
+  }
+  DEST_CACHE.set(to, d);
+  return d;
 }
 
 function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, f: FlightDraw, now: number): void {
   const fromMoon = f.fromPlanet !== 'earth';
+  // the world left behind: its sky (an atmosphere's haze darkens to space on the climb) and its ground
+  const look = fromMoon ? AREA_SKY[f.fromPlanet] ?? AREA_SKY['moon'] : undefined;
+  const air = look?.haze;
   // climb: 0 on the pad, rising through 4 s of flight
   const climb = f.phase === 'countdown' ? 0 : Math.min(1, f.t / 4);
   const rise = climb * climb * H * 1.2;
-  const dark = fromMoon ? 1 : Math.min(1, climb * 1.3);
+  const dark = fromMoon && !air ? 1 : Math.min(1, climb * 1.3);
   const sky = g.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, fromMoon ? '#050507' : `rgb(${Math.round(70 * (1 - dark) + 6 * dark)},${Math.round(110 * (1 - dark) + 8 * dark)},${Math.round(160 * (1 - dark) + 14 * dark)})`);
-  sky.addColorStop(1, fromMoon ? '#121216' : `rgb(${Math.round(170 * (1 - dark) + 12 * dark)},${Math.round(190 * (1 - dark) + 14 * dark)},${Math.round(200 * (1 - dark) + 22 * dark)})`);
+  const lerpC = (a: string, b: string, t: number) => {
+    const x = rgb(a);
+    const y = rgb(b);
+    return `rgb(${x.map((v, i) => Math.round(v + (y[i]! - v) * t)).join(',')})`;
+  };
+  if (fromMoon) {
+    sky.addColorStop(0, air ? lerpC(look!.color, '#050507', dark) : '#050507');
+    sky.addColorStop(1, air ? lerpC(air, '#121216', dark) : '#121216');
+  } else {
+    sky.addColorStop(0, `rgb(${Math.round(70 * (1 - dark) + 6 * dark)},${Math.round(110 * (1 - dark) + 8 * dark)},${Math.round(160 * (1 - dark) + 14 * dark)})`);
+    sky.addColorStop(1, `rgb(${Math.round(170 * (1 - dark) + 12 * dark)},${Math.round(190 * (1 - dark) + 14 * dark)},${Math.round(200 * (1 - dark) + 22 * dark)})`);
+  }
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
   if (dark > 0.4) {
@@ -633,7 +917,9 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
   // ground and pad (scroll down as the rocket climbs)
   const gy = H * 0.78 + rise;
   if (gy < H) {
-    const ground = fromMoon ? AREA_PALETTES.moon!.meadow : TERRAIN.meadow;
+    const pal = AREA_PALETTES[f.fromPlanet];
+    // a deck world (Venus, the yard) launches from its plating
+    const ground = fromMoon ? (pal?.edge === 'void' && pal.deck ? pal.deck : (pal ?? AREA_PALETTES.moon!).meadow) : TERRAIN.meadow;
     g.fillStyle = ground[1];
     g.fillRect(0, gy, W, H - gy);
     g.fillStyle = ground[0];
@@ -666,7 +952,7 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
       const py = onPad ? gy - 20 * dpr - age * 60 * dpr : ry + (b * (gy - ry));
       if (!onPad && climb <= 0) continue;
       const r = (18 + age * 50) * dpr * (onPad ? ignite : 0.7);
-      g.fillStyle = `rgba(${fromMoon ? '150,146,140' : '232,236,239'},${0.5 * (1 - age)})`;
+      g.fillStyle = `rgba(${fromMoon ? (air ? rgb(air).join(',') : '150,146,140') : '232,236,239'},${0.5 * (1 - age)})`;
       g.beginPath();
       g.arc(px, py, r, 0, Math.PI * 2);
       g.fill();
@@ -694,20 +980,47 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
 }
 
 function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, f: FlightDraw, now: number): void {
-  g.fillStyle = '#05060A';
+  const RL = rocketLook(f);
+  g.fillStyle = RL.warp ? '#07050E' : '#05060A';
   g.fillRect(0, 0, W, H);
-  // stars, shifted by the heading (parallax at infinity)
-  const sx = -Math.tan(f.yaw) * H * 0.9;
-  const sy = Math.tan(f.pitch) * H * 0.9;
-  for (const [a, b, c] of STARS) {
-    const x = (((a * W * 1.4 + sx) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2;
-    const y = (((b * H * 1.4 + sy) % (H * 1.4)) + H * 1.4) % (H * 1.4) - H * 0.2;
-    g.fillStyle = `rgba(244,239,230,${0.3 + c * 0.6})`;
-    g.fillRect(x, y, (1 + c * 1.5) * dpr, (1 + c * 1.5) * dpr);
-  }
   const F = H * 0.9;
   const cx = W / 2;
   const cy = H * 0.46;
+  if (f.to === 'sun') {
+    // the Sun's light floods the lane ahead
+    const warm = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.7);
+    warm.addColorStop(0, 'rgba(120,70,30,0.35)');
+    warm.addColorStop(1, 'rgba(40,20,10,0)');
+    g.fillStyle = warm;
+    g.fillRect(0, 0, W, H);
+  }
+  // stars, shifted by the heading (parallax at infinity); at warp they stream past as streaks from the vanishing point
+  const sx = -Math.tan(f.yaw) * H * 0.9;
+  const sy = Math.tan(f.pitch) * H * 0.9;
+  if (RL.warp && f.phase === 'flight') {
+    g.lineWidth = Math.max(1, dpr);
+    for (let i = 0; i < STARS.length; i++) {
+      const [a, b, c] = STARS[i]!;
+      const ang = a * Math.PI * 2;
+      const age = (now * (0.35 + c * 0.5) + b) % 1;
+      const r0 = (0.05 + age * age * 1.1) * Math.max(W, H) * 0.6;
+      const len = (8 + age * 90 * (0.5 + c)) * dpr;
+      const x0 = cx + Math.cos(ang) * r0;
+      const y0 = cy + Math.sin(ang) * r0;
+      g.strokeStyle = i % 5 === 0 ? `rgba(200,160,255,${0.3 + age * 0.6})` : `rgba(236,232,250,${0.2 + age * 0.6})`;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len);
+      g.stroke();
+    }
+  } else {
+    for (const [a, b, c] of STARS) {
+      const x = (((a * W * 1.4 + sx) % (W * 1.4)) + W * 1.4) % (W * 1.4) - W * 0.2;
+      const y = (((b * H * 1.4 + sy) % (H * 1.4)) + H * 1.4) % (H * 1.4) - H * 0.2;
+      g.fillStyle = `rgba(244,239,230,${0.3 + c * 0.6})`;
+      g.fillRect(x, y, (1 + c * 1.5) * dpr, (1 + c * 1.5) * dpr);
+    }
+  }
   const proj = (x: number, y: number, dd: number): [number, number, number] => {
     const k = F / Math.max(dd, 1);
     return [cx + ((x - f.x) / dd - Math.tan(f.yaw)) * F, cy - ((y - f.y) / dd - Math.tan(f.pitch)) * F, k];
@@ -717,22 +1030,10 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
   const prog = f.length > 0 ? f.d / f.length : 0;
   const [bx, by] = proj(0, 0, Math.max(left, 600));
   const br = (40 + 320 * prog * prog * prog) * dpr;
-  const toMoon = f.to === 'moon';
-  const body = g.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.1, bx, by, br);
-  body.addColorStop(0, toMoon ? '#C4C0B8' : '#5A8C92');
-  body.addColorStop(1, toMoon ? '#5E5C59' : '#24464F');
-  g.fillStyle = body;
-  g.beginPath();
-  g.arc(bx, by, br, 0, Math.PI * 2);
-  g.fill();
-  if (toMoon) {
-    g.fillStyle = 'rgba(77,76,74,0.45)';
-    for (let i = 0; i < 9; i++) {
-      g.beginPath();
-      g.arc(bx + (hash(i, 1, 4) - 0.5) * br * 1.2, by + (hash(i, 2, 4) - 0.5) * br * 1.2, br * (0.06 + hash(i, 3, 4) * 0.12), 0, Math.PI * 2);
-      g.fill();
-    }
-  }
+  // the planet in its own colours, growing as the lane runs out; a moon has its giant planet hanging behind it
+  const dest = destLook(f.to);
+  if (dest.parent) paintBody(g, bx + br * 2.4, by - br * 1.1, br * 2.1, dest.parent);
+  paintBody(g, bx, by, br, dest.body);
   // rocks and gates ahead, far to near
   const lane = f.lane;
   if (lane) {
@@ -786,44 +1087,11 @@ function drawLane(g: CanvasRenderingContext2D, W: number, H: number, dpr: number
   // the rocket from behind
   const rx = W / 2;
   const ry = H * 0.7;
-  const rr = 46 * dpr;
+  const rr = 46 * dpr * Math.min(1.5, RL.warp ? 1.2 : RL.scale);
   g.save();
   g.translate(rx, ry);
   g.rotate(Math.max(-0.5, Math.min(0.5, f.yaw)) * 0.6);
-  const glow = g.createRadialGradient(0, rr * 0.2, 2, 0, rr * 0.2, rr * 1.6);
-  glow.addColorStop(0, `${hex6(f.glow)}CC`);
-  glow.addColorStop(1, 'rgba(255,170,70,0)');
-  g.fillStyle = glow;
-  g.beginPath();
-  g.arc(0, rr * 0.2, rr * (1.4 + 0.1 * Math.sin(now * 30)), 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#5A6170';
-  for (let a = 0; a < 4; a++) {
-    g.save();
-    g.rotate(Math.PI / 4 + (a * Math.PI) / 2);
-    g.fillRect(-rr * 0.06, -rr * 1.25, rr * 0.12, rr * 0.5);
-    g.restore();
-  }
-  g.fillStyle = hex6(f.shell);
-  g.strokeStyle = '#2B2E34';
-  g.lineWidth = 2 * dpr;
-  g.beginPath();
-  g.arc(0, 0, rr * 0.8, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = hex6(f.trim);
-  g.lineWidth = 4 * dpr;
-  g.beginPath();
-  g.arc(0, 0, rr * 0.62, 0, Math.PI * 2);
-  g.stroke();
-  g.fillStyle = '#2B2E34';
-  g.beginPath();
-  g.arc(0, 0, rr * 0.36, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#FFE2B0';
-  g.beginPath();
-  g.arc(0, 0, rr * 0.22, 0, Math.PI * 2);
-  g.fill();
+  drawRocketBack(g, rr, f, now, dpr);
   g.restore();
   // HUD: hull, gates, distance
   const u = dpr;

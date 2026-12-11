@@ -752,7 +752,7 @@ export function nodeSprite(kind: string, color: string | undefined): Sprite {
     file: '', frameW: fw, frameH: fh, frames: NODE_VARIANTS, fps: 0, anchorX: ax, anchorY: ay, cellsW: 1, cellsH: 1,
     rows: ['full', 'empty'],
   };
-  return proceduralSprite(`node:${kind}`, e, body, density);
+  return proceduralSprite(`node:${kind}${color ? `:${color}` : ''}`, e, body, density);
 }
 
 function blob(g: CanvasRenderingContext2D, x: number, y: number, rad: number, fill: string | CanvasGradient): void {
@@ -836,6 +836,87 @@ function rockShape(g: CanvasRenderingContext2D, x: number, y: number, R: number,
   g.moveTo(x - R * 0.2, y - h - R * 0.2);
   g.lineTo(x + R * 0.15, y - h + R * 0.15);
   g.stroke();
+}
+
+/** An ice block: a tall box seen from the oblique view (pale top, tinted side, see-through edge, a glint). */
+function iceBlock(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, base: string, r: () => number): void {
+  const tilt = (r() - 0.5) * 3;
+  const top = h * 0.32;
+  // front face
+  const fg = g.createLinearGradient(x, y - h, x, y);
+  fg.addColorStop(0, shade(base, 0.95));
+  fg.addColorStop(1, mix(shade(base, 0.72), '#5E8CA8', 0.3));
+  g.fillStyle = fg;
+  g.beginPath();
+  g.moveTo(x - w, y);
+  g.lineTo(x - w + tilt, y - h + top);
+  g.lineTo(x + w + tilt, y - h + top);
+  g.lineTo(x + w, y);
+  g.closePath();
+  g.fill();
+  // top face
+  g.fillStyle = mix(base, '#FFFFFF', 0.45);
+  g.beginPath();
+  g.moveTo(x - w + tilt, y - h + top);
+  g.lineTo(x - w * 0.7 + tilt, y - h);
+  g.lineTo(x + w * 1.1 + tilt, y - h);
+  g.lineTo(x + w + tilt, y - h + top);
+  g.closePath();
+  g.fill();
+  // see-through rim and a glint
+  g.strokeStyle = 'rgba(255,255,255,0.55)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x - w + tilt, y - h + top);
+  g.lineTo(x + w + tilt, y - h + top);
+  g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.8)';
+  g.beginPath();
+  g.moveTo(x - w * 0.5 + tilt, y - h + top + 3);
+  g.lineTo(x - w * 0.5 + tilt * 0.5, y - 3);
+  g.stroke();
+}
+
+/** A crystal shard: a hexagonal prism with a pointed tip, leaning by `lean` (radians). */
+function crystal(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lean: number, base: string, empty: boolean): void {
+  g.save();
+  g.translate(x, y);
+  g.rotate(lean);
+  const tip = empty ? 0 : w * 1.6;
+  // dark face (right), lit face (left), tip
+  g.fillStyle = shade(base, 0.6);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(w, -1);
+  g.lineTo(w, -h);
+  g.lineTo(0, -h - tip);
+  g.closePath();
+  g.fill();
+  const lg = g.createLinearGradient(-w, -h, 0, 0);
+  lg.addColorStop(0, mix(base, '#FFFFFF', 0.45));
+  lg.addColorStop(1, base);
+  g.fillStyle = lg;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(-w, -1);
+  g.lineTo(-w, -h);
+  g.lineTo(0, -h - tip);
+  g.closePath();
+  g.fill();
+  if (empty) {
+    g.fillStyle = shade(base, 0.8);
+    g.beginPath();
+    g.ellipse(0, -h, w, w * 0.45, 0, 0, Math.PI * 2);
+    g.fill();
+  } else {
+    g.strokeStyle = 'rgba(255,255,255,0.7)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-w * 0.45, -2);
+    g.lineTo(-w * 0.45, -h + 1);
+    g.stroke();
+  }
+  g.restore();
 }
 
 function drawNode(g: CanvasRenderingContext2D, sg: CanvasRenderingContext2D, kind: string, x: number, y: number, v: number,
@@ -1030,6 +1111,127 @@ function drawNode(g: CanvasRenderingContext2D, sg: CanvasRenderingContext2D, kin
         g.arc(sx, sy, 4.5, Math.PI * 1.1, Math.PI * 1.9);
         g.closePath();
         g.fill();
+      }
+      return;
+    }
+    case 'ice': {
+      // blocks of ice (Moon craters, Mars' scarp, the icy moons): a few angular chunks, pale and see-through at the
+      // edges, a glint on the lit faces; emptied: a thin frost patch
+      if (empty) {
+        g.fillStyle = 'rgba(230,240,246,0.5)';
+        g.beginPath();
+        g.ellipse(x, y, 13, 6, 0, 0, Math.PI * 2);
+        g.fill();
+        for (let i = 0; i < 3; i++) iceBlock(g, x - 8 + r() * 16, y - 1 + r() * 3, 4 + r() * 2, 3, col, r);
+        return;
+      }
+      shadowBlob(9, 4, 22, 10, 0.55);
+      const n = 3 + (v % 2);
+      const blocks: [number, number, number, number][] = [];
+      for (let i = 0; i < n; i++) blocks.push([x - 14 + r() * 28, y - 4 + r() * 9, 8 + r() * 7, 10 + r() * 14]);
+      blocks.sort((a, b) => a[1] - b[1]);
+      for (const [bx, by, bw, bh] of blocks) iceBlock(g, bx, by, bw, bh, col, r);
+      return;
+    }
+    case 'boulder': {
+      // a big rock in the item colour with a smaller one beside it (the Moon's stone, Ceres' nickel-iron)
+      const R = empty ? 10 : 22 + r() * 6;
+      const h = empty ? 3 : 14 + r() * 6;
+      shadowBlob(h * 0.7, 4, R * 1.05, R * 0.6);
+      if (!empty) rockShape(g, x + R * 0.75, y + 5, R * 0.38, h * 0.4, shade(col, 0.92), r);
+      rockShape(g, x - 2, y, R, h, col, r);
+      if (!empty) {
+        // pits and dust on the top
+        for (let i = 0; i < 4; i++) blob(g, x - R * 0.4 + r() * R * 0.7, y - h - R * 0.2 + r() * R * 0.4, 1.6 + r() * 1.5, shade(col, 0.7));
+      }
+      return;
+    }
+    case 'blacksand': {
+      // dark mineral sand (ilmenite at the mare shore): a low dark heap, glinting
+      const dark = mix(col, '#1E1E22', 0.55);
+      const R = empty ? 10 : 20;
+      shadowBlob(4, 2, R, R * 0.45, 0.45);
+      const mg = g.createRadialGradient(x - R * 0.3, y - R * 0.45, 1, x, y - R * 0.15, R);
+      mg.addColorStop(0, shade(dark, 1.5));
+      mg.addColorStop(0.6, dark);
+      mg.addColorStop(1, shade(dark, 0.7));
+      g.fillStyle = mg;
+      g.beginPath();
+      g.ellipse(x, y - (empty ? 1 : 3), R, R * (empty ? 0.35 : 0.5), 0, Math.PI, 0);
+      g.ellipse(x, y, R, R * 0.35, 0, 0, Math.PI);
+      g.fill();
+      for (let i = 0; i < (empty ? 3 : 12); i++) {
+        const a = r() * Math.PI * 2;
+        const d = r() * R * 0.75;
+        g.fillStyle = i % 3 === 0 ? 'rgba(240,244,250,0.9)' : 'rgba(170,176,190,0.6)';
+        g.fillRect(x + Math.cos(a) * d, y - 3 + Math.sin(a) * d * 0.35, 1.5, 1.5);
+      }
+      return;
+    }
+    case 'pile': {
+      // a soft heap of loose ground (regolith, clay, tholins): a dome with a few clods rolled down its sides
+      const R = empty ? 11 : 19 + r() * 4;
+      const hh = empty ? 4 : 11 + r() * 4;
+      shadowBlob(hh * 0.7, 3, R * 1.05, R * 0.5, 0.6);
+      const dg = g.createLinearGradient(x - R * 0.6, y - hh - R * 0.3, x + R * 0.6, y + R * 0.2);
+      dg.addColorStop(0, shade(col, 1.3));
+      dg.addColorStop(0.55, col);
+      dg.addColorStop(1, shade(col, 0.66));
+      g.fillStyle = dg;
+      g.beginPath();
+      g.moveTo(x - R, y);
+      g.bezierCurveTo(x - R * 0.7, y - hh * 0.9, x - R * 0.25, y - hh * 1.25, x + R * 0.05, y - hh * 1.2);
+      g.bezierCurveTo(x + R * 0.45, y - hh * 1.1, x + R * 0.8, y - hh * 0.6, x + R, y);
+      g.ellipse(x, y, R, R * 0.4, 0, 0, Math.PI);
+      g.closePath();
+      g.fill();
+      // grain and clods
+      for (let i = 0; i < (empty ? 3 : 9); i++) {
+        const px = x - R * 0.8 + r() * R * 1.6;
+        const py = y - r() * hh * 0.6 + 2;
+        const pr = 1.5 + r() * 2.5;
+        blob(g, px, py + 0.8, pr, shade(col, 0.6));
+        blob(g, px - pr * 0.25, py - pr * 0.25, pr * 0.7, shade(col, 1.15));
+      }
+      return;
+    }
+    case 'crystals': {
+      // prismatic shards out of the ground (thorium, sulfides, salts, frosts): lit faces, a dark face, a soft glow
+      const n = empty ? 3 : 5 + (v % 3);
+      shadowBlob(8, 3, 17, 8, 0.5);
+      if (!empty) {
+        const glow = g.createRadialGradient(x, y - 10, 2, x, y - 8, 26);
+        glow.addColorStop(0, `${col}55`);
+        glow.addColorStop(1, `${col}00`);
+        g.fillStyle = glow;
+        g.fillRect(x - 28, y - 36, 56, 44);
+      }
+      const shards: [number, number, number, number, number][] = [];
+      for (let i = 0; i < n; i++) {
+        const lean = (r() - 0.5) * 0.9;
+        const hh = empty ? 4 + r() * 3 : 14 + r() * 20;
+        shards.push([x - 12 + r() * 24, y - 2 + r() * 6, 3 + r() * 3, hh, lean]);
+      }
+      shards.sort((a, b) => a[1] - b[1]);
+      for (const [sx, sy, w, hh, lean] of shards) crystal(g, sx, sy, w, hh, lean, col, empty);
+      return;
+    }
+    case 'pebbles': {
+      // spherules scattered over the ground (Mars' hematite "blueberries", graphite, geyser grit)
+      const n = empty ? 5 : 22;
+      shadowBlob(3, 2, 20, 8, 0.3);
+      for (let i = 0; i < n; i++) {
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * 22;
+        const px = x + Math.cos(a) * d;
+        const py = y + Math.sin(a) * d * 0.5;
+        const pr = 1.8 + r() * 2.2;
+        blob(g, px + 1, py + 1, pr, 'rgba(0,0,0,0.28)');
+        const sg2 = g.createRadialGradient(px - pr * 0.35, py - pr * 0.4, 0.3, px, py, pr);
+        sg2.addColorStop(0, shade(col, 1.6));
+        sg2.addColorStop(0.5, col);
+        sg2.addColorStop(1, shade(col, 0.55));
+        blob(g, px, py, pr, sg2);
       }
       return;
     }

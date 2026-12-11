@@ -2,24 +2,32 @@
 // (data/bosses.json) and bosses (Survival BASE_BOSSES + bosses.json), with telegraphed attacks, phases and shields.
 // Every 0.2 s tick each creature thinks and walks; populate() runs every 6 s like Survival.populate.
 //
+// Every creature carries its area (`world`). Only the creatures on the player's area act (the others wait where they
+// are: their map is not loaded); bosses wait at their landmark on their own area (bossArena: the Moon's Custodian at
+// moon_base, a planet boss at its planet's landmark, Corve and Halden at their Earth regions' landmarks, the home
+// fights at statues.ts's sites) and appear when the player reaches that area (the source's pendingBosses).
+//
 // Movement is a straight walk with axis sliding (like Humanoid:MoveTo: no path-finding), so walls and buildings
-// stop raiders; flying units cross them. Positions are cells; speeds and reaches are studs (combatdefs.ts).
+// stop raiders; flying units cross them. Positions are cells; speeds and reaches are studs (combatdefs.ts), at the
+// home scale (Config.CELL) on every area, as the player's walk is.
 import { regions } from '../data/index';
 import type { BossAttack, BossDef } from '../data/types';
+import { areaInfo, areaInfos, areaLandmarks, type AreaLandmark } from './areas';
 import {
   ANIMALS, ARENA_LEASH, ARENA_WAKE, BASE_BOSSES, BOSS_GAP, BOSS_SIGHT, CALL_MAX, DECOY_PULL, ESCAPE_DIST, FLEE_DIST,
   FLEE_SECS, HOME_LEASH, HOSTILE_CD, HOSTILE_DAMAGE, HOSTILE_RANGE, HOSTILE_SIGHT, HUSH_DRONE, LION_CAMP_MIN, LION_MAX,
-  LION_SIGHT, LION_SPAWN_DIST, MINION_SPAWN_DIST, OFFWORLD_BOSS, PREY_MAX, PREY_SHY, RAID_DIST, RAID_MAX, RAID_WAVE, RAIDER,
+  LION_SIGHT, LION_SPAWN_DIST, MINION_SPAWN_DIST, PREY_MAX, PREY_SHY, RAID_DIST, RAID_MAX, RAID_WAVE, RAIDER,
   STEAL_REACH, WANDER_R,
 } from './combatdefs';
 import { camp, cs, damagePlayer, distCells, petrify, playerStuds, secs, studs, takeDrops, targetable } from './combat';
 import { centerOf } from './buildings';
-import { storeAdd, storeTake } from './inventory';
+import { storeAdd, storeKey, storeTake } from './inventory';
+import { SITES } from './statues';
 import { isNight } from './logiview';
 import { rand, randInt } from './rng';
 import { activeChapters, storyEvent } from './story';
 import type { CreatureState, TelegraphState } from './types';
-import { def, emit, homeWorld, inBounds, isWater, notify, type World } from './world';
+import { def, emit, floorOf, homeWorld, inBounds, isWater, notify, planetOf, type World } from './world';
 
 // ------------------------------------------------------------------------------------------------ defs
 const bossCache = new WeakMap<object, Map<string, BossDef>>();
@@ -55,29 +63,90 @@ export function worldOfRegion(w: World, region: string | undefined): string {
   return typeof r?.['world'] === 'string' ? r['world'] : region;
 }
 
+/** A world (planet) id this edition has areas for: earth, the Moon, the planets and the Sun's yard. */
+function knownWorld(w: World, world: string): boolean {
+  return world === homeWorld(w) || areaInfo(w, world) !== undefined;
+}
+
 /**
- * Can this "defeat" objective be fought on this edition's home world? Raiders, the base campaign's bosses (not the
- * Moon's Custodian) and expansion units that may appear on any world, on a chapter whose region is on Earth.
+ * Can this "defeat" objective be fought (and counted) by the sim? Raiders on a chapter on Earth (they march on the
+ * home camp); expansion units on any world this edition has (they come to the player on the chapter's world:
+ * Survival.populate); every boss (it waits at its landmark on its own area: bossArena).
  */
 export function defeatHere(w: World, chWorld: string, id: string | undefined): boolean {
-  if (!id || chWorld !== homeWorld(w)) return false;
-  if (id === 'raider') return true;
+  if (!id) return false;
+  if (id === 'raider') return chWorld === homeWorld(w);
   const d = enemyDef(w, id);
   if (!d) return false;
-  if (OFFWORLD_BOSS(d)) return false;
-  if (d.minion) return d.world === undefined || d.world === 'any' || d.world === homeWorld(w);
-  return true;
+  if (d.minion) return knownWorld(w, chWorld);
+  const a = bossArena(w, d);
+  if (a) return true;
+  const bw = bossWorldOf(w, d);
+  return bw === undefined || knownWorld(w, bw);
+}
+
+const lmCache = new WeakMap<object, Map<string, AreaLandmark & { area: string }>>();
+
+/** Every landmark of the areas other than the home area (Earth regions, the Moon, the planets), by id. */
+function landmarkIndex(w: World): Map<string, AreaLandmark & { area: string }> {
+  let m = lmCache.get(w.db);
+  if (!m) {
+    m = new Map();
+    const home = homeWorld(w);
+    for (const a of areaInfos(home).values()) {
+      if (a.id === home) continue;
+      for (const l of areaLandmarks(w, a.id)) if (!m.has(l.id)) m.set(l.id, { ...l, area: a.id });
+    }
+    lmCache.set(w.db, m);
+  }
+  return m;
+}
+
+/**
+ * Where a boss waits (Survival.spawnBoss landmarkPos, Regions.ensureLandmark): its landmark on its own area (cells on
+ * that area's map), or on the home area the stand-in site statues.ts gives the source's home landmarks. Undefined: no
+ * landmark (it comes to the player).
+ */
+export function bossArena(w: World, d: BossDef | undefined): { area: string; at: [number, number] } | undefined {
+  if (!d?.landmark) return undefined;
+  const lm = landmarkIndex(w).get(d.landmark);
+  if (lm) return { area: lm.area, at: [lm.cx, lm.cz] };
+  const s = w.state.combat?.sites[d.landmark];
+  if (s) return { area: homeWorld(w), at: [s[0], s[1]] };
+  if (SITES[d.landmark]) return { area: homeWorld(w), at: camp(w) }; // the sites are made when the player is home
+  return undefined;
+}
+
+/** The area a boss without a landmark is bound to (Survival bw: its `world`, "any" = none). */
+function bossWorldOf(w: World, d: BossDef): string | undefined {
+  if (!d.world || d.world === 'any') return undefined;
+  const wr = worldOfRegion(w, d.world);
+  return wr === 'earth' ? homeWorld(w) : wr;
+}
+
+/** Where a boss fights (the area it waits on), for the Guide and the UI; undefined = wherever the player is. */
+export function bossWhere(w: World, id: string): { area: string; at?: [number, number] } | undefined {
+  const d = enemyDef(w, id);
+  if (!d || d.minion) return undefined;
+  const a = bossArena(w, d);
+  if (a) return a;
+  const bw = bossWorldOf(w, d);
+  return bw ? { area: bw } : undefined;
 }
 
 // ------------------------------------------------------------------------------------------------ the ground
 const R = 0.3;
 
-/** A cell a walker can't enter: off the map, water, or a building that isn't a flat belt (the game's rule). */
+/**
+ * A cell a walker can't enter (on the player's area): off the map, water or open space (unless a Colony Platform
+ * floors it), or a building that isn't a flat belt (the game's rule).
+ */
 export function solidCell(w: World, cx: number, cz: number, flying = false): boolean {
   if (!inBounds(w, cx, cz)) return true;
   if (flying) return false;
-  if (isWater(w, cx, cz)) return true;
-  const b = w.rt.grid.get(cz * w.state.map.width + cx);
+  const k = cz * w.state.map.width + cx;
+  if (isWater(w, cx, cz) && !(w.rt.floors && floorOf(w, w.state.player.world).has(k))) return true;
+  const b = w.rt.grid.get(k);
   return b !== undefined && def(w, b).kind !== 'belt';
 }
 
@@ -172,15 +241,15 @@ function add(w: World, init: Omit<CreatureState, 'id' | 'world' | 'facing' | 'ma
 }
 
 /** Survival.spawnAnimal: a deer, boar or lion. */
-export function spawnAnimal(w: World, kind: string, x: number, z: number): CreatureState | undefined {
+export function spawnAnimal(w: World, kind: string, x: number, z: number, world = homeWorld(w)): CreatureState | undefined {
   const a = ANIMALS[kind];
   if (!a) return undefined;
-  return add(w, { kind, x, z, hp: a.hp, hostile: a.hostile, drops: { ...a.drops } });
+  return add(w, { kind, x, z, hp: a.hp, hostile: a.hostile, drops: { ...a.drops }, world });
 }
 
 /** Survival.spawnRaider. `home`: where it goes back to (a raid marches on the camp). */
-export function spawnRaider(w: World, x: number, z: number, home?: [number, number], raid = false): CreatureState {
-  const cr = add(w, { kind: 'raider', x, z, hp: RAIDER.hp, hostile: true, damage: RAIDER.damage, drops: { ...RAIDER.drops }, ...(home ? { home } : {}) });
+export function spawnRaider(w: World, x: number, z: number, home?: [number, number], raid = false, world = homeWorld(w)): CreatureState {
+  const cr = add(w, { kind: 'raider', x, z, hp: RAIDER.hp, hostile: true, damage: RAIDER.damage, drops: { ...RAIDER.drops }, ...(home ? { home } : {}), world });
   if (raid) cr.raid = true;
   return cr;
 }
@@ -194,7 +263,8 @@ export function spawnMinion(w: World, id: string, x: number, z: number, world = 
   return cr;
 }
 
-function spawnNear(w: World, id: string, ax: number, az: number, distStuds: number): CreatureState | undefined {
+/** Survival spawnNear: a unit `distStuds` (x 0.8..1.2) from a point of the player's area, on that area. */
+function spawnNear(w: World, id: string, ax: number, az: number, distStuds: number, world = homeWorld(w)): CreatureState | undefined {
   const c = cs(w);
   const a = rand(c) * Math.PI * 2;
   const r = studs(w, distStuds) * (0.8 + rand(c) * 0.4);
@@ -202,37 +272,63 @@ function spawnNear(w: World, id: string, ax: number, az: number, distStuds: numb
   const fly = d?.traits?.includes('flying') === true;
   const p = freeSpotNear(w, ax + Math.cos(a) * r, az + Math.sin(a) * r, 6, fly);
   if (!p) return undefined;
-  return spawnMinion(w, id, p[0], p[1]);
+  return spawnMinion(w, id, p[0], p[1], world);
 }
 
-/** The place a boss waits on this edition's map (its landmark's site), or undefined (it comes to the player). */
-function arenaOf(w: World, d: BossDef): [number, number] | undefined {
-  return d.landmark ? cs(w).sites[d.landmark] : undefined;
+/** The place a boss waits on its own area's map (bossArena), or undefined (it comes to the player). */
+function arenaOf(w: World, d: BossDef, area: string): [number, number] | undefined {
+  const a = bossArena(w, d);
+  return a && a.area === area ? a.at : undefined;
 }
 
 export function bossAlive(w: World, id: string): CreatureState | undefined {
   return w.state.combat?.creatures.find((c) => c.boss && c.def === id && c.hp > 0);
 }
 
-/** Survival.spawnBoss: raiders' waves, or the boss at its arena (once: a living boss is not doubled). */
+/**
+ * Survival.spawnBoss: raiders' waves round the home camp, or the boss at its landmark (once: a living boss is not
+ * doubled). A boss whose area the player is not on waits until they arrive (pendingBosses: populate brings it).
+ */
 export function spawnBossFor(w: World, id: string): void {
+  const p = w.state.player;
+  const home = homeWorld(w);
   if (id === 'raider') {
-    spawnRaid(w);
+    if (p.world === home) spawnRaid(w);
     return;
   }
   if (bossAlive(w, id)) return;
   const d = enemyDef(w, id);
-  if (!d || OFFWORLD_BOSS(d) || d.minion) return;
-  const p = w.state.player;
-  if (p.world !== homeWorld(w)) return;
-  const site = arenaOf(w, d);
+  if (!d || d.minion) return;
+  const arena = bossArena(w, d);
+  const bw = arena?.area ?? bossWorldOf(w, d);
+  if (bw !== undefined && p.world !== bw) return;
+  const site = arena?.at;
+  const fly = d.traits?.includes('flying') === true;
   const at = site ?? [p.x + studs(w, 40), p.z];
-  const spot = freeSpotNear(w, at[0], at[1], 12) ?? freeSpotNear(w, p.x, p.z, 12);
+  // a landmark off the home area may stand in a lake or open space: the nearest dry spot within 40 cells
+  const spot = freeSpotNear(w, at[0], at[1], 12, fly) ?? (site && p.world !== home ? freeSpotNear(w, at[0], at[1], 40, fly) : undefined)
+    ?? freeSpotNear(w, p.x, p.z, 12, fly);
   if (!spot) return;
-  const cr = add(w, { kind: 'boss', boss: true, def: id, x: spot[0], z: spot[1], hp: d.hp, hostile: true, phase: 1, cds: {}, shield: null });
+  const cr = add(w, { kind: 'boss', boss: true, def: id, x: spot[0], z: spot[1], hp: d.hp, hostile: true, phase: 1, cds: {}, shield: null, world: p.world });
   if (site) cr.waiting = true;
   notify(w, `${d.name} — ${d.title ?? ''} appears!`, 'bad');
   emit(w, { type: 'boss', id, name: d.name, on: true });
+}
+
+/**
+ * Old saves (space part 1): a boss that waited at a stand-in site on the home area whose landmark now lies on another
+ * area (Corve's Island Keep in Cinderkeep, Halden's Seed Vault in the Amazon) leaves the home map quietly; its open
+ * chapter brings it back at its landmark when the player gets there (with full health).
+ */
+function relocateBosses(w: World): void {
+  const st = cs(w);
+  for (const c of [...st.creatures]) {
+    if (!c.boss || !c.def || c.hp <= 0) continue;
+    const a = bossArena(w, enemyDef(w, c.def));
+    if (!a || a.area === c.world) continue;
+    st.creatures.splice(st.creatures.indexOf(c), 1);
+    st.tele = st.tele.filter((t) => t.from !== c.id);
+  }
 }
 
 /**
@@ -329,20 +425,25 @@ function announce(w: World, from: CreatureState, id: string, a: Pick<BossAttack,
   emit(w, { type: 'telegraph', from: from.id, kind: a.kind, x, z, r, secs: secsT, ...(a.text ? { text: a.text } : {}) });
 }
 
-function playerWithin(w: World, x: number, z: number, radiusStuds: number): boolean {
-  return w.state.player.world === homeWorld(w) && playerStuds(w, x, z) <= radiusStuds;
+/** The player is on `world` and within `radiusStuds` of a point of it. */
+function playerWithin(w: World, world: string, x: number, z: number, radiusStuds: number): boolean {
+  return w.state.player.world === world && playerStuds(w, x, z) <= radiusStuds;
 }
 
-/** Telegraphs land (Survival bossAct's task.delay, and a minion's stone pulse). A slam's ring follows the boss. */
+/**
+ * Telegraphs land (Survival bossAct's task.delay, and a minion's stone pulse). A slam's ring follows the boss. One
+ * whose maker is not on the player's area fizzles (the player left: nobody there to hit).
+ */
 export function stepTelegraphs(w: World): void {
   const c = cs(w);
   if (c.tele.length === 0) return;
   const tick = w.state.tick;
+  const here = w.state.player.world;
   const due: TelegraphState[] = [];
   const keep: TelegraphState[] = [];
   for (const t of c.tele) {
     const src = c.creatures.find((x) => x.id === t.from && x.hp > 0);
-    if (!src) continue;
+    if (!src || src.world !== here) continue;
     if (t.kind === 'slam') {
       t.x = src.x;
       t.z = src.z;
@@ -358,7 +459,7 @@ export function stepTelegraphs(w: World): void {
       const d = bossDef(w, src);
       const range = d?.range ?? HOSTILE_RANGE;
       emit(w, { type: 'blast', x: src.x, z: src.z, r: studs(w, range), style: 'stone' });
-      if (targetable(w) && playerWithin(w, src.x, src.z, range + 4)) petrify(w, d?.petrify ?? 4, d?.mechStone);
+      if (targetable(w) && playerWithin(w, src.world, src.x, src.z, range + 4)) petrify(w, d?.petrify ?? 4, d?.mechStone);
       continue;
     }
     const d = bossDef(w, src);
@@ -375,16 +476,16 @@ function landAttack(w: World, src: CreatureState, a: BossAttack, t: TelegraphSta
     const cx = a.kind === 'slam' ? ox : t.x;
     const cz = a.kind === 'slam' ? oz : t.z;
     emit(w, { type: 'blast', x: cx, z: cz, r: studs(w, a.radius ?? 10), style: a.kind === 'slam' ? 'slam' : 'pulse' });
-    if (playerWithin(w, cx, cz, a.radius ?? 10)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
+    if (playerWithin(w, src.world, cx, cz, a.radius ?? 10)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
   } else if (a.kind === 'stone_pulse') {
     emit(w, { type: 'blast', x: t.x, z: t.z, r: studs(w, a.radius ?? 10), style: 'stone' });
-    if (playerWithin(w, t.x, t.z, a.radius ?? 10)) {
+    if (playerWithin(w, src.world, t.x, t.z, a.radius ?? 10)) {
       if ((a.damage ?? 0) > 0) damagePlayer(w, a.damage!, 'stone');
       petrify(w, a.petrify ?? 4);
     }
   } else if (a.kind === 'beam' || a.kind === 'projectile') {
     emit(w, { type: 'shot', from: [ox, oz], to: [t.x, t.z], style: a.kind === 'beam' ? 'beam' : 'bolt', h: 0.5 });
-    if (playerWithin(w, t.x, t.z, a.radius ?? 6)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
+    if (playerWithin(w, src.world, t.x, t.z, a.radius ?? 6)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
   } else if (a.kind === 'charge' || a.kind === 'pull') {
     const dx = t.x - ox;
     const dz = t.z - oz;
@@ -403,7 +504,7 @@ function landAttack(w: World, src: CreatureState, a: BossAttack, t: TelegraphSta
       src.facing = Math.atan2(dx, -dz);
       delete src.goal;
       emit(w, { type: 'blast', x: src.x, z: src.z, r: studs(w, 8), style: 'slam' });
-      if (playerWithin(w, src.x, src.z, 8)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
+      if (playerWithin(w, src.world, src.x, src.z, 8)) damagePlayer(w, a.damage ?? 10, a.dtype ?? 'kinetic');
     }
   } else if (a.kind === 'summon') {
     for (const [id, n] of a.adds ?? []) {
@@ -412,9 +513,9 @@ function landAttack(w: World, src: CreatureState, a: BossAttack, t: TelegraphSta
         const p = freeSpotNear(w, ox + Math.cos(ang) * studs(w, 12), oz + Math.sin(ang) * studs(w, 12), 4);
         if (!p) continue;
         const md = enemyDef(w, id);
-        if (md?.minion) spawnMinion(w, id, p[0], p[1]);
-        else if (id === 'hush_drone' || id === 'drone') add(w, { kind: 'drone', x: p[0], z: p[1], hp: HUSH_DRONE.hp, hostile: true, damage: HUSH_DRONE.damage });
-        else spawnRaider(w, p[0], p[1]);
+        if (md?.minion) spawnMinion(w, id, p[0], p[1], src.world);
+        else if (id === 'hush_drone' || id === 'drone') add(w, { kind: 'drone', x: p[0], z: p[1], hp: HUSH_DRONE.hp, hostile: true, damage: HUSH_DRONE.damage, world: src.world });
+        else spawnRaider(w, p[0], p[1], undefined, false, src.world);
       }
     }
   }
@@ -443,7 +544,7 @@ function bossAct(w: World, c: CreatureState): void {
   const p = w.state.player;
   const C = w.db.data.config.CELL;
   // the port's arena rule (combatdefs ARENA_WAKE / ARENA_LEASH)
-  const site = arenaOf(w, d);
+  const site = arenaOf(w, d, c.world);
   if (site) {
     const fromArena = Math.hypot(p.x - site[0], p.z - site[1]) * C;
     if (c.waiting) {
@@ -483,7 +584,7 @@ function minionSpecial(w: World, c: CreatureState): boolean {
   const C = w.db.data.config.CELL;
   if (hasTrait(w, c, 'robot')) {
     for (const dc of st.decoys) {
-      if (dc.until > tick && Math.hypot(dc.x - c.x, dc.z - c.z) * C < DECOY_PULL) {
+      if (dc.until > tick && (dc.world ?? homeWorld(w)) === c.world && Math.hypot(dc.x - c.x, dc.z - c.z) * C < DECOY_PULL) {
         c.goal = [dc.x, dc.z];
         return true;
       }
@@ -524,7 +625,7 @@ function minionSpecial(w: World, c: CreatureState): boolean {
         c.goal = target;
       } else if (tick >= (c.nextSteal ?? 0)) {
         c.nextSteal = tick + secs(w, d.steals.every ?? 4);
-        const s = w.state.stores[c.world] ?? {};
+        const s = w.state.stores[storeKey(w, c.world)] ?? {};
         let item: string | undefined;
         let most = 0;
         for (const id of Object.keys(s).sort()) {
@@ -552,10 +653,17 @@ function minionSpecial(w: World, c: CreatureState): boolean {
   return false;
 }
 
-function countMinions(w: World, id: string | undefined, world?: string): number {
+/**
+ * Survival.countMinions: live hostile units of a kind (any: undefined) on a world (a planet id, or an area: its planet;
+ * every Earth region is "earth" as in the source), optionally only those whose def `targets` matches (cargo raiders,
+ * for SpaceOps).
+ */
+export function countMinions(w: World, id: string | undefined, world?: string, targets?: string): number {
   let n = 0;
-  for (const c of cs(w).creatures) {
-    if (c.minion && c.hp > 0 && (!id || c.kind === id) && (!world || c.world === world)) n++;
+  const pw = world === undefined ? undefined : planetOf(w, world);
+  for (const c of w.state.combat?.creatures ?? []) {
+    if (c.minion && c.hp > 0 && (!id || c.kind === id) && (pw === undefined || planetOf(w, c.world) === pw)
+      && (!targets || enemyDef(w, c.def)?.targets === targets)) n++;
   }
   return n;
 }
@@ -571,7 +679,7 @@ function hostileAct(w: World, c: CreatureState): void {
     c.nextCall = tick + secs(w, call.every ?? 20);
     if (countMinions(w, call.id, c.world) + (call.n ?? 1) <= CALL_MAX) {
       for (let i = 0; i < (call.n ?? 1); i++) {
-        const m = spawnNear(w, call.id, c.x, c.z, 30);
+        const m = spawnNear(w, call.id, c.x, c.z, 30, c.world);
         if (m) m.summoned = true;
       }
       notify(w, `${d.name ?? 'It'} calls for reinforcements!`, 'bad');
@@ -619,8 +727,10 @@ function preyAct(w: World, c: CreatureState): void {
 export function stepCreatures(w: World): void {
   const st = cs(w);
   const tick = w.state.tick;
+  const here = w.state.player.world;
   for (const c of [...st.creatures]) {
     if (c.hp <= 0) continue;
+    if (c.world !== here) continue; // another area's map is not loaded: they wait where they are
     c.moving = false;
     if ((c.stunUntil ?? 0) > tick) {
       delete c.goal;
@@ -649,8 +759,10 @@ function randomLand(w: World): [number, number] | undefined {
 }
 
 /**
- * Survival.populate (every 6 s): prey round the island, lions at night far from the camp (gone at dawn), bosses still
- * owed by an open chapter, expansion units while their objective is open, and raid waves while a raid is open.
+ * Survival.populate (every 6 s): prey round the home island, lions at night near a player on Earth far from the camp
+ * (gone at dawn), bosses still owed by an open chapter (they appear at their landmark once the player is on its area),
+ * expansion units near the player while their objective is open and the player is on the chapter's world, and raid
+ * waves round the home camp while a raid is open.
  */
 export function populate(w: World): void {
   const st = cs(w);
@@ -659,31 +771,40 @@ export function populate(w: World): void {
   for (const c of st.creatures) counts[c.kind] = (counts[c.kind] ?? 0) + 1;
   const night = isNight(w);
   const p = w.state.player;
-  if ((counts['deer'] ?? 0) + (counts['boar'] ?? 0) < PREY_MAX) {
+  const atHome = p.world === home;
+  // Survival: prey spawn at x -600..450, z -600..600: the home island (randomLand reads the player's map)
+  if (atHome && (counts['deer'] ?? 0) + (counts['boar'] ?? 0) < PREY_MAX) {
     const at = randomLand(w);
     if (at) spawnAnimal(w, rand(st) < 0.6 ? 'deer' : 'boar', at[0], at[1]);
   }
   if (night && (counts['lion'] ?? 0) < LION_MAX) {
     const [hx, hz] = camp(w);
-    if (p.world === home && Math.hypot(p.x - hx, p.z - hz) * w.db.data.config.CELL > LION_CAMP_MIN && st.deadUntil === undefined) {
+    // K.worldOf(p) == "earth" and 120+ studs from the origin: every other Earth region lies far from the camp
+    const far = atHome ? Math.hypot(p.x - hx, p.z - hz) * w.db.data.config.CELL > LION_CAMP_MIN : planetOf(w, p.world) === home;
+    if (far && st.deadUntil === undefined) {
       const a = rand(st) * Math.PI * 2;
       const r = studs(w, LION_SPAWN_DIST);
       const spot = freeSpotNear(w, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 3);
-      if (spot) spawnAnimal(w, 'lion', spot[0], spot[1]);
+      if (spot) spawnAnimal(w, 'lion', spot[0], spot[1], p.world);
     }
   } else if (!night) {
     for (const c of [...st.creatures]) {
-      if (c.kind === 'lion') {
-        c.drops = null; // slipping away at dawn is not a kill: no meat or fur
-        killCreature(w, c, true);
+      if (c.kind !== 'lion') continue;
+      if (c.world !== p.world) {
+        st.creatures.splice(st.creatures.indexOf(c), 1); // gone from an area nobody is watching
+        continue;
       }
+      c.drops = null; // slipping away at dawn is not a kill: no meat or fur
+      killCreature(w, c, true);
     }
   }
   if (!w.state.settings.story) return;
+  relocateBosses(w);
+  const here = planetOf(w, p.world);
   for (const { ch, track } of activeChapters(w)) {
     const chWorld = worldOfRegion(w, ch.region ?? (track !== 'main' ? track : undefined));
     const tr = w.state.story.tracks[track]!;
-    // a boss its chapter still waits for (a load, or a chapter started before the player came home)
+    // a boss its chapter still waits for (a load, or a chapter started before the player reached its area)
     if (ch.boss && ch.boss !== 'raider') {
       const oi = ch.objectives.findIndex((o) => o.kind === 'defeat' && o.id === ch.boss);
       if (oi >= 0 && (tr.prog[oi] ?? 0) < (ch.objectives[oi]!.n ?? 1) && defeatHere(w, chWorld, ch.boss)) spawnBossFor(w, ch.boss);
@@ -693,9 +814,12 @@ export function populate(w: World): void {
       const left = (o.n ?? 1) - (tr.prog[i] ?? 0);
       if (left <= 0) return;
       const d = enemyDef(w, o.id);
-      if (d?.minion && p.world === home && st.deadUntil === undefined) {
-        if (countMinions(w, o.id, home) < Math.min(left, 2 + 1)) spawnNear(w, o.id!, p.x, p.z, MINION_SPAWN_DIST);
-      } else if (o.id === 'raider' && (counts['raider'] ?? 0) < RAID_MAX) {
+      if (d?.minion) {
+        // near the player on the chapter's world (every Earth region is "earth"), one player: at most 2 + 1 alive
+        if (here === chWorld && st.deadUntil === undefined && countMinions(w, o.id, chWorld) < Math.min(left, 2 + 1)) {
+          spawnNear(w, o.id!, p.x, p.z, MINION_SPAWN_DIST, p.world);
+        }
+      } else if (o.id === 'raider' && atHome && (counts['raider'] ?? 0) < RAID_MAX) {
         spawnRaid(w);
         counts['raider'] = (counts['raider'] ?? 0) + RAID_WAVE;
       }
@@ -703,14 +827,15 @@ export function populate(w: World): void {
   }
 }
 
-/** Debug / tests: a creature of any kind at a cell (deer | boar | lion | raider | a minion id | a boss id). */
+/** Debug / tests: a creature of any kind at a cell of the player's area (deer | boar | lion | raider | unit | boss). */
 export function spawnAt(w: World, kind: string, x: number, z: number): CreatureState | undefined {
-  if (ANIMALS[kind]) return spawnAnimal(w, kind, x, z);
-  if (kind === 'raider') return spawnRaider(w, x, z);
+  const world = w.state.player.world;
+  if (ANIMALS[kind]) return spawnAnimal(w, kind, x, z, world);
+  if (kind === 'raider') return spawnRaider(w, x, z, undefined, false, world);
   const d = enemyDef(w, kind);
-  if (d?.minion) return spawnMinion(w, kind, x, z);
+  if (d?.minion) return spawnMinion(w, kind, x, z, world);
   if (d) {
-    const cr = add(w, { kind: 'boss', boss: true, def: kind, x, z, hp: d.hp, hostile: true, phase: 1, cds: {}, shield: null });
+    const cr = add(w, { kind: 'boss', boss: true, def: kind, x, z, hp: d.hp, hostile: true, phase: 1, cds: {}, shield: null, world });
     emit(w, { type: 'boss', id: kind, name: d.name, on: true });
     return cr;
   }

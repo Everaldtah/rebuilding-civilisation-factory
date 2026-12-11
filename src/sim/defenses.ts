@@ -275,6 +275,8 @@ export function stepDefenses(w: World): void {
       domeStep(w, b, s);
       continue;
     }
+    // turrets fire on the player's area: the creatures elsewhere wait (frozen) where they are, out of the fight
+    if (b.world !== w.state.player.world) continue;
     const t = d.turret!;
     const pw = powered(w, b);
     if (pw <= 0) {

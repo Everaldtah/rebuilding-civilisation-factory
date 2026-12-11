@@ -5,11 +5,12 @@
 // deposits fade over about half a cell. Outside the map is open sea. Deposit sheens (the crude-oil shimmer) animate,
 // so they are drawn over the cached chunks every frame (sheen.ts).
 import type { MapState } from '../sim/index';
-import { CHART, hexRgb, shade, TERRAIN } from '../ui/tokens';
+import { CHART, hexRgb, mix, shade, TERRAIN } from '../ui/tokens';
 import { reduceMotion } from './motion';
 import { fbm, hash3, rng, smoothstep } from './noise';
-import { P } from './projection';
+import { HEIGHT_PX, P } from './projection';
 import { SheenLayer } from './sheen';
+import type { SkyLook } from './sky';
 import { ctx2d, makeCanvas, Sheet, type Sprite, type TransitionImages } from './sprites';
 
 /** Decorative sheets (sprites.json `deco_*`) and where they grow: [id, ground, chance per cell]. Sparse on purpose:
@@ -137,6 +138,8 @@ const PIPELINE_SHORE = typeof location !== 'undefined' && new URLSearchParams(lo
 export const CHUNK = 16;
 /** px-per-cell levels terrain chunks are cached at; above the last one chunks are upscaled */
 export const TERRAIN_LEVELS = [16, 24, 32, 48, 64] as const;
+/** frames a whole zoom between two levels must hold before chunks are built at exactly that size (Terrain.draw) */
+export const EXACT_SETTLE_FRAMES = 12;
 const TEX = 256; // texture tile: 4 x 4 cells at 64 px
 const VARIANTS = 3;
 
@@ -165,6 +168,8 @@ interface Layer {
   lip?: HTMLCanvasElement[][];
   /** not drawn (the procedural foam band once the pipeline's foam pieces are in use) */
   off?: boolean;
+  /** crater floors: shaded bowls (lit far wall, shadowed near wall) instead of a texture */
+  crater?: boolean;
 }
 
 /**
@@ -250,6 +255,59 @@ function texture(pal: readonly string[], seed: number, kind: 'ground' | 'water' 
       d[i] = clamp255(col[0]! * k);
       d[i + 1] = clamp255(col[1]! * k);
       d[i + 2] = clamp255(col[2]! * k);
+      d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * Deck plating (Venus' cloud-city decks, the yard's platforms, Colony Platforms), tileable over 4 x 4 cells like the
+ * ground textures: a plate per cell split into four panels by faint seams, heavier seams on the cell lines and a beam
+ * every 2 cells (the colony_platform sprite's cross), bolts at the corners and the odd hatch; worn by a little noise.
+ */
+function deckTexture(pal: readonly string[], seed: number): HTMLCanvasElement {
+  const c = makeCanvas(TEX, TEX);
+  const g = ctx2d(c);
+  const img = g.createImageData(TEX, TEX);
+  const d = img.data;
+  const [b, dk, lt] = pal.map(hexRgb) as unknown as [number[], number[], number[]];
+  for (let y = 0; y < TEX; y++) {
+    for (let x = 0; x < TEX; x++) {
+      const i = (y * TEX + x) * 4;
+      const n = fbm(x, y, TEX, 8, 3, seed) - 0.5;
+      // each plate's own shade (cells and panels vary a little, like laid metal)
+      const cx = Math.floor(x / P);
+      const cy = Math.floor(y / P);
+      const px = Math.floor(x / (P / 2));
+      const py = Math.floor(y / (P / 2));
+      const tone = (hash3(cx, cy, seed) - 0.5) * 0.06 + (hash3(px, py, seed + 1) - 0.5) * 0.04;
+      let col = lerp3(b, tone + n * 0.12 > 0 ? lt : dk, Math.min(1, Math.abs(tone + n * 0.12) * 2.2));
+      const u = x % P;
+      const v = y % P;
+      const half = P / 2;
+      // panel seams (faint), cell seams, the beam every 2 cells
+      if (u === half || v === half) col = lerp3(col, dk, 0.35);
+      if (u === half + 1 || v === half + 1) col = lerp3(col, lt, 0.25);
+      if (u <= 1 || v <= 1) col = lerp3(col, dk, 0.6);
+      if (u === 2 || v === 2) col = lerp3(col, lt, 0.4);
+      if ((x % (P * 2) <= 2 && x % (P * 2) >= 0 && cx % 2 === 0) || (y % (P * 2) <= 2 && cy % 2 === 0)) col = lerp3(col, dk, 0.75);
+      // bolts near each corner
+      for (const [bx, by] of [[6, 6], [P - 6, 6], [6, P - 6], [P - 6, P - 6]] as const) {
+        const dd = Math.hypot(u - bx, v - by);
+        if (dd < 2.2) col = lerp3(col, dk, 0.7);
+        else if (dd < 3 && u < bx && v < by) col = lerp3(col, lt, 0.5);
+      }
+      // a hatch in one plate of eight
+      if (hash3(cx, cy, seed + 5) < 0.125) {
+        const hx = u - 12;
+        const hy = v - 38;
+        if (hx >= 0 && hx < 18 && hy >= 0 && hy < 12) col = lerp3(col, dk, hx === 0 || hy === 0 || hx === 17 || hy === 11 ? 0.8 : 0.45);
+      }
+      d[i] = clamp255(col[0]!);
+      d[i + 1] = clamp255(col[1]!);
+      d[i + 2] = clamp255(col[2]!);
       d[i + 3] = 255;
     }
   }
@@ -418,7 +476,7 @@ interface Chunk {
   dirty: boolean;
 }
 
-type Pal4 = readonly [string, string, string, string];
+export type Pal4 = readonly [string, string, string, string];
 
 /** An area's terrain colours (ART_DIRECTION 7.2 layout: base / dark / light / accent per tile). */
 export interface TerrainPalette {
@@ -436,7 +494,32 @@ export interface TerrainPalette {
   bare?: boolean;
   /** pipeline material ids per layer (default: the cape's) */
   material?: { meadow?: string };
+  // ---- planets (space part 2; src/sim/planetmap.ts tile tags)
+  /** ground patches (`mat:<key>` tiles), drawn in this order over the base ground */
+  mats?: readonly (readonly [string, Pal4])[];
+  /** deposit ground colours by item (Planets deposits[].color); default TERRAIN.deposit */
+  deposits?: Readonly<Record<string, Pal4>>;
+  /** deposits that are air or cloud (drawn as a thin haze, not pebbles) */
+  gas?: readonly string[];
+  /** deck plating (`deck` tiles): plate, seam, light, trim */
+  deck?: Pal4;
+  /** geyser vents (`vent` tiles) */
+  vent?: Pal4;
+  /** past the map edge: open sea (default), the ground fading into the sky ('land'), or nothing ('void': the sky shows) */
+  edge?: 'sea' | 'land' | 'void';
+  /** the sky the ground fades into at a 'land' edge, and the map view's backdrop */
+  sky?: string;
+  /** Mercury: the day/night line (fractions of the map width from the west edge: where, soft half-width), night tint
+   * (multiplied, west) and day warmth (screened, east) */
+  terminator?: { at: number; band: number; night: string; day: string };
+  /** water sheen for still liquids (Titan's methane): tint, speed (1 = the sea's), strength */
+  sheen?: { rgb: readonly [number, number, number]; speed: number; strength: number };
+  /** the area's sky (render/sky.ts): past the map edge, under the void, ambience and plumes */
+  look?: SkyLook;
 }
+
+/** Colony Platform plating (ART: the colony_platform sprite's light panels and steel frame): plate, seam, light, trim. */
+export const PLATFORM_PAL: Pal4 = ['#C9CFD2', '#8E979C', '#E2E6E8', '#4C545A'];
 
 export const DEFAULT_PALETTE: TerrainPalette = {
   meadow: TERRAIN.meadow, forest: TERRAIN.forest, brush: TERRAIN.brush, beach: TERRAIN.beach, shallow: TERRAIN.shallow, deep: TERRAIN.deep,
@@ -456,6 +539,23 @@ export class Terrain {
   /** deposit richness stage 1..4 per deposit cell (richer towards the middle of a patch) and its variation */
   private depStage: Uint8Array;
   private depVar: Uint8Array;
+  /** beach cells (derived next to water) */
+  private beach: Uint8Array;
+  /** planets: open void (Venus' cloud sea, the yard's space: the sky shows through), deck plating, Colony Platforms */
+  private void: Uint8Array;
+  private deck: Uint8Array;
+  private floor: Uint8Array;
+  private anyVoid = false;
+  private anyDeck = false;
+  private anyFloor = false;
+  private deckTex: HTMLCanvasElement | undefined;
+  private floorTex: HTMLCanvasElement | undefined;
+  private deckPat = new Map<number, CanvasPattern>();
+  private floorPat = new Map<number, CanvasPattern>();
+  /** void worlds: the ground under the decks (a masked layer, the rest of the chunk stays transparent) */
+  private groundLayer: Layer | undefined;
+  private scratch2: HTMLCanvasElement | undefined;
+  readonly edge: 'sea' | 'land' | 'void';
   /** terrain sheets in use (deposit_<item>, deco_*), by id; identity changes mark the chunks dirty */
   private props = new Map<string, Sprite | undefined>();
   /** deposit sheets with the ground pad keyed out (the stones only), by sprite */
@@ -494,20 +594,45 @@ export class Terrain {
     this.nodeCells = new Uint8Array(n);
     this.depStage = new Uint8Array(n);
     this.depVar = new Uint8Array(n);
+    this.void = new Uint8Array(n);
+    this.deck = new Uint8Array(n);
+    this.floor = new Uint8Array(n);
+    const crater = new Uint8Array(n);
+    const vent = new Uint8Array(n);
+    const mats = new Map<string, Uint8Array>();
     const types = map.tileTypes.map((s) => s.split(','));
     for (let i = 0; i < n; i++) {
       const tags = types[map.tiles[i] ?? 0] ?? ['ground'];
-      if (tags[0] === 'water') this.water[i] = 1;
+      // void tiles are "water" to the sim (nothing stands on them) but no water is drawn there
+      if (tags.includes('void')) this.void[i] = 1;
+      else if (tags[0] === 'water') this.water[i] = 1;
       for (const t of tags) {
         if (t === 'forest') this.forest[i] = 1;
         else if (t === 'brush') this.brush[i] = 1;
-        else if (t.startsWith('deposit:')) this.deposit[i] = t.slice(8);
+        else if (t === 'deck') this.deck[i] = 1;
+        else if (t === 'crater') crater[i] = 1;
+        else if (t === 'vent') vent[i] = 1;
+        else if (t.startsWith('mat:')) {
+          const k = t.slice(4);
+          let m = mats.get(k);
+          if (!m) mats.set(k, (m = new Uint8Array(n)));
+          m[i] = 1;
+        } else if (t.startsWith('deposit:')) this.deposit[i] = t.slice(8);
       }
     }
+    this.anyVoid = this.void.some((v) => v === 1);
+    this.anyDeck = this.deck.some((v) => v === 1);
+    this.edge = this.pal.edge ?? (this.anyVoid ? 'void' : 'sea');
+    const sea = this.edge === 'sea';
     // derived cells: beach next to water, deep water two cells from land
     const beach = new Uint8Array(n);
+    this.beach = beach;
     const deep = new Uint8Array(n);
-    const waterAt = (x: number, z: number) => (x < 0 || z < 0 || x >= this.w || z >= this.h ? 1 : this.water[z * this.w + x]!);
+    const clampX = (x: number) => Math.max(0, Math.min(this.w - 1, x));
+    const clampZ = (z: number) => Math.max(0, Math.min(this.h - 1, z));
+    const waterAt = (x: number, z: number) => (x < 0 || z < 0 || x >= this.w || z >= this.h
+      ? (sea ? 1 : this.water[clampZ(z) * this.w + clampX(x)]!)
+      : this.water[z * this.w + x]!);
     for (let z = 0; z < this.h; z++) {
       for (let x = 0; x < this.w; x++) {
         const i = z * this.w + x;
@@ -515,7 +640,7 @@ export class Terrain {
           let allWater = true;
           for (let dz = -2; dz <= 2 && allWater; dz++) for (let dx = -2; dx <= 2; dx++) if (!waterAt(x + dx, z + dz)) { allWater = false; break; }
           deep[i] = allWater ? 1 : 0;
-        } else {
+        } else if (!this.void[i]) {
           let near = false;
           for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (waterAt(x + dx, z + dz) && (x + dx >= 0 && z + dz >= 0 && x + dx < this.w && z + dz < this.h)) { near = true; break; }
           beach[i] = near ? 1 : 0;
@@ -555,56 +680,103 @@ export class Terrain {
     const foam = maskSet(0.47, 0.05);
     const wat = maskSet(0.6, 0.035);
     const dp = maskSet(0.5, 0.2);
-    const add = (name: string, cells: Uint8Array, tex: HTMLCanvasElement, set: MaskSet, alpha = 1) => {
-      this.layers.push({ name, cells, tex, set, alpha, scaled: new Map(), any: cells.some((v) => v === 1) });
+    // textures are made only for layers with cells (a planet has a dozen possible layers, most areas use a few);
+    // the water layers always exist where the open sea lies past the map edge
+    const add = (name: string, cells: Uint8Array, tex: () => HTMLCanvasElement, set: MaskSet, alpha = 1, always = false) => {
+      const any = cells.some((v) => v === 1);
+      if (!any && !always) return undefined;
+      const layer: Layer = { name, cells, tex: tex(), set, alpha, scaled: new Map(), any };
+      this.layers.push(layer);
+      return layer;
     };
-    add('beach', beach, texture(P.beach, 13, 'ground'), land);
-    add('brush', this.brush, texture(P.brush, 19, 'ground'), land);
-    add('forest', this.forest, texture(P.forest, 23, 'ground'), land);
+    if (this.anyVoid) {
+      // deck cells are covered whole by their plating: a soft ground mask under them would bulge past the plates' hard
+      // edges into the void
+      const ground = new Uint8Array(n);
+      for (let i = 0; i < n; i++) ground[i] = this.void[i] || this.deck[i] ? 0 : 1;
+      const anyGround = ground.some((v) => v === 1);
+      this.groundLayer = { name: 'ground', cells: ground, tex: this.meadowTex, set: land, alpha: 1, scaled: new Map(), any: anyGround };
+    }
+    add('beach', beach, () => texture(P.beach, 13, 'ground'), land, 1, true);
+    add('brush', this.brush, () => texture(P.brush, 19, 'ground'), land);
+    add('forest', this.forest, () => texture(P.forest, 23, 'ground'), land);
+    let seed = 101;
+    for (const [k, pal] of P.mats ?? []) {
+      const cells = mats.get(k);
+      seed += 6;
+      if (cells) add(`mat:${k}`, cells, () => texture(pal, seed, 'ground'), land);
+    }
+    const cr = add('crater', crater, () => makeCanvas(1, 1), maskSet(0.5, 0.16));
+    if (cr) cr.crater = true;
+    const gas = new Set(P.gas ?? []);
     const depItems = [...new Set(this.deposit.filter((d): d is string => !!d))].sort();
     for (const item of depItems) {
       const cells = new Uint8Array(n);
       for (let i = 0; i < n; i++) if (this.deposit[i] === item) cells[i] = 1;
-      const pal = TERRAIN.deposit[item] ?? TERRAIN.depositDefault;
-      add(`deposit:${item}`, cells, texture(pal, 29 + depItems.indexOf(item) * 7, item === 'crude_oil' ? 'oil' : 'pebbles'), dep);
+      const pal = P.deposits?.[item] ?? TERRAIN.deposit[item] ?? TERRAIN.depositDefault;
+      const s = 29 + depItems.indexOf(item) * 7;
+      // air and cloud deposits are a thin haze over the ground; ores and ices are pebbly patches
+      if (gas.has(item)) add(`deposit:${item}`, cells, () => texture(pal, s, 'ground'), dep, 0.45);
+      else add(`deposit:${item}`, cells, () => texture(pal, s, item === 'crude_oil' ? 'oil' : 'pebbles'), dep);
     }
-    const foamTex = makeCanvas(TEX, TEX);
-    const fg = ctx2d(foamTex);
-    fg.fillStyle = P.shallow[3]!;
-    fg.fillRect(0, 0, TEX, TEX);
-    add('foam', this.water, foamTex, foam, 0.75);
-    add('water', this.water, texture(P.shallow, 37, 'water'), wat);
-    add('deep', deep, this.deepTex, dp);
-    this.chart = this.makeChart(beach);
+    if (P.vent) add('vent', vent, () => texture(P.vent!, 71, 'pebbles'), dep);
+    const foamTex = () => {
+      const c = makeCanvas(TEX, TEX);
+      const fg = ctx2d(c);
+      fg.fillStyle = P.shallow[3]!;
+      fg.fillRect(0, 0, TEX, TEX);
+      return c;
+    };
+    add('foam', this.water, foamTex, foam, 0.75, sea);
+    add('water', this.water, () => texture(P.shallow, 37, 'water'), wat, 1, sea);
+    add('deep', deep, () => this.deepTex as HTMLCanvasElement, dp, 1, sea);
+    if (this.anyDeck) this.deckTex = deckTexture(P.deck ?? PLATFORM_PAL, 61);
+    this.chart = this.makeChart(beach, mats, crater);
   }
 
-  /** Out of the map reads as open water. */
+  /**
+   * A layer's cell, outside the map too: past a sea edge the water layers run on (open sea), past a land edge every
+   * layer continues as at the edge (the ground fades into the sky over it), past a void edge nothing does.
+   */
   private cell(layer: Layer, x: number, z: number): number {
-    if (x < 0 || z < 0 || x >= this.w || z >= this.h) return layer.name === 'water' || layer.name === 'foam' || layer.name === 'deep' ? 1 : 0;
+    if (x < 0 || z < 0 || x >= this.w || z >= this.h) {
+      if (this.edge === 'sea') return layer.name === 'water' || layer.name === 'foam' || layer.name === 'deep' ? 1 : 0;
+      if (this.edge === 'void') return 0;
+      return layer.cells[Math.max(0, Math.min(this.h - 1, z)) * this.w + Math.max(0, Math.min(this.w - 1, x))]!;
+    }
     return layer.cells[z * this.w + x]!;
   }
 
-  private makeChart(beach: Uint8Array): HTMLCanvasElement {
+  private makeChart(beach: Uint8Array, mats?: Map<string, Uint8Array>, crater?: Uint8Array): HTMLCanvasElement {
     const c = makeCanvas(this.w, this.h);
     const g = ctx2d(c);
     const img = g.createImageData(this.w, this.h);
     const d = img.data;
     const col = (hex: string) => hexRgb(hex);
-    const meadow = col(this.pal.chart?.meadow ?? CHART.meadow);
-    const forest = col(this.pal.chart?.forest ?? CHART.forest);
+    const pal = this.pal;
+    const meadow = col(pal.chart?.meadow ?? (pal.mats ? pal.meadow[0] : CHART.meadow));
+    const forest = col(pal.chart?.forest ?? CHART.forest);
     const brush = col(CHART.brush);
-    const sand = col(this.pal.chart?.beach ?? CHART.beach);
-    const water = col(this.pal.chart?.water ?? CHART.water);
+    const sand = col(pal.chart?.beach ?? CHART.beach);
+    const water = col(pal.chart?.water ?? CHART.water);
+    const sky = col(pal.sky ?? CHART.water);
+    const deck = col((pal.deck ?? PLATFORM_PAL)[0]);
+    const matCols = (pal.mats ?? []).map(([k, p]) => [mats?.get(k), col(p[0])] as const).filter((m) => m[0]);
+    const depCol = (item: string) => col((pal.deposits?.[item] ?? TERRAIN.deposit[item] ?? TERRAIN.depositDefault)[0]!);
     for (let i = 0; i < this.w * this.h; i++) {
       let c3 = meadow;
-      if (this.water[i]) c3 = water;
-      else if (this.deposit[i]) c3 = hexRgb((TERRAIN.deposit[this.deposit[i]!] ?? TERRAIN.depositDefault)[0]!);
+      if (this.void[i]) c3 = this.deck[i] ? deck : sky;
+      else if (this.deck[i]) c3 = deck;
+      else if (this.water[i]) c3 = water;
+      else if (this.deposit[i]) c3 = depCol(this.deposit[i]!);
       else if (this.forest[i]) c3 = forest;
       else if (this.brush[i]) c3 = brush;
       else if (beach[i]) c3 = sand;
-      d[i * 4] = c3[0];
-      d[i * 4 + 1] = c3[1];
-      d[i * 4 + 2] = c3[2];
+      else for (const [cells, mc] of matCols) if (cells![i]) c3 = mc;
+      const k = crater?.[i] ? 0.82 : 1;
+      d[i * 4] = c3[0] * k;
+      d[i * 4 + 1] = c3[1] * k;
+      d[i * 4 + 2] = c3[2] * k;
       d[i * 4 + 3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -751,6 +923,7 @@ export class Terrain {
   private propAt(x: number, z: number): [Sprite, number] | undefined {
     if (x < 0 || z < 0 || x >= this.w || z >= this.h) return undefined;
     const i = z * this.w + x;
+    if (this.floor[i] || this.void[i] || this.deck[i]) return undefined;
     const item = this.deposit[i];
     if (item) {
       const sp = this.props.get(`deposit_${item}`);
@@ -760,7 +933,7 @@ export class Terrain {
       return [sp, Math.min(row, sp.sheet.rows - 1)];
     }
     if (this.water[i] || this.occupied[i] || this.nodeCells[i]) return undefined;
-    const ground = this.forest[i] ? 'forest' : this.brush[i] ? 'brush' : this.layers[0]!.cells[i] ? 'beach' : 'meadow';
+    const ground = this.forest[i] ? 'forest' : this.brush[i] ? 'brush' : this.beach[i] ? 'beach' : 'meadow';
     let u = hash3(x, z, 913);
     for (const [id, gr, p] of DECO) {
       if (gr !== ground) continue;
@@ -819,6 +992,139 @@ export class Terrain {
     }
   }
 
+  /**
+   * Colony Platforms' floor (1 per covered cell): baked into the chunks as one deck (adjacent platforms join, the trim
+   * runs round the whole floor), under everything else. Chunks under changed cells rebuild.
+   */
+  setFloors(cells: Uint8Array): void {
+    const changed = new Set<string>();
+    for (let i = 0; i < cells.length && i < this.floor.length; i++) {
+      if (cells[i] === this.floor[i]) continue;
+      const x = i % this.w;
+      const z = Math.floor(i / this.w);
+      // the trim, the front face and the drop shadow reach a cell past the floor
+      for (const dz of [-1, 0, 1]) for (const dx of [-1, 0, 1]) changed.add(`${Math.floor((x + dx) / CHUNK)},${Math.floor((z + dz) / CHUNK)}`);
+    }
+    if (changed.size === 0) return;
+    this.floor = cells;
+    this.anyFloor = cells.some((v) => v === 1);
+    if (this.anyFloor && !this.floorTex) this.floorTex = deckTexture(PLATFORM_PAL, 67);
+    for (const [k, ch] of this.chunks) if (changed.has(k.split('|')[1]!)) ch.dirty = true;
+  }
+
+  /** 1 where a Colony Platform's floor lies (row-major). */
+  get floorCells(): Uint8Array {
+    return this.floor;
+  }
+
+  /** 1 per open-void cell (row-major): Venus' cloud sea, the yard's space. */
+  get voidCells(): Uint8Array {
+    return this.void;
+  }
+
+  /**
+   * Deck plating and Colony Platforms into a chunk: the plates (each kind its own texture), a steel trim round the
+   * outline of the plated area (a deck tile and a platform next to it, or two platforms, read as one deck), a front face
+   * where the plating ends to the south (deep over the void: the decks float; a thin slab on the ground) and a soft drop
+   * shadow on the ground to the east and south.
+   */
+  private drawPlating(g: CanvasRenderingContext2D, L: number, x0: number, z0: number): void {
+    const solid = (x: number, z: number) => {
+      if (x < 0 || z < 0 || x >= this.w || z >= this.h) return false;
+      const i = z * this.w + x;
+      return this.deck[i] === 1 || this.floor[i] === 1;
+    };
+    const voidAt = (x: number, z: number) => x < 0 || z < 0 || x >= this.w || z >= this.h ? this.edge !== 'land' : this.void[z * this.w + x] === 1;
+    const any = (() => {
+      for (let z = z0 - 1; z <= z0 + CHUNK; z++) for (let x = x0 - 1; x <= x0 + CHUNK; x++) if (solid(x, z)) return true;
+      return false;
+    })();
+    if (!any) return;
+    const t = Math.max(1, Math.round(L * 0.09));
+    const k = L / P;
+    // drop shadow on the ground (not over the void: the sky lies far below)
+    g.fillStyle = 'rgba(20,18,16,0.28)';
+    g.beginPath();
+    for (let z = z0 - 1; z <= z0 + CHUNK; z++) {
+      for (let x = x0 - 1; x <= x0 + CHUNK; x++) {
+        if (!solid(x, z)) continue;
+        const px = (x - x0) * L;
+        const pz = (z - z0) * L;
+        if (!solid(x + 1, z) && !voidAt(x + 1, z)) g.rect(px + L, pz + L * 0.12, L * 0.16, L);
+        if (!solid(x, z + 1) && !voidAt(x, z + 1)) g.rect(px + L * 0.12, pz + L, L, L * 0.22);
+      }
+    }
+    g.fill();
+    // plates
+    for (const [cells, tex, cache] of [[this.deck, this.deckTex, this.deckPat], [this.floor, this.floorTex, this.floorPat]] as const) {
+      if (!tex) continue;
+      g.beginPath();
+      let n = 0;
+      for (let z = z0; z < z0 + CHUNK && z < this.h; z++) {
+        for (let x = x0; x < x0 + CHUNK && x < this.w; x++) {
+          const i = z * this.w + x;
+          if (!cells[i] || (cells === this.deck && this.floor[i])) continue;
+          g.rect((x - x0) * L, (z - z0) * L, L, L);
+          n++;
+        }
+      }
+      if (!n) continue;
+      g.fillStyle = this.pattern(cache, tex, L, g);
+      g.fill();
+    }
+    // front faces: the slab's edge where the plating ends to the south (deep where it hangs over the void)
+    const trim = (this.pal.deck ?? PLATFORM_PAL)[3];
+    for (let z = z0 - 1; z < z0 + CHUNK; z++) {
+      for (let x = x0 - 1; x <= x0 + CHUNK; x++) {
+        if (!solid(x, z) || solid(x, z + 1)) continue;
+        const deep = voidAt(x, z + 1);
+        const fh = (deep ? 0.42 : 0.1) * HEIGHT_PX * k;
+        const px = (x - x0) * L;
+        const py = (z + 1 - z0) * L;
+        const grd = g.createLinearGradient(0, py, 0, py + fh);
+        grd.addColorStop(0, '#5E666C');
+        grd.addColorStop(0.25, trim);
+        grd.addColorStop(1, deep ? 'rgba(30,32,36,0.95)' : '#2C3034');
+        g.fillStyle = grd;
+        g.fillRect(px, py, L, fh);
+        if (deep) {
+          // ribs under the deck
+          g.fillStyle = 'rgba(20,22,24,0.6)';
+          g.fillRect(px + L * 0.47, py, Math.max(1, L * 0.06), fh);
+        }
+      }
+    }
+    // the trim round the outline: steel frame (lit on its north / west edges), bolts at the outer corners
+    g.fillStyle = trim;
+    g.beginPath();
+    for (let z = z0; z < z0 + CHUNK && z < this.h; z++) {
+      for (let x = x0; x < x0 + CHUNK && x < this.w; x++) {
+        if (!solid(x, z)) continue;
+        const px = (x - x0) * L;
+        const pz = (z - z0) * L;
+        if (!solid(x - 1, z)) g.rect(px, pz, t, L);
+        if (!solid(x + 1, z)) g.rect(px + L - t, pz, t, L);
+        if (!solid(x, z - 1)) g.rect(px, pz, L, t);
+        if (!solid(x, z + 1)) g.rect(px, pz + L - t, L, t);
+      }
+    }
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath();
+    for (let z = z0; z < z0 + CHUNK && z < this.h; z++) {
+      for (let x = x0; x < x0 + CHUNK && x < this.w; x++) {
+        if (!solid(x, z)) continue;
+        const px = (x - x0) * L;
+        const pz = (z - z0) * L;
+        const hl = Math.max(1, Math.round(t / 3));
+        if (!solid(x, z - 1)) g.rect(px, pz, L, hl);
+        if (!solid(x - 1, z)) g.rect(px, pz, hl, L);
+        if (!solid(x - 1, z) && !solid(x, z - 1)) g.rect(px + t * 1.2, pz + t * 1.2, t * 0.8, t * 0.8);
+      }
+    }
+    g.fill();
+  }
+
   private build(L: number, kx: number, kz: number, reuse?: HTMLCanvasElement): HTMLCanvasElement {
     const S = CHUNK * L;
     const c = reuse ?? makeCanvas(S, S);
@@ -828,53 +1134,48 @@ export class Terrain {
     g.imageSmoothingEnabled = true;
     const x0 = kx * CHUNK;
     const z0 = kz * CHUNK;
-    g.fillStyle = this.pattern(this.meadowPat, this.meadowTex, L, g);
-    g.fillRect(0, 0, S, S);
-    // per-cell value variation, blended softly
-    const tint = makeCanvas(CHUNK + 2, CHUNK + 2);
-    const tg = ctx2d(tint);
-    const ti = tg.createImageData(CHUNK + 2, CHUNK + 2);
-    for (let z = 0; z < CHUNK + 2; z++) {
-      for (let x = 0; x < CHUNK + 2; x++) {
-        const v = 128 + (hash3(x0 + x - 1, z0 + z - 1, 5) - 0.5) * 36;
-        const i = (z * (CHUNK + 2) + x) * 4;
-        ti.data[i] = v;
-        ti.data[i + 1] = v;
-        ti.data[i + 2] = v;
-        ti.data[i + 3] = 255;
-      }
-    }
-    tg.putImageData(ti, 0, 0);
-    g.globalCompositeOperation = 'overlay';
-    g.globalAlpha = this.real ? 0.3 : 0.5;
-    g.drawImage(tint, 0, 0, CHUNK + 2, CHUNK + 2, -L * 0.5, -L * 0.5, (CHUNK + 2) * L, (CHUNK + 2) * L);
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 1;
     if (!this.scratch || this.scratch.width !== S) this.scratch = makeCanvas(S, S);
     const sc = this.scratch;
     const sg = ctx2d(sc);
+    if (this.groundLayer) {
+      // a void world: only the ground cells get ground, the void stays transparent (the sky is drawn under the chunks)
+      g.clearRect(0, 0, S, S);
+      if (this.maskInto(sg, this.groundLayer, L, x0, z0, S)) {
+        sg.globalCompositeOperation = 'source-in';
+        sg.fillStyle = this.pattern(this.meadowPat, this.meadowTex, L, sg);
+        sg.fillRect(0, 0, S, S);
+        g.drawImage(sc, 0, 0);
+      }
+    } else {
+      g.fillStyle = this.pattern(this.meadowPat, this.meadowTex, L, g);
+      g.fillRect(0, 0, S, S);
+      // per-cell value variation, blended softly
+      const tint = makeCanvas(CHUNK + 2, CHUNK + 2);
+      const tg = ctx2d(tint);
+      const ti = tg.createImageData(CHUNK + 2, CHUNK + 2);
+      for (let z = 0; z < CHUNK + 2; z++) {
+        for (let x = 0; x < CHUNK + 2; x++) {
+          const v = 128 + (hash3(x0 + x - 1, z0 + z - 1, 5) - 0.5) * 36;
+          const i = (z * (CHUNK + 2) + x) * 4;
+          ti.data[i] = v;
+          ti.data[i + 1] = v;
+          ti.data[i + 2] = v;
+          ti.data[i + 3] = 255;
+        }
+      }
+      tg.putImageData(ti, 0, 0);
+      g.globalCompositeOperation = 'overlay';
+      g.globalAlpha = this.real ? 0.3 : 0.5;
+      g.drawImage(tint, 0, 0, CHUNK + 2, CHUNK + 2, -L * 0.5, -L * 0.5, (CHUNK + 2) * L, (CHUNK + 2) * L);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+    }
     for (const layer of this.layers) {
       if (layer.off) continue;
-      // any cell of this layer in (or next to) the chunk?
-      let present = false;
-      for (let z = z0 - 1; z <= z0 + CHUNK && !present; z++) for (let x = x0 - 1; x <= x0 + CHUNK; x++) if (this.cell(layer, x, z)) { present = true; break; }
-      if (!present) continue;
-      sg.globalCompositeOperation = 'source-over';
-      sg.clearRect(0, 0, S, S);
-      for (let j = z0; j <= z0 + CHUNK; j++) {
-        for (let i = x0; i <= x0 + CHUNK; i++) {
-          const cfg = this.cell(layer, i - 1, j - 1) | (this.cell(layer, i, j - 1) << 1) | (this.cell(layer, i - 1, j) << 2) | (this.cell(layer, i, j) << 3);
-          if (cfg === 0) continue;
-          const dx = (i - x0 - 0.5) * L;
-          const dy = (j - z0 - 0.5) * L;
-          if (cfg === 15) {
-            sg.fillStyle = '#fff';
-            sg.fillRect(dx, dy, L, L);
-          } else {
-            const v = Math.floor(hash3(i, j, 77) * VARIANTS);
-            sg.drawImage(layer.set.masks[cfg]![v]!, dx, dy, L, L);
-          }
-        }
+      if (!this.maskInto(sg, layer, L, x0, z0, S)) continue;
+      if (layer.crater) {
+        this.drawCraters(g, sc, L, S);
+        continue;
       }
       sg.globalCompositeOperation = 'source-in';
       sg.fillStyle = this.pattern(layer.scaled, layer.tex, L, sg);
@@ -893,12 +1194,13 @@ export class Terrain {
         }
       }
     }
+    if (this.anyDeck || this.anyFloor) this.drawPlating(g, L, x0, z0);
     // decoratives (skipped under buildings and on water / deposits; none on bare ground)
     for (let z = z0; z < z0 + CHUNK && z < this.h && !this.pal.bare; z++) {
       for (let x = x0; x < x0 + CHUNK && x < this.w; x++) {
         const i = z * this.w + x;
-        if (this.water[i] || this.deposit[i] || this.occupied[i]) continue;
-        const ground = this.forest[i] ? 'forest' : this.brush[i] ? 'brush' : this.layers[0]!.cells[i] ? 'beach' : 'meadow';
+        if (this.water[i] || this.deposit[i] || this.occupied[i] || this.void[i] || this.deck[i] || this.floor[i]) continue;
+        const ground = this.forest[i] ? 'forest' : this.brush[i] ? 'brush' : this.beach[i] ? 'beach' : 'meadow';
         const dens = DECAL_DENSITY[ground]!;
         const list = this.decals[ground]!;
         for (let k = 0; k < 2; k++) {
@@ -968,7 +1270,102 @@ export class Terrain {
         }
       }
     }
+    // Mercury: night to the west, the scorched day to the east, the shadow line between them
+    const T = this.pal.terminator;
+    if (T) {
+      const at = T.at * this.w;
+      const band = Math.max(1, T.band * this.w);
+      const a = (at - band - x0) * L;
+      const b = (at + band - x0) * L;
+      g.globalCompositeOperation = 'multiply';
+      const night = g.createLinearGradient(a, 0, b, 0);
+      night.addColorStop(0, T.night);
+      night.addColorStop(0.5, mix(T.night, '#FFFFFF', 0.55));
+      night.addColorStop(1, '#FFFFFF');
+      g.fillStyle = night;
+      g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'screen';
+      const day = g.createLinearGradient(a, 0, b, 0);
+      day.addColorStop(0, '#000000');
+      day.addColorStop(0.55, '#000000');
+      day.addColorStop(1, T.day);
+      g.fillStyle = day;
+      g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'source-over';
+    }
     return c;
+  }
+
+  /**
+   * A layer's dual-grid mask for a chunk into the scratch canvas (white, soft edges); false when the layer has no cell
+   * in or next to the chunk.
+   */
+  private maskInto(sg: CanvasRenderingContext2D, layer: Layer, L: number, x0: number, z0: number, S: number): boolean {
+    let present = false;
+    for (let z = z0 - 1; z <= z0 + CHUNK && !present; z++) for (let x = x0 - 1; x <= x0 + CHUNK; x++) if (this.cell(layer, x, z)) { present = true; break; }
+    if (!present) return false;
+    sg.globalCompositeOperation = 'source-over';
+    sg.globalAlpha = 1;
+    sg.clearRect(0, 0, S, S);
+    for (let j = z0; j <= z0 + CHUNK; j++) {
+      for (let i = x0; i <= x0 + CHUNK; i++) {
+        const cfg = this.cell(layer, i - 1, j - 1) | (this.cell(layer, i, j - 1) << 1) | (this.cell(layer, i - 1, j) << 2) | (this.cell(layer, i, j) << 3);
+        if (cfg === 0) continue;
+        const dx = (i - x0 - 0.5) * L;
+        const dy = (j - z0 - 0.5) * L;
+        if (cfg === 15) {
+          sg.fillStyle = '#fff';
+          sg.fillRect(dx, dy, L, L);
+        } else {
+          const v = Math.floor(hash3(i, j, 77) * VARIANTS);
+          sg.drawImage(layer.set.masks[cfg]![v]!, dx, dy, L, L);
+        }
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Crater floors from their mask (in `mask`): the bowl a little darker, the near (north-west) wall in shadow and the far
+   * (south-east) wall lit, as the sun stands to the upper left (projection SHADOW_*). The walls are the mask minus
+   * itself shifted towards the other side.
+   */
+  private drawCraters(g: CanvasRenderingContext2D, mask: HTMLCanvasElement, L: number, S: number): void {
+    if (!this.scratch2 || this.scratch2.width !== S) this.scratch2 = makeCanvas(S, S);
+    const c2 = this.scratch2;
+    const g2 = ctx2d(c2);
+    const wall = (dx: number, dy: number, fill: string) => {
+      g2.globalCompositeOperation = 'source-over';
+      g2.clearRect(0, 0, S, S);
+      g2.drawImage(mask, 0, 0);
+      g2.globalCompositeOperation = 'destination-out';
+      g2.drawImage(mask, dx, dy);
+      g2.globalCompositeOperation = 'source-in';
+      g2.fillStyle = fill;
+      g2.fillRect(0, 0, S, S);
+      g.drawImage(c2, 0, 0);
+    };
+    // the floor
+    g2.globalCompositeOperation = 'source-over';
+    g2.clearRect(0, 0, S, S);
+    g2.drawImage(mask, 0, 0);
+    g2.globalCompositeOperation = 'source-in';
+    g2.fillStyle = 'rgba(16,14,20,0.14)';
+    g2.fillRect(0, 0, S, S);
+    g.drawImage(c2, 0, 0);
+    const d = Math.max(2, L * 0.55);
+    wall(d, d * 0.8, 'rgba(10,10,18,0.30)');
+    wall(-d * 0.7, -d * 0.6, 'rgba(255,250,240,0.20)');
+    // the raised rim outside the bowl, lit on the far side
+    g2.globalCompositeOperation = 'source-over';
+    g2.clearRect(0, 0, S, S);
+    g2.drawImage(mask, -d * 0.35, -d * 0.3);
+    g2.globalCompositeOperation = 'destination-out';
+    g2.drawImage(mask, 0, 0);
+    g2.globalCompositeOperation = 'source-in';
+    g2.fillStyle = 'rgba(255,250,240,0.10)';
+    g2.fillRect(0, 0, S, S);
+    g.drawImage(c2, 0, 0);
   }
 
   /**
@@ -979,9 +1376,26 @@ export class Terrain {
     this.clock++;
     let L: number = TERRAIN_LEVELS[TERRAIN_LEVELS.length - 1]!;
     for (const lv of TERRAIN_LEVELS) if (s <= lv + 1e-6) { L = lv; break; }
+    // A zoom that settles on a whole px-per-cell value between two cached levels gets chunks built at exactly that
+    // size, so the blits are 1:1. Between levels every chunk is otherwise resampled each frame, which software raster
+    // pays ~20 ms a frame for at 1600 x 900 (zoom 40: ~27 ms vs ~4 ms at level 48; space part 2 Moon-base finding).
+    // While the zoom moves the standard levels are used; the cached level chunk stands in until the exact one is built.
+    const fallbackL = L;
+    const whole = Math.round(s);
+    if (Math.abs(s - whole) < 1e-3 && whole !== L && whole >= TERRAIN_LEVELS[0] && whole < TERRAIN_LEVELS[TERRAIN_LEVELS.length - 1]!) {
+      if (this.exactS === whole) this.exactFrames++;
+      else {
+        this.exactS = whole;
+        this.exactFrames = 0;
+      }
+      if (this.exactFrames >= EXACT_SETTLE_FRAMES) {
+        if (this.exactL !== whole) this.useExact(whole);
+        L = whole;
+      }
+    } else this.exactS = 0;
     const k = s / L;
-    // open sea behind the map, only when the view reaches past its edge
-    if (ox > 0 || oy > 0 || ox + this.w * s < vw || oy + this.h * s < vh) {
+    // open sea behind the map, only when the view reaches past its edge (planets: the sky, drawn by sky.ts)
+    if (this.edge === 'sea' && (ox > 0 || oy > 0 || ox + this.w * s < vw || oy + this.h * s < vh)) {
       const deep = this.pattern(this.deepPat, this.deepTex, L, g);
       g.save();
       g.translate(ox, oy);
@@ -996,6 +1410,12 @@ export class Terrain {
     const kx1 = Math.min(Math.ceil(this.w / CHUNK) - 1, Math.floor((vw - ox) / cs));
     const kz1 = Math.min(Math.ceil(this.h / CHUNK) - 1, Math.floor((vh - oy) / cs));
     let built = 0;
+    // Chunk blits scale a cached level (L px per cell) down by at most 1.5x (adjacent TERRAIN_LEVELS). Plain bilinear
+    // ('low') is enough for that; the default 'medium' asks Skia for mipmaps of every chunk canvas on every blit, which
+    // in software raster costs ~20 ms a frame at a zoom between two levels (space part 2 Moon-base finding).
+    const q0 = g.imageSmoothingQuality;
+    const scaled = Math.abs(k - 1) > 1e-6;
+    if (scaled) g.imageSmoothingQuality = 'low';
     for (let kz = kz0; kz <= kz1; kz++) {
       for (let kx = kx0; kx <= kx1; kx++) {
         const key = `${L}|${kx},${kz}`;
@@ -1013,9 +1433,13 @@ export class Terrain {
             this.totalPx += ch.px;
           } else ch.dirty = false;
         }
+        const stand = !ch && L !== fallbackL ? this.chunks.get(`${fallbackL}|${kx},${kz}`) : undefined;
         if (ch) {
           ch.used = this.clock;
           g.drawImage(ch.c, dx, dy, size, sizeY);
+        } else if (stand && !stand.dirty) {
+          stand.used = this.clock;
+          g.drawImage(stand.c, dx, dy, size, sizeY);
         } else {
           // placeholder until the chunk is built: the chart picture, smoothed
           g.imageSmoothingEnabled = true;
@@ -1025,16 +1449,68 @@ export class Terrain {
         }
       }
     }
+    if (scaled) g.imageSmoothingQuality = q0;
     if (now !== undefined && this.sheens.size > 0) {
       const still = reduceMotion();
       for (const layer of this.sheens.values()) if (layer.active) layer.draw(g, ox, oy, s, vw, vh, now, still);
     }
+    if (this.edge === 'land') this.drawSkirt(g, ox, oy, s, vw, vh);
     this.evict();
   }
 
+  /** A land edge: the ground fades into the sky over the last SKIRT cells (four gradient strips, only those in view). */
+  private drawSkirt(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, vw: number, vh: number): void {
+    const SKIRT = 4;
+    const sky = this.pal.sky ?? '#000000';
+    const [r, gg, b] = hexRgb(sky);
+    const x0 = ox;
+    const y0 = oy;
+    const x1 = ox + this.w * s;
+    const y1 = oy + this.h * s;
+    const d = SKIRT * s;
+    const strip = (ax: number, ay: number, bx: number, by: number, rx: number, ry: number, rw: number, rh: number) => {
+      if (rx > vw || ry > vh || rx + rw < 0 || ry + rh < 0) return;
+      const grd = g.createLinearGradient(ax, ay, bx, by);
+      grd.addColorStop(0, `rgba(${r},${gg},${b},1)`);
+      grd.addColorStop(0.45, `rgba(${r},${gg},${b},0.55)`);
+      grd.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+      g.fillStyle = grd;
+      g.fillRect(rx, ry, rw, rh);
+    };
+    strip(x0, 0, x0 + d, 0, x0, y0, d, y1 - y0);
+    strip(x1, 0, x1 - d, 0, x1 - d, y0, d, y1 - y0);
+    strip(0, y0, 0, y0 + d, x0, y0, x1 - x0, d);
+    strip(0, y1, 0, y1 - d, x0, y1 - d, x1 - x0, d);
+  }
+
+  /** the whole zoom being watched for an exact level, frames it has held, and the exact level in use (0 = none) */
+  private exactS = 0;
+  private exactFrames = 0;
+  private exactL = 0;
+
+  /** Switches the exact level: the previous one's chunks and pattern copies go (one exact level at a time). */
+  private useExact(L: number): void {
+    const old = this.exactL;
+    this.exactL = L;
+    if (!old) return;
+    for (const [key, ch] of this.chunks) {
+      if (Number(key.slice(0, key.indexOf('|'))) !== old) continue;
+      this.chunks.delete(key);
+      this.totalPx -= ch.px;
+    }
+    this.meadowPat.delete(old);
+    this.deepPat.delete(old);
+    for (const layer of this.layers) layer.scaled.delete(old);
+  }
+
   /** Map view (below the sprite zoom range): the chart picture, crisp cells. */
+  /** The chart colour past the map edge: open sea on a sea edge, else the sky (the minimap and map view use it). */
+  get backdrop(): string {
+    return this.edge === 'sea' ? CHART.water : this.pal.sky ?? CHART.water;
+  }
+
   drawChart(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, vw: number, vh: number): void {
-    g.fillStyle = CHART.water;
+    g.fillStyle = this.backdrop;
     g.fillRect(0, 0, vw, vh);
     g.imageSmoothingEnabled = false;
     g.drawImage(this.chart, Math.round(ox), Math.round(oy), this.w * s, this.h * s);

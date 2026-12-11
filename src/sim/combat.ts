@@ -6,6 +6,7 @@
 // Positions are cells (state.player.x/z, creature x/z); the source's distances are studs (combatdefs.ts) and are
 // divided by Config.CELL where compared. Times are ticks. The combat state has its own random stream (CombatState.rng),
 // so adding it moved none of the factory's draws.
+import { suitAbsorb, suitResist } from './suit';
 import type { Counts } from '../data/types';
 import {
   ATTACK_GAP, ATTACK_REACH, DEATH_HUNGER, FIST, REGEN_ABOVE, REGEN_HPS, RESPAWN_SECS, STARVE_DPS, STONE_NOTE, THROW_DAMAGE,
@@ -20,11 +21,12 @@ import { bagAdd, bagCount, bagTake } from './inventory';
 import { dropCrew, mechAbsorb, mechStone, stepMechs, vehicleDomeSoak } from './mechs';
 import { mod } from './mods';
 import { seedRng } from './rng';
-import { computeSites, placeStatues, stepStatues } from './statues';
+import { computeSites, placeRestone, placeStatues, stepStatues } from './statues';
 import { storyEvent } from './story';
 import type { CombatState, CreatureState, Result } from './types';
-import { def, emit, homeWorld, notify, type World } from './world';
-import { enterArea } from './areas';
+import { def, emit, homeWorld, notify, planetOf, type World } from './world';
+import { arrivalCell } from './areas';
+import { fleetUpkeep } from './fleet';
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -73,10 +75,23 @@ export function cs(w: World): CombatState {
       killed: {},
     };
     w.state.combat = c;
+    // the sites and statues stand on the home map: made when the player is there (stepCombat: homeSites)
+    if (w.state.player.world === homeWorld(w)) homeSites(w, c);
+  }
+  return c;
+}
+
+/** The home area's landmark sites and statues (WorldGen), once; and statues re-stoned while the player was away. */
+function homeSites(w: World, c: CombatState): void {
+  if (!c.sites['camp']) {
     c.sites = computeSites(w);
     placeStatues(w);
   }
-  return c;
+  if (c.restoneLater?.length) {
+    const ids = c.restoneLater;
+    delete c.restoneLater;
+    for (const id of ids) placeRestone(w, id);
+  }
 }
 
 /** The camp: the home storehouse's centre (the source's clearing at the world origin), cells. */
@@ -138,6 +153,8 @@ export function damagePlayer(w: World, n: number, dtype: DType = 'kinetic'): num
   if (n <= 0) return 0;
   n = mechAbsorb(w, n, dtype);
   if (n <= 0) return 0;
+  n = suitAbsorb(w, n, dtype); // the Starward Suit's deflector (suit.ts); never hazards or stone
+  if (n <= 0) return 0;
   if ((c.guardUntil ?? 0) > w.state.tick) n *= 0.5;
   {
     // carried suits (resist = { heat = 0.5 } ...): the best one applies
@@ -146,6 +163,7 @@ export function damagePlayer(w: World, n: number, dtype: DType = 'kinetic'): num
       const r = w.db.items.get(id)?.resist?.[dtype];
       if (k > 0 && r !== undefined) best = Math.min(best, r);
     }
+    best = Math.min(best, suitResist(w, dtype)); // the powered suit's filters
     n *= best;
   }
   if (c.wear && dtype === 'kinetic') {
@@ -171,12 +189,34 @@ function blackOut(w: World): void {
   emit(w, { type: 'died' });
 }
 
+/**
+ * Travel.respawnPoint: you wake on the area you blacked out on. The home area: the clearing (spawnPoint); another Earth
+ * region: its spawn; the Moon or a planet: beside the first shelter there (habitats are respawn points: size[2] x 2 + 6
+ * studs in front of it), else the landing site.
+ */
+export function respawnPoint(w: World): [number, number] {
+  const area = w.state.player.world;
+  const home = homeWorld(w);
+  if (area === home) return spawnPoint(w);
+  if (planetOf(w, area) !== home) {
+    const C = w.db.data.config.CELL;
+    const M = w.state.map;
+    for (const b of w.state.buildings) {
+      if (b.world !== area) continue;
+      const d = def(w, b);
+      if (!d.shelter) continue;
+      const [x, z] = centerOf(d, b.cx, b.cz, b.rot);
+      return [Math.min(Math.max(x, 0.5), M.width - 0.5), Math.min(Math.max(z + (d.size[1] * 2 + 6) / C, 0.5), M.height - 0.5)];
+    }
+  }
+  return arrivalCell(w, area, 'land');
+}
+
 function respawn(w: World): void {
   const c = cs(w);
   delete c.deadUntil;
   c.hp = maxHp(w);
-  const [x, z] = spawnPoint(w);
-  if (w.state.player.world !== homeWorld(w)) enterArea(w, homeWorld(w));
+  const [x, z] = respawnPoint(w);
   w.state.player.x = x;
   w.state.player.z = z;
   emit(w, { type: 'respawn', x, z });
@@ -189,6 +229,19 @@ export function healPlayer(w: World, n: number): number {
   const before = c.hp;
   c.hp = Math.min(maxHp(w), c.hp + n);
   return c.hp - before;
+}
+
+/**
+ * Survival without the creature loop (kept for callers of space part 1): blacking out and waking, stone wearing off
+ * and the vitals. Since space part 2 step.ts runs stepCombat on every area, which does all of this too.
+ */
+export function stepSurvivalAbroad(w: World): void {
+  if (!combatOn(w)) return;
+  const c = cs(w);
+  const tick = w.state.tick;
+  if (c.deadUntil !== undefined && tick >= c.deadUntil) respawn(w);
+  if (c.stoneUntil !== undefined && tick >= c.stoneUntil) unpetrify(w);
+  if (tick % w.db.hz === 0) stepVitals(w);
 }
 
 /** The vitals loop (Survival.start, once a second): hunger drains, starving hurts, a full belly heals. */
@@ -368,7 +421,7 @@ export function throwItem(w: World, item: string, x: number, z: number): Result<
   const p = w.state.player;
   emit(w, { type: 'shot', from: [p.x, p.z], to: [x, z], style: 'throw', h: 0.4 });
   if (tool.decoy) {
-    c.decoys.push({ x, z, until: w.state.tick + secs(w, tool.decoy) });
+    c.decoys.push({ x, z, until: w.state.tick + secs(w, tool.decoy), ...(p.world !== homeWorld(w) ? { world: p.world } : {}) });
     emit(w, { type: 'blast', x, z, r: studs(w, 6), style: 'decoy' });
     notify(w, 'A decoy beacon chirps!', 'info');
   } else {
@@ -385,13 +438,13 @@ export function throwItem(w: World, item: string, x: number, z: number): Result<
   return ok(hits);
 }
 
-/** Survival.areaDamage: hostiles (and bosses) within a radius (studs) of a point. Returns the number hit. */
+/** Survival.areaDamage: hostiles (and bosses) within a radius (studs) of a point of an area (default: the player's). */
 export function areaDamage(w: World, x: number, z: number, radius: number, dmg: number, dtype: DType = 'kinetic',
-  by: 'player' | 'tower' | 'turret' | 'mech' | 'ally' = 'player', skip?: number): number {
+  by: 'player' | 'tower' | 'turret' | 'mech' | 'ally' = 'player', skip?: number, world = w.state.player.world): number {
   const c = cs(w);
   let hits = 0;
   for (const t of [...c.creatures]) {
-    if (t.hp <= 0 || t.id === skip || !(t.hostile || t.boss)) continue;
+    if (t.hp <= 0 || t.id === skip || t.world !== world || !(t.hostile || t.boss)) continue;
     if (distCells(t.x, t.z, x, z) * w.db.data.config.CELL > radius) continue;
     damageCreature(w, t, dmg, by, dtype, [x, z]);
     hits++;
@@ -471,10 +524,10 @@ export function healNear(w: World, x: number, z: number, radius: number, n: numb
   return healPlayer(w, n);
 }
 
-/** Survival.stunNear (People actives): hostiles within radius studs. */
+/** Survival.stunNear (People actives): hostiles within radius studs (on the player's area). */
 export function stunNear(w: World, x: number, z: number, radius: number, s: number): number {
   let n = 0;
-  for (const t of hostilesNear(w, x, z, radius)) {
+  for (const t of hostilesNear(w, x, z, radius, w.state.player.world)) {
     stunCreature(w, t, s);
     n++;
   }
@@ -502,24 +555,30 @@ export function takeDrops(w: World, drops: Counts): void {
 
 // ------------------------------------------------------------------------------------------------ the step
 /**
- * One tick of combat (after the factory and logistics, before the story check): telegraphs land, creatures act
- * (Survival.step), defences fire (Defenses.step), machines tick (Vehicles), the vitals once a second, wildlife /
- * raids / expansion units every 6 s (Survival.populate), statues settle.
+ * One tick of combat on whatever area the player is in (after the factory and logistics, before the story check):
+ * telegraphs land, the creatures on the player's area act (Survival.step), defences fire on every world
+ * (Defenses.step), machines tick (Vehicles), the vitals once a second, wildlife / raids / expansion units / owed
+ * bosses every 6 s (Survival.populate), the home area's statues settle; the raid fleet's upkeep once a minute.
  */
 export function stepCombat(w: World): void {
+  const tick = w.state.tick;
+  if (tick % (60 * w.db.hz) === 0) fleetUpkeep(w); // not combat: fleets come home with survival off too
   if (!combatOn(w)) return;
   const c = cs(w);
-  const tick = w.state.tick;
+  const home = homeWorld(w);
+  const here = w.state.player.world;
   if (c.deadUntil !== undefined && tick >= c.deadUntil) respawn(w);
   if (c.stoneUntil !== undefined && tick >= c.stoneUntil) unpetrify(w);
-  if (c.decoys.length > 0) c.decoys = c.decoys.filter((d) => d.until > tick);
+  // a decoy beacon chirps on its own area only (it is gone when the player leaves)
+  if (c.decoys.length > 0) c.decoys = c.decoys.filter((d) => d.until > tick && (d.world ?? home) === here);
   stepTelegraphs(w);
   stepCreatures(w);
   stepDefenses(w);
   stepMechs(w);
+  if (here === home && (!c.sites['camp'] || c.restoneLater)) homeSites(w, c);
   if (tick % w.db.hz === 0) {
     stepVitals(w);
-    stepStatues(w);
+    if (here === home) stepStatues(w);
   }
   if (tick % (6 * w.db.hz) === 0) populate(w);
 }

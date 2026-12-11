@@ -7,6 +7,7 @@ import {
   statsView, step, storeView, storyView, techMissing, techView, type Command, type Result, type SimEvent, type World,
   bpList, ghostIdAt, ghostsView, isDroneHub, isPort, logisticsView, undoCount,
   combatView, defenseView, hangarView, mechBlocked, mechSpeed, piloted, reachFor, vehicleDef, type CombatView,
+  dysonView, type DysonView,
 } from '../sim/index';
 import type { CombatDraw, StatueDraw } from '../render/combat';
 import type { Icons } from '../render/icons';
@@ -16,6 +17,8 @@ import { lodestar, regionList, seaView, travelState } from '../sim/sea';
 import { laneOf, legOf, rocketOf, voyageView } from '../sim/voyage';
 import { areaInfo } from '../sim/areas';
 import { planetOf } from '../sim/world';
+import { crossable } from '../sim/walk';
+import { suitHas, suitHasPack, suitFly, suitSpeed } from '../sim/suit';
 import type { FlightDraw, JourneyDraw, SeaDraw } from '../render/journey';
 import type { SpriteStore } from '../render/sprites';
 import { WORLD } from '../ui/tokens';
@@ -107,6 +110,8 @@ export class Game {
   private avatar = 'villager';
   /** the player's gather / fill animation runs until this time */
   private workUntil = 0;
+  /** the Starward Suit's thrust key (Shift held on its own): sent on, retry time, when Shift went down, used in a combo */
+  private suitThr = { sent: false, retry: 0, shiftT: 0, combo: false, noted: false };
   /** a grid route the player is walking (click-to-walk) */
   private route: { pts: [number, number][]; final: { x: number; z: number; near: number; onArrive?: () => void } } | undefined;
   private pan: { fx: number; fz: number; tx: number; tz: number; t0: number; dur: number; hold: number; back: boolean; z0: number; z1?: number } | undefined;
@@ -649,6 +654,13 @@ export class Game {
     window.addEventListener('keydown', (e) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      // Shift with another key (Shift+E, Shift+digit, Shift+R) is a combo, not the suit's thrust
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (!e.repeat) {
+          this.suitThr.shiftT = this.now;
+          this.suitThr.combo = false;
+        }
+      } else if (e.shiftKey) this.suitThr.combo = true;
       if (this.keyFilter?.(e)) return;
       this.keys.add(e.code);
       this.onKey(e);
@@ -715,6 +727,7 @@ export class Game {
       case 'KeyQ': {
         const b = this.hover.uid ? this.world.state.buildings.find((x) => x.uid === this.hover.uid) : undefined;
         if (b && b.id !== 'storehouse') this.setTool(b.id, b.rot);
+        else if (!this.toolId && !this.logi && suitHas(this.world, 'dash')) this.suitDash(); // Blink Jets
         else this.setTool(undefined);
         break;
       }
@@ -740,7 +753,14 @@ export class Game {
         else this.throwAtCursor();
         break;
       case 'KeyV':
-        this.mechAbility(e.shiftKey ? 1 : 0);
+        if (!piloted(this.world) && suitHas(this.world, 'collar')) this.suitAct({ type: 'suitPulse' }); // the Arc Collar
+        else this.mechAbility(e.shiftKey ? 1 : 0);
+        break;
+      case 'KeyN':
+        if (suitHas(this.world, 'sounder')) this.suitAct({ type: 'suitPing' });
+        break;
+      case 'KeyY':
+        if (suitHas(this.world, 'lifeline')) this.suitAct({ type: 'suitLifeline' });
         break;
       default:
         break;
@@ -1005,6 +1025,65 @@ export class Game {
     if (!r.ok) this.renderer.fx.float(r.error, v.x, v.z - 1, this.now, WORLD.floatBad);
   }
 
+  /** A Starward Suit action from a key: failures float over the player; a teleport (dash, recall) moves the walker. */
+  private suitAct(cmd: Command): void {
+    const p = this.player;
+    if (Math.abs(p.x - p.sentX) + Math.abs(p.z - p.sentZ) > 0.05) {
+      movePlayer(this.world, p.x, p.z);
+      p.sentX = p.x;
+      p.sentZ = p.z;
+    }
+    const r = this.dispatch(cmd);
+    if (!r.ok) this.renderer.fx.float(r.error, p.x, p.z - 1, this.now, WORLD.floatBad);
+    this.syncPlayer();
+  }
+
+  /** Q: Blink Jets the way you are moving (the way you face when still). */
+  private suitDash(): void {
+    const k = (a: string, b: string) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0);
+    let dx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+    let dz = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp');
+    if (dx === 0 && dz === 0) {
+      dx = Math.sin(this.player.facing);
+      dz = -Math.cos(this.player.facing);
+    }
+    this.suitAct({ type: 'suitDash', dx, dz });
+  }
+
+  /**
+   * The Starward Suit each frame: Shift held on its own (no building in hand) flies on the thrusters, letting go glides
+   * (the source's held jump); flight sets the pace (the pack's studs/s over the source's 16 walk), Stride Servos add to
+   * the walk.
+   */
+  private stepSuitKeys(walkBonus: number, survival: boolean): void {
+    const w = this.world;
+    const T = this.suitThr;
+    const shift = this.shift();
+    if (!shift) {
+      T.combo = false;
+      T.noted = false;
+    }
+    const want = shift && !T.combo && !this.toolId && !this.logi && this.now - T.shiftT >= 0.15 && !w.state.sea && !w.state.voyage && suitHasPack(w);
+    const fly = suitFly(w);
+    if (want && fly !== 'thrust' && fly !== 'void' && this.now >= T.retry) {
+      const r = this.dispatch({ type: 'suitThrust', on: true });
+      if (r.ok) T.sent = true;
+      else {
+        T.retry = this.now + 1.5;
+        if (!T.noted) this.renderer.fx.float(r.error, this.player.x, this.player.z - 1, this.now, WORLD.floatBad);
+        T.noted = true;
+      }
+    } else if (!want && T.sent) {
+      T.sent = false;
+      this.dispatch({ type: 'suitThrust', on: false });
+    }
+    if (!piloted(w)) {
+      const su = suitSpeed(w);
+      if (su) this.player.speed = (WALK_SPEED * (su.fly ?? SOURCE_WALK + walkBonus + su.servo)) / SOURCE_WALK;
+      else if (!survival) this.player.speed = WALK_SPEED;
+    }
+  }
+
   /** Walks to the shore next to a water cell and fills one jar (Services/World fillWater). */
   fillAt(cx: number, cz: number): void {
     this.emit('water', { cx, cz });
@@ -1073,8 +1152,8 @@ export class Game {
   private blocked = (cx: number, cz: number): boolean => {
     const w = this.world;
     if (cx < 0 || cz < 0 || cx >= w.state.map.width || cz >= w.state.map.height) return true;
-    const tags = w.rt.tileTags[w.state.map.tiles[cz * w.state.map.width + cx] ?? 0];
-    if (tags?.[0] === 'water') return true;
+    // water and empty space: only on a Colony Platform or on the Starward Suit's thrusters (sim walk.ts)
+    if (!crossable(w, cx, cz)) return true;
     const b = this.renderer.scene.grid.get(cz * w.state.map.width + cx);
     return b !== undefined && !b.flat;
   };
@@ -1103,6 +1182,9 @@ export class Game {
   private voyPrev: { x: number; y: number; d: number; yaw: number; pitch: number } | undefined;
   private wake: { x: number; z: number }[] = [];
   private wakeT = 0;
+  /** the Dyson swarm for the sky (render/sky.ts), read once a sim tick */
+  private dysonAt = -1;
+  private dysonNow: DysonView | undefined;
 
   /** The journey to draw instead of the area (at sea, in flight), interpolated between ticks. */
   private journeyDraw(blend: number): JourneyDraw | undefined {
@@ -1232,6 +1314,7 @@ export class Game {
       const ms = mechSpeed(this.world);
       this.player.speed = WALK_SPEED * (ms !== undefined ? ms / SOURCE_WALK : (SOURCE_WALK + cv.walkBonus) / SOURCE_WALK);
     }
+    this.stepSuitKeys(cv.on ? cv.walkBonus : 0, cv.on);
     if (this.player.update(dt, ax, az, this.blocked) && !this.pan) this.cam.follow = true;
     this.stepAttackHold();
     // hold to keep gathering
@@ -1298,6 +1381,12 @@ export class Game {
     if (this.drag?.kind === 'remove' && this.hover.uid) fs.removing = this.hover.uid;
     const lg = this.logisticsDraw(blend);
     if (lg) fs.logistics = lg;
+    if (this.dysonAt !== this.world.state.tick) {
+      this.dysonAt = this.world.state.tick;
+      this.dysonNow = dysonView(this.world);
+    }
+    fs.dyson = this.dysonNow;
+    fs.simSec = Math.floor(this.world.state.tick / this.world.db.hz); // Survival's periodic hazards run on this clock
     const cd = this.combatDraw(cv, blend);
     if (cd) {
       fs.combat = cd;
@@ -1528,7 +1617,10 @@ export class Game {
       setKeyFilter: (fn) => {
         game.keyFilter = fn;
       },
-      overview: () => ({ chart: game.renderer.terrain.chart, width: game.world.state.map.width, height: game.world.state.map.height }),
+      overview: () => ({
+        chart: game.renderer.terrain.chart, width: game.world.state.map.width, height: game.world.state.map.height,
+        backdrop: game.renderer.terrain.backdrop,
+      }),
       camera: {
         get: () => ({ x: game.cam.x, z: game.cam.z, zoom: game.cam.zoom, follow: game.cam.follow }),
         set: (x, z, zoom) => {

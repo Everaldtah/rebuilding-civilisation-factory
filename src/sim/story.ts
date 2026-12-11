@@ -15,6 +15,7 @@ import { def, emit, homeWorld, notify, type World } from './world';
 import { DESIGNS } from './projects';
 import { areaLandmarkIds } from './travel';
 import { areaOfRegion } from './areas';
+import { isPlanet } from './planets';
 
 /** objective kinds whose value is read from the state (Story STATE_KINDS) */
 const STATE_KINDS = new Set(['research', 'build', 'have', 'revive', 'experiment', 'discover', 'assign', 'route']);
@@ -36,13 +37,19 @@ export function tracked(w: World, c: Chapter, o: Objective): boolean {
   if (OBSERVABLE_KINDS.has(o.kind)) return true;
   // sailing + space part 1 (areas.ts, sea.ts, voyage.ts, projects.ts): Earth regions, the Moon and its first chapters
   if (o.kind === 'travel') return o.id !== undefined;
-  if (o.kind === 'launch' || o.kind === 'land') return o.id === 'moon';
+  // space part 2: launches and landings on every world; reaching a landmark of an area map (travel.ts stepTravel)
+  if (o.kind === 'launch' || o.kind === 'land') return o.id !== undefined && (o.id === 'moon' || isPlanet(o.id));
+  if (o.kind === 'reach') return o.id !== undefined && areaLandmarkIds(w).has(o.id);
   if (o.kind === 'deliver') return o.to !== undefined && areaLandmarkIds(w).has(o.to);
   if (o.kind === 'botbuild') return true;
+  // cargo routes into a world (spaceops.ts): a state kind, read in stateValue
+  if (o.kind === 'route') return o.id !== undefined;
   if (o.kind === 'deconstruct') return o.id === 'relay_wreck';
   if (o.kind === 'project') return o.id !== undefined && DESIGNS.some((d) => d.id === o.id);
   if (w.state.settings.combat === false || !COMBAT_KINDS.has(o.kind)) return false;
   const world = chapterWorld(w, c);
+  // space part 2: a defeat is fought on its chapter's world (creatures.ts defeatHere: bosses at their landmarks)
+  if (o.kind === 'defeat') return defeatHere(w, world, o.id);
   if (world !== homeWorld(w)) return false;
   if (o.kind === 'revive') return o.id !== undefined && w.db.characters.has(o.id);
   if (o.kind === 'wake') return o.id === undefined || o.id === 'villager';
@@ -72,7 +79,9 @@ function stateValue(w: World, kind: string, id: string | undefined, at?: string)
     for (const b of S.buildings) if (b.worker && (id === 'any' || def(w, b).facility === id)) return 1;
     return 0;
   }
-  return 0; // route: cargo routes are a later wave
+  // route: active cargo routes delivering to world `id` (Story stateValue; spaceops.ts routes)
+  if (kind === 'route') return id ? (S.space?.ops?.routes ?? []).filter((r) => r.to === id).length : 0;
+  return 0;
 }
 
 /** Characters away in the story right now (the main track's current chapter). */
@@ -220,7 +229,7 @@ export function storyCheck(w: World): void {
         const tr = w.state.story.tracks[track]!;
         let all = true;
         ch.objectives.forEach((o, i) => {
-          if (STATE_KINDS.has(o.kind) && OBSERVABLE_KINDS.has(o.kind)) {
+          if (STATE_KINDS.has(o.kind) && (OBSERVABLE_KINDS.has(o.kind) || o.kind === 'route')) {
             tr.prog[i] = Math.min(stateValue(w, o.kind, o.id, o.at), o.n ?? 1);
           } else if (o.kind === 'revive') {
             tr.prog[i] = Math.max(tr.prog[i] ?? 0, Math.min(stateValue(w, o.kind, o.id), o.n ?? 1));

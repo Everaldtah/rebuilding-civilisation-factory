@@ -1,6 +1,11 @@
 // Rocket flights (Services/Voyage + Defs/Space/Voyages): a ship flies a course of gates from a Launch Pad to another
-// world. Part 1 flies the story's first leg, Earth -> Moon in the Firstlight (tier 0, built from the Moon Rocket, which
-// is not used up); the other legs are typed here for part 2 (LEGS, ROCKETS) and refused with a reason.
+// world. The story's first leg, Earth -> Moon, is flown in the Firstlight (tier 0, built from the Moon Rocket, which
+// is not used up). Every later leg (Voyages.LEGS: Earth -> Mars -> Venus -> Ceres -> Jupiter -> Mercury -> Saturn ->
+// Uranus -> Neptune -> Pluto) first builds its rocket at the world's Launch Pad from that world's store
+// (`buildRocket`, Voyage.build: the propulsion researched, the leg's cost paid), then flies it (`launch`); the landing
+// opens the world for Transfer Rockets and the rocket is spent. The Warpship (Voyages.WARP) is assembled at Pluto's
+// Warp Cradle from parts made on eight worlds (`warpInstall`) and flies everyone home to Earth; that opens the Sun's
+// Dyson yard.
 //
 // The course (Voyages.lane): length 9000 + 1500 (tier - 1) studs, 6 + tier gates at even distances, each offset from
 // the last by up to +-220 right / +-140 up (clamped +-420 / +-260), the last dead ahead; 2 + tier asteroid clusters of
@@ -13,12 +18,15 @@
 // Crew roles (Navigator, Engineer, Gunner) need other players: one player flies as the Helm.
 import { voyages as voyagesData } from '../data/index';
 import { enterArea, MOON } from './areas';
-import { bagCount, storeCount } from './inventory';
+import { getBuilding } from './buildings';
+import { bagCount, storeCount, storeTake } from './inventory';
 import { hasFlag } from './mods';
+import { propulsionOf, reachable, worldName } from './planets';
 import { rand, seedRng } from './rng';
+import { reachedWorld, sp } from './space';
 import { storyEvent } from './story';
 import type { Result, VoyageState } from './types';
-import { emit, homeWorld, notify, planetOf, type World } from './world';
+import { def, emit, homeWorld, notify, planetOf, type World } from './world';
 
 export interface RocketSpec {
   id: string;
@@ -52,9 +60,22 @@ export interface Lane {
   rocks: { x: number; y: number; d: number; r: number }[];
 }
 
+export interface WarpSpec {
+  cradle: string;
+  from: string;
+  to: string;
+  index: number;
+  tier: number;
+  /** the part kinds: made on `world`, `n` of each installed */
+  parts: { id: string; n: number; world: string }[];
+}
+
 const V = voyagesData as unknown as {
-  GATE_R: number; SHIP_R: number; MOONSHIP: RocketSpec; ROCKETS: RocketSpec[]; LEGS: LegSpec[];
+  GATE_R: number; SHIP_R: number; MOONSHIP: RocketSpec; ROCKETS: RocketSpec[]; LEGS: LegSpec[]; WARP: WarpSpec;
 };
+
+export const LEGS: readonly LegSpec[] = V.LEGS;
+export const WARP: WarpSpec = V.WARP;
 
 export function rocketOf(tier: number): RocketSpec {
   if (tier === 0) return V.MOONSHIP;
@@ -62,7 +83,142 @@ export function rocketOf(tier: number): RocketSpec {
 }
 
 export function legOf(from: string, to: string): LegSpec | undefined {
+  if (from === WARP.from && to === WARP.to) return { index: WARP.index, from: WARP.from, to: WARP.to, tier: WARP.tier };
   return V.LEGS.find((l) => l.from === from && l.to === to);
+}
+
+/** Voyages.legTo: the leg that first reaches a world. */
+export function legTo(to: string): LegSpec | undefined {
+  return V.LEGS.find((l) => l.to === to);
+}
+
+/** Voyages.nextLeg: the first leg from this world to a world not reached yet, else its last leg. */
+export function nextLeg(w: World, world: string): LegSpec | undefined {
+  let last: LegSpec | undefined;
+  for (const l of V.LEGS) {
+    if (l.from !== world) continue;
+    if (!reachedWorld(w, l.to)) return l;
+    last = l;
+  }
+  return last;
+}
+
+// ------------------------------------------------------------------------------------------------ building a rocket
+export interface LegStatus {
+  from: string;
+  to: string;
+  toName: string;
+  tier: number;
+  rocket: string;
+  drive?: string;
+  cost: { item: string; need: number; have: number; keep?: boolean }[];
+  reached: boolean;
+  built: boolean;
+  researched: boolean;
+  /** what to research (the propulsion's name, or the Moon Landing) */
+  propulsion?: string;
+  story?: boolean;
+}
+
+/** Voyage.legStatus: the next leg from a world, its rocket and what its store still needs. */
+export function legStatus(w: World, world: string): LegStatus | undefined {
+  const planet = planetOf(w, world);
+  const leg = nextLeg(w, planet);
+  if (!leg) return undefined;
+  const R = rocketOf(leg.tier) as RocketSpec & { drive?: string };
+  const cost: LegStatus['cost'] = [];
+  for (const [item, need] of Object.entries(leg.cost ?? {})) cost.push({ item, need, have: storeCount(w, world, item) });
+  for (const [item, need] of Object.entries(leg.needs ?? {})) {
+    cost.push({ item, need, have: storeCount(w, world, item) + bagCount(w, item), keep: true });
+  }
+  cost.sort((a, b) => (a.item < b.item ? -1 : a.item > b.item ? 1 : 0));
+  const prop = propulsionOf(leg.to);
+  return {
+    from: planet, to: leg.to, toName: worldName(w, leg.to), tier: leg.tier, rocket: R.name, ...(R.drive ? { drive: R.drive } : {}), cost,
+    reached: reachedWorld(w, leg.to), built: sp(w).rockets[planet] !== undefined,
+    researched: leg.tech ? w.state.research.done[leg.tech] === true : reachable(w, leg.to),
+    ...(leg.tech ? { propulsion: w.db.techs.get(leg.tech)?.name ?? leg.tech } : prop ? { propulsion: prop.name } : {}),
+    ...(leg.story ? { story: true } : {}),
+  };
+}
+
+/** Voyage.build: the leg's rocket at this Launch Pad, paid from the world's store. */
+export function buildRocket(w: World, uid: string): Result<string> {
+  const b = getBuilding(w, uid);
+  if (!b || !def(w, b).launch) return { ok: false, error: 'Use a Launch Pad' };
+  if (planetOf(w, b.world) !== planetOf(w, w.state.player.world)) return { ok: false, error: 'That pad is on another world' };
+  const st = legStatus(w, b.world);
+  if (!st) return { ok: false, error: `No voyage starts from ${worldName(w, planetOf(w, b.world))}` };
+  if (st.story) return { ok: false, error: `The ${st.rocket} is built from your Moon Rocket at launch: launch from the pad` };
+  if (st.reached) return { ok: false, error: `${st.toName} is reached already: fly there with a Transfer Rocket` };
+  if (!st.researched) return { ok: false, error: `Research ${st.propulsion ?? 'the drive'} first` };
+  if (st.built) return { ok: false, error: `The ${rocketOf(sp(w).rockets[st.from]!.tier).name} is already standing on a pad here` };
+  const missing = st.cost.filter((c) => c.have < c.need).map((c) => `${c.need - c.have} ${w.db.items.get(c.item)?.name ?? c.item}`);
+  if (missing.length > 0) return { ok: false, error: `${worldName(w, st.from)}'s storehouse still needs ${missing.join(', ')}` };
+  for (const c of st.cost) if (!c.keep) storeTake(w, b.world, c.item, c.need);
+  sp(w).rockets[st.from] = { tier: st.tier, to: st.to, pad: b.uid };
+  storyEvent(w, 'build', rocketOf(st.tier).id, 1);
+  emit(w, { type: 'voyage', what: 'built', to: st.to });
+  notify(w, `The ${st.rocket} stands ready on ${worldName(w, st.from)}. Board it and fly to ${st.toName}!`, 'good');
+  return { ok: true, value: st.rocket };
+}
+
+/** Voyage.firstTripReason: why the Travel picker can't make this world trip yet (the first one is flown). */
+export function firstTripReason(w: World, dest: string): string | undefined {
+  if (dest === 'sun' && !reachedWorld(w, 'sun') && !sp(w).warp.flown) {
+    return 'First fly the Warpship home: build it at a Warp Cradle on Pluto (Warp Theory) and fly it to Earth';
+  }
+  const leg = legTo(dest);
+  if (!leg || reachedWorld(w, dest)) return undefined;
+  const R = rocketOf(leg.tier);
+  if (leg.story) return `First trip by voyage: build the ${R.name} at a Launch Pad (from the Moon Rocket) and fly the course`;
+  return `First trip: build the ${R.name} at a Launch Pad on ${worldName(w, leg.from)} and fly it there`;
+}
+
+// ------------------------------------------------------------------------------------------------ the Warpship
+function cradleOn(w: World): { uid: string; world: string } | undefined {
+  return w.state.buildings.find((b) => b.id === WARP.cradle && planetOf(w, b.world) === WARP.from);
+}
+
+/** Voyage.warpStatus: every part kind, installed / in Pluto's store. */
+export function warpStatus(w: World): {
+  parts: { item: string; need: number; installed: number; have: number; world: string }[]; done: boolean; flown: boolean; cradle: boolean; researched: boolean;
+} {
+  const wp = sp(w).warp;
+  return {
+    parts: WARP.parts.map((pt) => ({
+      item: pt.id, need: pt.n, installed: Math.min(pt.n, wp.parts[pt.id] ?? 0), have: storeCount(w, WARP.from, pt.id), world: pt.world,
+    })),
+    done: wp.done, flown: wp.flown, cradle: cradleOn(w) !== undefined, researched: w.state.research.done['warp_theory'] === true,
+  };
+}
+
+/** Voyage.warpInstall: moves every missing part from Pluto's store into the Warpship. */
+export function warpInstall(w: World, uid: string): Result<number> {
+  const b = getBuilding(w, uid);
+  if (!b || b.id !== WARP.cradle) return { ok: false, error: 'Use the Warp Cradle' };
+  if (planetOf(w, b.world) !== WARP.from) return { ok: false, error: 'The Warp Cradle only works on Pluto' };
+  const wp = sp(w).warp;
+  if (wp.done) return { ok: false, error: 'The Warpship is finished: board it' };
+  let moved = 0;
+  for (const pt of WARP.parts) {
+    const want = pt.n - (wp.parts[pt.id] ?? 0);
+    const n = Math.min(want, storeCount(w, b.world, pt.id));
+    if (n > 0 && storeTake(w, b.world, pt.id, n)) {
+      wp.parts[pt.id] = (wp.parts[pt.id] ?? 0) + n;
+      moved += n;
+    }
+  }
+  if (moved === 0) return { ok: false, error: "Pluto's storehouse has none of the missing parts yet" };
+  const kinds = WARP.parts.filter((pt) => (wp.parts[pt.id] ?? 0) >= pt.n).length;
+  if (kinds >= WARP.parts.length) {
+    wp.done = true;
+    notify(w, 'The Warpship is complete! Board it at the Warp Cradle and fly everyone home to Earth.', 'good');
+    storyEvent(w, 'build', 'warpship', 1);
+  } else {
+    notify(w, `Installed ${moved} parts: ${kinds} of ${WARP.parts.length} kinds complete.`, 'good');
+  }
+  return { ok: true, value: moved };
 }
 
 const laneCache = new Map<number, Lane>();
@@ -117,8 +273,22 @@ export function launchGate(w: World, to: string): string | undefined {
   const from = planetOf(w, area);
   const leg = legOf(from, to);
   if (!leg) return 'No course charted there';
-  if (to !== MOON) return 'Later: that course opens in a later update'; // part 2
+  if (leg.index === WARP.index) {
+    // the Warpship home (Voyage board: warpReady)
+    const wp = sp(w).warp;
+    if (wp.flown) return 'The Warpship has flown home already';
+    if (!wp.done) return 'Finish the Warpship at the Warp Cradle first';
+    if (!cradleOn(w)) return 'Build a Warp Cradle on Pluto';
+    return undefined;
+  }
   if (!w.state.buildings.some((b) => b.world === area && b.id === 'launch_pad')) return 'Build a Launch Pad here first';
+  if (to !== MOON) {
+    // Voyage board: a rocket built for this leg stands on the pad
+    if (reachedWorld(w, to)) return `${worldName(w, to)} is reached already: fly there with a Transfer Rocket`;
+    const rk = sp(w).rockets[from];
+    if (!rk || rk.to !== to) return `No rocket is ready on ${worldName(w, from)}: build the ${rocketOf(leg.tier).name} at the Launch Pad`;
+    return undefined;
+  }
   if (leg.tech && !w.state.research.done[leg.tech]) return `Research ${w.db.techs.get(leg.tech)?.name ?? leg.tech} first`;
   if (!hasFlag(w, 'launch')) return 'Research Moon Landing first';
   for (const [id, n] of Object.entries(leg.needs ?? {})) {
@@ -156,6 +326,7 @@ export function launch(w: World, to: string): Result<VoyageState> {
     from, to, tier: leg.tier, x: 0, y: 0, d: 0, yaw: 0, pitch: 0, steerX: 0, steerY: 0, hull: R.hull, hullMax: R.hull,
     gate: 0, hit: [], t: 0, phase: 'countdown', wait: 5,
   };
+  if (leg.index === WARP.index) v.warp = true;
   w.state.voyage = v;
   emit(w, { type: 'voyage', what: 'countdown', to });
   storyEvent(w, 'launch', to, 1, undefined, regionOf(w, from));
@@ -254,6 +425,15 @@ function end(w: World, arrived: boolean, reason?: string): void {
     emit(w, { type: 'voyage', what: 'turned', to: v.to });
     return;
   }
+  const S = sp(w);
+  if (v.warp) {
+    S.warp.flown = true;
+    notify(w, 'The Warpship is home! The Dyson Yard is open: build the swarm around the Sun.', 'good');
+  } else if (v.to !== MOON) {
+    // the leg's rocket is spent; Transfer Rockets fly there now
+    delete S.rockets[planetOf(w, v.from)];
+    notify(w, `The ${rocketOf(v.tier).name} reached ${worldName(w, v.to)}. Transfer Rockets can fly there now.`, 'good');
+  }
   land(w, v.to, true);
 }
 
@@ -265,7 +445,7 @@ export function land(w: World, to: string, byFlight: boolean): void {
   enterArea(w, to);
   emit(w, { type: 'voyage', what: 'land', to });
   emit(w, { type: 'travel', to, by: byFlight ? 'launch' : 'air' });
-  notify(w, `Touchdown: ${to === MOON ? 'the Moon' : to}.`, 'good');
+  notify(w, `Touchdown: ${to === MOON ? 'the Moon' : worldName(w, to)}.`, 'good');
   storyEvent(w, 'land', to, 1);
   if (first && to === MOON) onFirstMoonLanding(w);
 }

@@ -2,6 +2,8 @@
 // (state.map); every other Earth region (Defs/Regions list) and the Moon (Regions.MOON + WORLDS.moon) gets its own map,
 // generated on the first visit from the region's data (seeded, deterministic) and kept in the save.
 //
+// The planets (Defs/Space/Planets) are areas too, each its own world (planetmap.ts generates them).
+//
 // Invariant: state.map / state.nodes are the map of the area the player is in (player.world). The others wait in
 // state.areas. Buildings carry their area in `world`; stores are per planet (storeKey): every Earth region shares the
 // Earth store as in the source, the Moon has its own.
@@ -11,6 +13,8 @@
 import { regions as regionsData } from '../data/index';
 import type { RegionDef, RegionDeposit, RegionLandmark, RegionNodes } from '../data/types';
 import { encodeMap, type MapSpec } from './map';
+import { generatePlanetMap } from './planetmap';
+import { isPlanet, PLANETS, worldExtras } from './planets';
 import { rand, seedRng } from './rng';
 import type { BuildingState, MapState, NodeState } from './types';
 import { homeWorld, type World } from './world';
@@ -63,6 +67,11 @@ export function areaInfos(home = 'earth'): Map<string, AreaInfo> {
   }
   const M = regionsData.MOON;
   m.set(MOON, { id: MOON, name: M.name, planet: MOON, region: MOON, half: Number(regionsData.WORLDS[MOON]?.half ?? 1000), offset: M.offset });
+  // the planets and the Sun's yard (Defs/Space/Planets + Regions WORLDS): each its own world and store
+  for (const p of PLANETS) {
+    const wx = worldExtras(p.id);
+    if (wx) m.set(p.id, { id: p.id, name: p.name, planet: p.id, region: p.id, half: wx.half, offset: p.offset });
+  }
   infoCache = m;
   return m;
 }
@@ -100,6 +109,24 @@ export function areaNodes(w: World, area: string): NodeState[] {
   return w.state.areas?.[area]?.nodes ?? [];
 }
 
+/**
+ * Port addition (the Guide): the areas where an item can be gathered, in areaInfos order: a visited area with a node of
+ * it left (the home area too), else an unvisited one whose node lists (Regions / WORLDS) have it.
+ */
+export function areasWithItem(w: World, item: string): string[] {
+  const out: string[] = [];
+  const home = homeWorld(w);
+  for (const a of areaInfos(home).values()) {
+    if (a.id === home || areaMap(w, a.id)) {
+      if (areaNodes(w, a.id).some((n) => n.item === item && n.left > 0)) out.push(a.id);
+      continue;
+    }
+    const specs = isPlanet(a.id) ? worldExtras(a.id)?.nodes ?? [] : a.id === MOON ? regionsData.WORLDS[MOON]?.nodes ?? [] : a.def?.nodes ?? [];
+    if (specs.some((sp) => sp.item === item)) out.push(a.id);
+  }
+  return out;
+}
+
 /** Cell <-> local studs of an area (the square spans AREA_CELLS cells; the home map keeps its own size). */
 export function studsPerCell(w: World, area: string): number {
   const a = areaInfo(w, area);
@@ -117,12 +144,18 @@ export function localToCell(w: World, area: string, x: number, z: number): [numb
 export function areaLandmarks(w: World, area: string): AreaLandmark[] {
   const a = areaInfo(w, area);
   if (!a || area === homeWorld(w)) return [];
-  const list: RegionLandmark[] = area === MOON ? regionsData.MOON.landmarks : a.def?.landmarks ?? [];
+  const list: RegionLandmark[] = landmarkList(area, a);
   const k = AREA_CELLS / (2 * a.half);
   return list.map((l) => {
     const [cx, cz] = localToCell(w, area, l.pos[0], l.pos[2]);
-    return { id: l.id, name: l.name, cx: cx + 0.5, cz: cz + 0.5, r: Math.max(3, l.radius * k) };
+    return { id: l.id, name: l.name, cx: cx + 0.5, cz: cz + 0.5, r: Math.max(3, (l.radius ?? 45) * k) };
   });
+}
+
+function landmarkList(area: string, a: AreaInfo): RegionLandmark[] {
+  if (area === MOON) return regionsData.MOON.landmarks;
+  if (isPlanet(area)) return PLANETS.find((p) => p.id === area)?.landmarks ?? [];
+  return a.def?.landmarks ?? [];
 }
 
 /** Where a traveller arrives: the dock / port (by sea), else the spawn point, on land. Cells. */
@@ -138,6 +171,9 @@ export function arrivalCell(w: World, area: string, by: 'sea' | 'land' = 'land')
   let p: [number, number] = [0, 0];
   if (area === MOON) {
     p = [0, 0];
+  } else if (isPlanet(area)) {
+    // the landing site (the platform worlds: the hub deck's spawn, 50 studs south of its centre)
+    p = worldExtras(area)?.platforms ? [0, 50] : [0, 0];
   } else if (by === 'sea' && (a.def?.dock || a.def?.port)) {
     const d = (a.def.dock ?? a.def.port)!;
     p = [d[0], d[1]];
@@ -175,9 +211,10 @@ function nodeKindOf(spec: RegionNodes): string {
 }
 
 /** A region's map, seeded from the world's seed and the area id. */
-export function generateArea(w: World, area: string): { spec: MapSpec; amounts: Map<number, number> } {
+export function generateArea(w: World, area: string): { spec: MapSpec; amounts: Map<number, number>; items?: Map<number, string> } {
   const a = areaInfo(w, area);
   if (!a) throw new Error(`unknown area ${area}`);
+  if (isPlanet(area)) return generatePlanetMap(area, AREA_CELLS);
   const N = AREA_CELLS;
   let seed = 7;
   for (const ch of area) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
@@ -319,13 +356,13 @@ export function nodeItemOf(w: World, kind: string): string {
 /** Generates an area's map + nodes into state.areas (first visit). */
 export function ensureArea(w: World, area: string): void {
   if (areaMap(w, area)) return;
-  const { spec, amounts } = generateArea(w, area);
+  const { spec, amounts, items } = generateArea(w, area);
   const diff = w.db.difficulty[w.state.difficulty];
   const nodes: NodeState[] = spec.nodes.map((n, i) => {
     const base = amounts.get(i) ?? 5;
     const max = n.kind === WRECK_KIND ? 1 : Math.max(1, Math.floor(base * (diff?.nodeMult ?? 1) + 0.5));
     const id = w.state.nextNode++;
-    return { id, kind: n.kind, item: nodeItemOf(w, n.kind), cx: n.cx, cz: n.cz, left: max, max, base };
+    return { id, kind: n.kind, item: items?.get(i) ?? nodeItemOf(w, n.kind), cx: n.cx, cz: n.cz, left: max, max, base };
   });
   w.state.areas ??= {};
   w.state.areas[area] = { map: encodeMap(spec), nodes };

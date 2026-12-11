@@ -3,6 +3,7 @@
 // sums generation and the demand of consumers that worked last tick; satisfaction = min(1, gen / use) scales every
 // consumer's speed (brown-out), and 0 stops them (no_power).
 import { footprint } from './db';
+import { receiverGen } from './dyson';
 import { levelMult, mod, workerBonus } from './mods';
 import { stat } from './stats';
 import type { BuildingState } from './types';
@@ -126,8 +127,8 @@ export function stepPower(w: World): void {
           setStatus(g, 'no_input');
         }
       } else {
-        // later wave: Power Receivers take their output from the Dyson swarm; solar arrays scale with sunlight off Earth
-        out = d.gen ?? 0;
+        // Power Receivers run on the Dyson swarm's energy category (dyson.ts receiverGen); solar arrays: a later wave
+        out = g.id === 'power_receiver' ? receiverGen(w, g) : d.gen ?? 0;
         setStatus(g, 'working');
       }
       gen += out * pmod * levelMult(g) * (1 + workerBonus(w, g));

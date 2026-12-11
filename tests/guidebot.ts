@@ -167,10 +167,16 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
   const stuckAfter = (opts.stuckSeconds ?? 900) * hz;
   let lastKey = '';
   let lastProgressTick = w.state.tick;
-  let lastSig = '';
+  let lastMile = '';
+  const seen = new Set<string>();
+  let lastSaid = '';
   const say = (s: string) => {
-    if (log[log.length - 1] !== s) log.push(`[${Math.round(w.state.tick / hz)}s] ${s}`);
+    if (lastSaid !== s) log.push(`[${Math.round(w.state.tick / hz)}s] ${s}`);
+    lastSaid = s;
   };
+  // actions that take no game time (take, store, travel by debug) could loop forever: let time pass now and then
+  let spinTick = -1;
+  let spins = 0;
   const chapterNow = () => w.state.story.tracks['main']?.ch ?? 'done';
   const reached = () => {
     const c = chapterNow();
@@ -179,6 +185,15 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
   };
   const wait = (sec: number) => step(w, Math.max(1, Math.round(sec * hz)));
   while (!reached() && w.state.tick < opts.maxSeconds * hz) {
+    if (w.state.tick === spinTick) {
+      if (++spins > 40) {
+        wait(1);
+        spins = 0;
+      }
+    } else {
+      spinTick = w.state.tick;
+      spins = 0;
+    }
     const s = nextStep(w);
     if (!s) {
       say('no open objective: waiting');
@@ -190,9 +205,19 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
     const sig = JSON.stringify([s.chapterId, s.index, s.title, Object.values(w.state.story.tracks).map((t) => t.prog),
       Object.keys(w.state.research.done).length, Math.floor(Object.values(w.state.research.progress).reduce((a, b) => a + b, 0)),
       w.state.buildings.length, s.plan?.filter((p) => p.done).length ?? 0, s.plan?.find((p) => !p.done)?.text ?? '',
-      Object.keys(w.state.combat?.killed ?? {}).length, w.state.combat?.creatures.filter((c) => c.boss).map((c) => Math.ceil(c.hp / 50))]);
-    if (sig !== lastSig) {
-      lastSig = sig;
+      Object.keys(w.state.combat?.killed ?? {}).length, w.state.combat?.creatures.filter((c) => c.boss).map((c) => Math.ceil(c.hp / 50)),
+      // what the factory has made so far (stores and backpack): a long make-and-use cycle that fills them moves on
+      Object.values(w.state.stores).reduce((t, c) => t + Object.values(c).reduce((a, b) => a + b, 0), 0)
+        + Object.values(w.state.player.bag).reduce((a, b) => a + b, 0)]);
+    // a state seen before since the last milestone is no progress (a Guide flipping between two steps is stuck)
+    const mile = JSON.stringify([s.chapterId, s.index, Object.values(w.state.story.tracks).map((t) => t.prog),
+      Object.keys(w.state.research.done).length, w.state.buildings.length]);
+    if (mile !== lastMile) {
+      lastMile = mile;
+      seen.clear();
+    }
+    if (!seen.has(sig)) {
+      seen.add(sig);
       lastProgressTick = w.state.tick;
     }
     if (k !== lastKey) {
@@ -282,7 +307,7 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
         if (!r.ok) {
           say(`  travel failed: ${r.error}`);
           wait(5);
-        }
+        } else wait(2); // the trip's fade (a trip is instant in the sim: without it a back-and-forth never ages)
         continue;
       }
       if (a.kind === 'launch') {
@@ -293,6 +318,30 @@ export function runGuideBot(w: World, opts: { untilChapter: string; maxSeconds: 
           continue;
         }
         say(`  flight: ${flyCourse(w, 900)}`);
+        continue;
+      }
+      if (a.kind === 'route') {
+        const r = apply(w, { type: 'routeCreate', from: a.from, to: a.to, item: a.item });
+        if (!r.ok) {
+          say(`  route failed: ${r.error}`);
+          wait(5);
+        }
+        continue;
+      }
+      if (a.kind === 'storePut') {
+        const r = apply(w, { type: 'storePut', item: a.item, n: a.n });
+        if (!r.ok) {
+          say(`  store failed: ${r.error}`);
+          wait(5);
+        }
+        continue;
+      }
+      if (a.kind === 'rocket' || a.kind === 'warp') {
+        const r = apply(w, a.kind === 'rocket' ? { type: 'buildRocket', uid: a.uid } : { type: 'warpInstall', uid: a.uid });
+        if (!r.ok) {
+          say(`  ${a.kind} failed: ${r.error}`);
+          wait(5);
+        }
         continue;
       }
       if (a.kind === 'design') {

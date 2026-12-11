@@ -83,7 +83,12 @@ source's Factory order, then the other services):
 | `statues.ts` | stilled people round the camp, revival with Dawnwater, story statues, restone, wake statues; the map's boss arenas |
 | `defenses.ts` | Watchtower, Tesla tower, coilgun turret, sonic emitter, EMP mine, shield dome (Services/Defenses + Factory.stepSpecial) |
 | `mechs.ts` | the Mech Bay and machines (Services/Vehicles): hangar, deploy, board, fire, abilities, wrecks, repair, stow |
+| `fleet.ts` | the raid fleet (Defs/Fleet, FleetLogic, Services/Fleet, Services/FleetSim): rocket tiers, the Hangar (`fleetView`, `fleetLoad`, `fleetRepair`, `fleetSeen`), stock / take / restore, `embark` / `disembark` / `settleHome`, the unit sim (`FleetRun`) |
 | `combatview.ts` | read-only views for the renderer and UI: `combatView`, `enemyName` |
+| `spaceops.ts` | Services/SpaceOps: cargo rockets (`launchCargo`), cargo routes (`routeCreate` / `routeEdit` / `routeDelete`), the Orbital Dispatch's requests (`setRequest`, `activeRequests`, ORRERY's), Interceptors' cut, `cargoView` |
+| `suit.ts` | Services/Suit + Defs/Space/SuitModules: the Starward Suit (frames, the module grid, power, air, flight, deflector, filters, weapons, Bot Cradle, Recall, Lifeline), its hooks (`suitAbsorb`, `suitResist`, `suitProtects`, `suitExtraSlots`, `suitCanCross`, `stepSuit`) and `suitView` |
+| `dyson.ts` | Services/Dyson: the swarm (`swarmUnits`, `swarmCounts`, `setAlloc`), Power Receivers (`receiverGen`), defence strikes, the logistics beam, Swarm Builder and Sentinel Bots, `dysonView` |
+| `observatory.ts` | Services/Observatory's single-player path: twelve seeded rival systems (`galaxy`, `scope`), `setObsPrivacy` |
 
 ## API
 
@@ -142,7 +147,8 @@ type Command =
   | { type: 'rearm'; uid }                       // an EMP mine with a battery
   | { type: 'deploy'; bay; vehicle; index? } | { type: 'board'; vid } | { type: 'unboard' }
   | { type: 'fire'; weapon; x; z } | { type: 'mechAbility'; id } | { type: 'recall'; vid? }
-  | { type: 'repairMech'; bay; index } | { type: 'stowMech'; bay; index } | { type: 'cureMech'; vid? };
+  | { type: 'repairMech'; bay; index } | { type: 'stowMech'; bay; index } | { type: 'cureMech'; vid? }
+  | { type: 'fleetLoad'; manifest } | { type: 'fleetRepair'; unit } | { type: 'fleetSeen' };  // the Hangar (fleet.ts)
 ```
 
 `debug` (tests / sandbox only): `give`, `addToStore`, `putOnBelt`, `research` (complete a tech), `recruit`,
@@ -314,9 +320,23 @@ numbers are studs and seconds (`combatdefs.ts`, each with the source line it mir
 
 - **Vitals** (Survival.start, every 1 s): hunger drains by difficulty, starving costs 1 hp/s, above 60 hunger you heal
   0.5 hp/s. Food (`item.food`) and medicine (`item.heal`) are `use`d; outfits (`item.wear`) give armour by damage type.
-  At 0 hp you black out, drop nothing, and wake after 5 s at the storehouse with hunger back to at least 50.
+  At 0 hp you black out, drop nothing, and wake after 5 s with hunger back to at least 50, on the area you fell on
+  (Travel.respawnPoint): at the storehouse at home, at the landing site of another Earth region, and on the Moon or a
+  planet beside the first shelter there (a habitat: its depth x 2 + 6 studs in front of it), else at the landing site.
 - **Fighting**: `attack` uses the best weapon anywhere in the backpack (`bestWeapon`; a fist does 6), 0.55 s between
   swings; `throw` hits everything within 12 studs of the point. Damage types meet each enemy's `resist`.
+- **Every world** (space part 2): the combat loop runs on whatever area the player is in (not at sea or in flight).
+  Every creature carries its area (`world`); only those on the player's area act, telegraph and get hit, the others
+  wait where they are. Bosses wait at their landmark on their own area (`bossArena`): Corve at the Island Keep in
+  Cinderkeep, Halden at the Seed Vault in the Amazon, the Custodian at moon_base on the Moon, each planet's bosses at
+  their landmarks (marineris_rim, ligeia_mare, stillness_engine...); Orrin and Soren at their home sites. A boss whose
+  chapter opens while the player is elsewhere appears when they reach its area (the source's pendingBosses); one with
+  no landmark comes to the player wherever they are (Wynn's airship). A chapter's units come to the player while
+  their `defeat` objective is open and the player is on the chapter's world (every Earth region is "earth"), at most
+  min(left, 2 + 1) alive, 80 studs out. Prey spawn on the home area, raids march on the home camp, lions come out at
+  night on any Earth area (far from the camp at home) and leave every area at dawn. A decoy beacon works on the area it
+  was thrown on. Turrets fire on the player's area. Planets' bosses and units use the home scale (Config.CELL studs a
+  cell) like the player's walk.
 - **Creatures**: prey (deer, boar) wander and flee, lions come out at night far from the camp and go at dawn,
   `populate` every 6 s. Grey Tide units and bosses use their `data/bosses.json` / base boss tables: telegraphed
   attacks (`state.combat.tele`, red rings), phases, shields broken by a named item, summons, calls for help,
@@ -335,8 +355,22 @@ numbers are studs and seconds (`combatdefs.ts`, each with the source line it mir
   makes the player its pilot (exo suits are worn at once), `fire` / `mechAbility` use its weapons and abilities.
   Armour, bleed-through to the pilot, stone cladding, wrecks (recovered damaged after 90 s), repair costs (a quarter
   of the recipe, an eighth if salvaged), stowing and resupply near a Mech Bay or the storehouse follow the source.
-- **Story objectives**: `defeat`, `revive` and `wake` are tracked (`COMBAT_KINDS`): bosses wait at their arena
-  until the chapter's fight, a kill counts toward `defeat`, a revival toward `revive` / `wake`. The Guide plans them
+  Alone, the pilot stands in at every other station at half damage (Vehicles stationOf, CrewStandIn), the Dawnhold
+  Colossus included; the Solar Lance fires on the Sun or once `dyson_online` / `dyson_complete` is set ("The Solar
+  Lance needs the Sun or the Dyson swarm online"); the Weak-Point Scan gives every weapon x1.5 for 15 s.
+- **The raid fleet** (`fleet.ts`, Hangar window: O): the rocket tier is the best of Orbital Drop Pods / Heavy-Lift
+  Carriers / Titan Lifters done (4 / 8 / 12 Command Points). A loadout of Strike Squads (one entity of 5 bots, pooled
+  1400 hp), mechs (Atlas Frame, Titan Ward, Grapple Strider, Tidebreaker: 80% of the machine's integrity) and the
+  Dawnhold Colossus (tier 3) is saved clamped to the tier and the caps (24 units, 2 mechs, 1 Colossus, 12 of a kind;
+  the notes say why); stock is Earth's store plus ready docked mechs. A raid takes the units out (store first, then the
+  fullest hangar entries); home, the fallen come back damaged (repair: a quarter of the recipe without kits, from
+  Earth's store, back into the store) and docked mechs return to their bay with the hp they kept; a raid that never
+  reports is recalled after 2 hours. `FleetRun` is a raid's fleet: one drop every 3 s (the first queued unit that
+  fits the deploy cap; live raids 60%), targets by class bonus (squads go for players and guards, the Colossus for
+  vaults), separation, structures solid, class counters (energy shreds squads, kinetic cracks mechs and the Colossus),
+  EMP stuns, damage summed and applied every 0.45 s, guards shooting the nearest unit, piloting, the report.
+- **Story objectives**: `defeat`, `revive` and `wake` are tracked (`COMBAT_KINDS`; `defeat` on every world, `revive`
+  and `wake` on chapters on the home area): bosses wait at their arena until the chapter's fight, a kill counts toward `defeat`, a revival toward `revive` / `wake`. The Guide plans them
   (Dawnwater first, then the statue; a boss: where it waits, its weak point).
 - **Raids** (Survival.spawnBoss "raider"): while a raid objective is open, waves of 3 raiders 60 studs out (at most
   3 alive).
@@ -389,10 +423,214 @@ design acts).
 **Saves**: version 2 (`areas`, `travel`, `sea`, `voyage`, building `project`); `migrate` lifts version 1 saves (no
 structural change: a v1 world is all on `earth`).
 
-**Extension points for part 2** (typed, refused with "Later: that course opens in a later update" /
-"Not available in this version"): the other planets' legs in `launchGate`, platforms (`platform` kind), the Warpship,
-the Dyson swarm categories, the Observatory, tube terminals, cargo rockets, suit modules (the Starward Suit grid is
-an arc 11 / Mars tech) and per-planet hazards (`Regions.MOON.hazards` is empty: the Moon needs no carried suit).
+**Part 2** (below) fills the extension points part 1 left: the other legs, platforms, the Warpship, tubes, hazards, the
+suit, cargo, the Dyson swarm, the Observatory and the space fights.
+
+## Space part 2: the planets, rocket legs, hazards, platforms and tubes (planets.ts, planetmap.ts, voyage.ts, travel.ts, hazards.ts, buildings.ts, tubes.ts)
+
+**The planets as areas.** Every body of Defs/Space/Planets (`mars`, `venus`, `ceres`, `jupiter` = Europa, `mercury`,
+`saturn` = Titan, `uranus` = Miranda, `neptune` = Triton, `pluto`, and `sun` = the Dyson yard) is an area and a world
+of its own (`planetOf(area) === area`), generated on the first landing by `planetmap.ts` from planets.json
+(landmarks, deposits) and Regions WORLDS (half, nodes, depositNear, plumes / vents, terminator, safeX, platforms):
+128 x 128 cells over the world's square, seeded by the planet id. Deposits follow Regions planPlacements (the first
+patch of each 120-320 studs from the landing site; near their WORLDS landmark; Titan's methane on a lake's shore band;
+Mercury's kept on the safe strip); a third of each node type lies near the landing site. Terrain height is not
+simulated: the source's PLAN features become tags (`mat:<WORLDS mats key>`, `crater`, `vent`), Titan's lakes are
+`water,lake`; Venus' cloud sea and the yard's open space are `water,void` with the decks (`ground,deck`: a hub deck on
+the first landmark, a deck on every other landmark, a 2-cell walkway from the hub to each). Node kinds on planets are
+their looks (`ice`, `pile`, `crystals`, `pebbles`, `boulder`) and each node carries its item. `planets.ts` has the
+lookups (gravity, distance, `travelTime` = the compressed Hohmann 30..300 s, `routeTier`, `propulsionOf`,
+`reachable`, hazards, names). Stores are per planet; the yard draws on Mercury's (`storeAt`).
+
+**Rocket legs** (Services/Voyage, Defs/Space/Voyages): `LEGS` Earth > Mars > Venus > Ceres > Jupiter > Mercury > Saturn >
+Uranus > Neptune > Pluto. `legStatus(w, area)` is the next leg from that world (`nextLeg`: the first whose target is
+not reached yet); `buildRocket(w, padUid)` builds its rocket (ROCKETS tier 1-5: Pathfinder ... Daybreak) at a Launch
+Pad when the target's propulsion is researched, paying the leg's `cost` from the pad world's store (the rocket stands
+on the pad: `state.space.rockets[world]`); `launch` flies it (the lane of that leg, tier-scaled); landing marks the
+world flown, spends the rocket and opens Transfer Rocket trips there. The Moon leg is part 1's (the Firstlight from
+the Moon Rocket). **The Warpship** (Voyages.WARP): a Warp Cradle on Pluto; `warpInstall` moves every missing part
+(nine kinds made on eight worlds, 26 parts) from Pluto's store; when all are in, `launch(w, 'earth')` from Pluto flies
+the tier 6 lane home; landing sets `space.warp.flown`, which opens the Sun's yard (`firstTripReason`).
+
+**World trips** (Travel.evaluate): the Moon from arc 9 (or once visited), the planets with the Stellar Map flag / arc 10
+(or once visited). A planet needs its propulsion researched, then its first trip flown; afterwards a quick trip needs a
+Launch Pad on the world you leave and uses **one Transfer Rocket** (the backpack first, else that world's store), as
+the source's `pay` does; going home to Earth is always open and uses one when there is one. Fades are
+`worldSeconds(travelTime(from, to))`. **Balloon hops** (Travel `hop:<landmark>`, Regions.HOPS, flag `balloon` + a Hot
+Air Balloon): quick hops across the home area to its camp, village, oil / malachite / sulfur deposits, beach and lake.
+
+**Planetary hazards** (Survival stepHazards): once a second on a planet each hazard whose zone holds the player hurts
+`dps x (1 - mods.hazard)` (damage type `hazard`, which the deflector and outfits never soften) unless the player carries
+its protect item, has its protect tech, the Starward Suit covers it (`suitProtects`), an ability's hazard shield covers
+the spot, or the player pilots a machine. Zones: `everywhere`, `storm` (with `periodic {every, length}` on the sim
+clock), `outdoors` (a shelter building's footprint + 4 cells is indoors), `below_deck` (Venus: standing over the cloud
+sea with no platform under you), `day_side` / `night_side` (Mercury: local x > 150 / < -150 studs), `vents` (within
+size / 2 + 30 studs of a geyser plume or a geyser deposit). A toast at most every 30 s per hazard says what keeps it
+off. `hazardView(w)` is the HUD list (a chip on the vitals plate, and the Travel window). Survival runs on every area:
+blacking out on a planet wakes you on that world (Travel.respawnPoint: a shelter there, else its landing site).
+
+**Colony Platforms** (Factory floors): `colony_platform` (4 x 4) and `colony_platform_xl` (8 x 8) are a floor layer
+(`rt.floors`, not the occupancy grid): never over a building, another platform or a standing node; the first one where
+some ground or water lies under it, then any platform touching another (edge or corner) may reach out over empty
+space. Buildings stand on platforms over water or the void; a platform with buildings on it can't be removed. The
+player walks on platforms (sim `crossable`, which the client's walking asks; the suit's thrusters cross the yard's void).
+
+**Transit tubes** (Services/Projects tube network): a Transit Tube Terminal (`project: 'tube'`) on two worlds links them
+(`tubeLink`, Transit Tubes research; segments: 30 Earth-Moon, else 40 + 25 per AU apart, 40..400); the terraform bots
+of either end lay the `tube_segment`s from that world's store like a slipway's parts; a finished link carries 30 items
+a second while both worlds keep a terminal. Tube routes (`tubeRoute` from, to, item, rate 1..30) send one pod per hop
+along the shortest path of finished links every 3 s; a hop takes max(8, 0.15 x the rocket trip) s; the last hop hands
+the items to the destination's store. `tubePath` / `tubeRoom` / `tubeSend` / `tubeInTransit` serve the Orbital
+Dispatch's requests (spaceops.ts).
+
+**Story and Guide**: `launch` / `land` objectives count on every world, `reach` counts on entering an area landmark's
+circle (Earth regions, the Moon, the planets; the home island's landmarks stay external). The Guide walks a planet's
+first trip (research the drive, put carried parts in the store, fill it with the leg's cost, build the rocket at the
+pad, launch), the Warpship (Pluto, the cradle, the parts, the flight home) and cargo `route` objectives (a Cargo Port
+on both worlds, a Cargo Ship in the source store, then the route, carrying what the destination imports). Port
+additions that serve every chapter: a gather step for a node this area lacks gives way to a later one that can be
+gathered here, else offers the quick trip to an area that has it (`areasWithItem`); a `reach` landmark, a boss
+(`bossWhere`) or a planet chapter's fight in another area sends the player there first; a building waiting in the
+Storehouse is taken out before it is placed, and a tool waiting there before its node is gathered (gathering counts
+the backpack only); a full backpack puts its bulkiest load away before a take, and a machine's take stops at what
+fits; away from the base (the area of the planet with the most buildings) a step that needs a building or places one
+sends the player back to it; research goes back to the labs when they are on another world; a dry world sends the
+Water Jars home to be filled; a rocket's parts already in the store are left there while the plan for its next part
+is made (and that plan counts the store, so it is planned for the whole need); a Launch Pad in another area of the
+planet is used rather than built twice; a trip that waits on a Transfer Rocket plans one (the reason stays in front
+of each step); a building that went to the Storehouse (full backpack) comes out before it is placed; a tech that
+waits on a material to be found plans one gathered by hand; an emptied node here is waited for (it grows back);
+plans keep up to 16 open steps (ticked-off ones no longer push them off the end); plans follow
+ingredients 16
+levels deep (bounded at 600 expansions) so space-age chains reach their raw materials, and the first generator on a
+world is one built without electricity and never from what the unpowered machine makes. Do-its added: `rocket`,
+`warp`, `storePut`, `route`. `GUIDEBOT_SPACE=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot from
+mars.1 (main track finished, arcs 1-10 researched, no factory: every part by hand) and prints where it stops;
+`GUIDEBOT_STOCK=1` adds every leg's parts to the stores. The bot counts a state it has seen since the last milestone
+as no progress (a Guide flipping between two steps is stuck) and lets a second pass after 40 zero-time actions.
+
+**Saves**: version 3 adds `state.space` (created on first use: rockets on pads, the Warpship, hazard notes, the suit,
+cargo, the Dyson swarm, tubes, the fleet) and the planet areas; `migrate` lifts v1 / v2 saves with nothing to move.
+
+## Space part 2: interplanetary logistics and the endgame (spaceops.ts, dyson.ts, observatory.ts)
+
+All of it lives under `state.space` (`ops`, `dyson`, `obs`, created on first use) and steps once a sim second, right
+after `projectsSecond` (step.ts: `stepSpaceOps`, then `stepDyson`).
+
+**Cargo rockets** (SpaceOps.launch, command `cargoLaunch {pad, to, cargo}`): a Launch Pad, a reachable world other
+than the pad's, one Transfer Rocket and the cargo from the pad world's store. Capacity = floor((200 + 100 x (tier - 1))
+x (1 + mods.cargo)), tier = `routeTier` of the two worlds; the flight lands `travelTime` s later (/ (1 + mods.cargoBoost),
+which no data sets yet) and its cargo goes into the destination's store. Counts a `launch` story event.
+
+**Cargo routes** (`routeCreate {from, to, item, perTrip?, ships?, ship?}`, `routeEdit`, `routeDelete`): a Cargo Port on
+both worlds, both reachable, 1-20 Cargo Ships (or Bulk Freighters, x3 payload) taken from the source store. A trip
+carries up to floor(capacity x (1 + mods.routeCargo)) (x3 for freighters; `perTrip` is clamped to it). Ship i departs
+at t0 + i x 2T/S + k x 2T (T = one-way travel, S = ships: ship 0 leaves first at t0 + 2T), loads what the source store
+has then and delivers T later. Editing the ships takes or returns ships and restarts the timetable; deleting returns
+the ships and lands the cargo in flight at once. Route ids are `r1`, `r2`, ...; the story's `route` objectives count the
+routes into a world (story.ts `stateValue('route', world)`).
+
+**The Orbital Dispatch** (`setRequest {world, item, min | null}`, needs one built anywhere): every 10 s each request
+whose world holds less than its minimum (store + dispatch ships and tube pods on their way) gets one ship from the
+visited world with the shortest trip that holds more than its own request + 100 and is not tube-connected to it:
+min(capacity + mods.dispatchCap, spare, still missing). At most 2 + 2 x dispatches ships fly at once. The Transit
+Tubes serve requests first (`tubeRequests`, right after each 3 s tube window, keeping 50 above the source world's own
+request). After the finale (flag `orrery_rewritten`) at least 4 dispatches count and every world also asks for 200 of
+each input its machines' recipes use. **Interceptors** (Grey Tide units whose `targets` is `cargo`) alive on a world
+take 25% of every delivery landing there (rockets, routes, dispatch ships), with a toast at most every 20 s.
+
+**The Dyson swarm** (Services/Dyson): every `swarm_unit` in every store is a collector in orbit (out of 4,000). The
+Swarm Control Hub's split (`dysonAlloc {energy, defense, logistics}`: steps of 5 from 0 to 100, summing to 100; 60 /
+20 / 20 to start) gives:
+- *Energy*: a **Power Receiver** gives min(20,000, 5,000 + its share of 40 kW per energy sail) kW (power.ts asks
+  `receiverGen` for its output).
+- *Defence* (plus 10 sails per Sentinel Bot in a store, up to 100 bots): every 5 s it strikes up to 3 hostile raiders
+  or Grey Tide units (never wildlife or bosses) for min(90, 12 + 0.03 x sails) energy damage (a `shot` beam event).
+- *Logistics*: every 5 s it beams up to sails / 5 items for the requests, from the visited world with the most spare.
+
+Swarm Builder Bots (up to 50, in any store) each lift one Dyson Collector from any store into the swarm every 10 s,
+into the Sun's yard store once reached (else Earth's), counted as crafting a `swarm_unit`. The swarm is complete with
+the flag `dyson_complete` (the research The Dyson Swarm, or chapter sun.5). `dysonView(w)` has the numbers for the
+Swarm Control Hub's window.
+
+**The Convergence Lab** (`allWorlds: true`, production.ts `stepLab`): draws each kit from its own world's store first,
+then from any other world's store; technologies with `lab: 'convergence_lab'` (Dyson Science) research only there.
+
+**The Stellar Observatory** (Services/Observatory): with no Versus yet it is the source's single-player (Studio) path:
+twelve rival systems (Defs/Versus SIM_NAMES) made from this kingdom, each dropping 0-30% of its techs and buildings
+(per id, by a hash of the save's `obs.seed`), its stores scaled x0.3..1.5 and random Stellar Upgrade levels; power is
+VersusLogic.power (5 + min(arc, 20) per tech, 3 per building level above 1 up to 900, 25 per upgrade level). Rival 1 is
+online. `galaxy(w)` lists them and you, most powerful first; `scope(w, token, world?)` is a system's base outline on one
+world (at most 300 buildings, coloured by kind) with its crew; `obsPrivacy {on}` hides yours.
+
+## Space part 2: the Starward Suit (suit.ts)
+
+The source's Services/Suit and Defs/Space/SuitModules (`data/suit_modules.json`: 3 frames, 42 modules; their items,
+recipes and techs are in the main tables, research Starward Suit on Mars). `state.space.suit` (`SuitState`, created
+on first use; a save without it has no suit) holds the source's profile (`chassis`, `grid` of `{m, x, y, r}`,
+`energy` kJ, `shield`, `off`, `o2`, `lifeAt`) and its live record (flight, height, cooldowns, channels, timers, Bot
+Cradle jobs, the last ping), so a load continues tick for tick. One kJ is one kW for a second.
+
+**Commands** (the source's `("suit", action, ...)` requests, same refusal texts): `suitWear {id}` (a frame from the
+backpack; swapping keeps the modules if they fit the new frame and its tier; a first frame comes charged),
+`suitUnwear` (frame and modules to the backpack, the store when full), `suitPlace {m, x, y, r?}`, `suitMove {i, x, y,
+r?}`, `suitTake {i}` (grid indices are 0-based), `suitToggle {m, on}` (not cells or pods), `suitThrust {on}`,
+`suitDash {dx?, dz?}`, `suitPulse`, `suitPing`, `suitRecall`, `suitLifeline`. Busy (blacked out, stone, in a machine,
+on a voyage) refuses the active ones.
+
+**The grid** (SM.fits): inside the frame (`r` = 1 swaps w and h), no overlap, Mk III modules (`minTier` 3) only on the
+Mk III frame, at most `cap` per cap key (both thruster packs share one key; a filter's key is the carried suit it
+stands for; cells, pods, reactors, Sun Film and deflectors 99, filters 1, the rest 1 unless the data says). Cargo
+pods add `slots` to the backpack (`bagSlots`) and can't come out while the backpack needs them.
+
+**Power** (each tick, per-second rates): in = Sun Film x clamp(1 / AU^2, 0.02, 3) + reactors + Heliostat Wing x
+clamp(1 / AU^2, 0, 8) (x (1 + tracking) while you keep still, nothing in shade: a habitat, Mercury's night side).
+Out = hazard filters only on worlds with a hazard they cover, Void Life Support where a Pressure Suit is needed or in
+void flight, the Void Shell where it covers or blocks something, thrust `thrustKW` x gfac / glide `glideKW` x gfac
+(gfac = clamp(sqrt(g / 9.81), 0.35, 1.1)), void flight 45 kW moving / 6 kW holding, Mag Clamps on low-gravity worlds,
+the Debris Screen, Stride Servos while walking, the Headlamp, escort drones (kW engaged, idle kW otherwise). Powered =
+energy > 0.5 or net >= 0; filters work while powered or while generation covers them, and `GRACE` 5 s after they fail
+("Suit power is out: hazard filters fail in 5 s"); notes at 20% and 5%.
+
+**Hooks**: `suitAbsorb` (damagePlayer: the deflector soaks blows first, never hazards or stone; hazards do nothing for
+5 s after a suited respawn and 3 s after a Lifeline landing), `suitResist` (powered filters: Heat Sink Array and Void
+Shell halve heat), `suitProtects` (hazards.ts `hazardSafe`: a filter stands in for its carried suit while on; Void
+Life Support for the Pressure Suit while it has air; the Void Shell for the Radiation, Sunside and Deep-Cold suits;
+the Void Shell and Debris Screen block micrometeoroids), `suitExtraSlots`, `suitCanCross` (walk.ts: a flier crosses
+open space), `stepSuit` (step.ts, every tick).
+
+**Air** (Void Life Support, 300 s + 60 s reserve; the first tank comes full): drains 1 a second while it is the only
+seal an active hazard has (no carried Pressure Suit, tech or filter) or in void flight; refills 20 a second at a
+habitat, within 40 studs of a Launch Pad or on the yard's hub deck, 5 a second anywhere with air. Notes at 50%, the
+reserve and 10 s.
+
+**Flight** (Client/Suit stepFlight as a height): thrust climbs at `climb` to the `ceiling` (studs over the ground or
+the deck line), letting go glides down at `fall` (the pack still draws `glideKW`), out of power it falls at the world's
+gravity (g x 20 studs/s^2). In open space (the Sun's yard, worlds under 0.5 m/s^2) a Vector Drive flies 3-axis at 110
+studs/s and holds station when you stop; letting go over a deck lands you. `suitSpeed` gives the game the pace (flight
+studs/s, servo bonus). On a deck world a player over open space with no flight falls; past the fall line (60 studs on
+Venus, 120 in the yard) a charged Lifeline Burner fires by itself.
+
+**Abilities**: Blink Jets (60 kJ, 36 studs, 2.5 s), Arc Collar (80 kJ, 50 EMP within 14 studs, 6 s), Deposit Sounder /
+Void Scanner (marks deposits, rare nodes, statues; the scanner also hostiles and landmarks), Recall Beacon (300 kJ,
+stand still 3 s within 8 studs and unhurt, then to this world's Launch Pad front or landing site; 90 s), Lifeline
+Burner (its own charge: 1.5 s channel, 120 s recharge; to a habitat > the Launch Pad > the nearest deck (not when out of
+air) > the landing site, pushed clear of buildings; automatic on a fall, out of air, or a flat suit falling in open
+space). **Weapons** (one target scan a tick, hostiles within the longest range + 10): drones (nearest, every x 0.9-1.1),
+lenses (nearest), the coilgun (toughest, a Coilgun Slug from the backpack a shot, splash), the lance (toughest, x
+bossMult on bosses), the Swarm Rack (one missile per target, toughest first, splash), the Debris Screen (nearest
+non-boss). **Bot Cradle**: every 0.5 s (1.5 s when idle) a free bot takes the nearest ghost you can pay for, else a
+building or a tree / rock marked for deconstruction, within range: 15 kJ, the job lands after the flight. **Respawn**:
+flight, recall and burns end; energy back to at least 25% and the air tank full, at most once every 120 s.
+
+**Views**: `suitView` (everything the window and the HUD card show), `suitFits` (the ghost preview), `suitSpeed`,
+`suitHas`, `suitUnlocked` (the tech, or a frame owned or worn), `sunFactor` / `wingFactor` / `gfac` / `suitGeo`.
+
+**UI** (`src/ui/windows/suit.ts`): the Suit window (U, or the grid button with the tools): the frame and its
+readouts, the grid (pick a backpack module, click a cell; click a fitted module for Move / Turn (R) / Switch / Take out
+(Delete)), the backpack's frames and modules, the last ping. The HUD card over the vitals: energy, deflector, air, the
+state line and ability buttons with cooldowns. Keys (game.ts): hold Shift alone to fly, Q dash, V pulse (the mech's
+ability while piloting), N ping, Y Lifeline burn.
 
 ## Deliberate deviations from the source
 
@@ -402,10 +640,11 @@ an arc 11 / Mars tech) and per-planet hazards (`Regions.MOON.hazards` is empty: 
    `state.player.x/z` (cells; move with `movePlayer`).
 3. **The storehouse is always near** (`storeAlwaysNear: true`): the source lets you use the store anywhere in the
    same region; a wave-1 map is one region. With it off, `Config.STORE_RANGE` from the storehouse applies.
-4. **Objectives the sim can't observe** (reach a landmark, revive, defeat, wake, route) complete when their chapter
+4. **Objectives the sim can't observe** (reach a landmark, revive, defeat, wake) complete when their chapter
    starts (`externalObjectives: 'auto'`; a `revive` recruits the character, a `wake` adds villagers). `'manual'`
    leaves them to `completeObjective`. Since space part 1 the sim counts `travel`, `launch`, `land`, `deliver`,
-   `botbuild`, `deconstruct` and `project` itself.
+   `botbuild`, `deconstruct` and `project` itself, and since space part 2 `route` (the cargo routes into a world, as
+   the source's Story stateValue: a route objective goes back down when its route is closed).
 5. **Deterministic order**: buildings step in placement order, and wherever the source iterated a Luau hash table
    (fuel items, output round-robin, characters, tracks, stores) the sim iterates sorted keys. The source's order there
    is unspecified, so behaviour within a tick can differ in ties; throughput is unchanged.
@@ -434,23 +673,101 @@ an arc 11 / Mars tech) and per-planet hazards (`Regions.MOON.hazards` is empty: 
     round the village, and every raider killed counts toward a `defeat raider` objective.
 17. **Defences load from their own slots first**: inserters and drones fill a turret's ammo or a mine's battery;
     only then does it draw from the storehouse (the source draws from the store).
-18. **One machine pilot**: the pilot mans every station of a machine. Hornet swarms, grapples, sonar, dives, scans and
-    the solar lance answer "Not available in this version yet"; an exo suit gives no extra carry slots. A machine's
-    speed scales the edition's walk relative to the source's 16 studs/s.
-19. **Respawn** is 5 s at the storehouse (Roblox's default respawn time at the camp's spawn).
+18. **One machine pilot**: the pilot mans every station of a machine, the other seats' weapons at half damage (the
+    source's CrewStandIn for a lone player). Hornet swarms, grapples, sonar and dives answer "Not available in this
+    version yet"; an exo suit gives no extra carry slots. A machine's speed scales the edition's walk relative to the
+    source's 16 studs/s. The Weak-Point Scan's 250-stud reveal markers are not drawn (its x1.5 damage is).
+19. **Respawn** is 5 s (Roblox's default respawn time) at Travel.respawnPoint's place on the area the player fell on.
 20. **No intro cine wait** before a boss fight, a charge stops at walls, and the restone statue stands near the camp.
-21. **Off-world bosses** (the Custodian on the Moon, the planet bosses) and the space raid fleet are typed extension
-    points only: their chapters stay external (deviation 4).
+21. **Combat off the home area** (space part 2): creatures on an area the player is not on are frozen (the source runs
+    every world at once; here only the player's area's map is loaded), their telegraphs fizzle and turrets there hold
+    fire; a decoy beacon is gone when the player leaves its area; raid waves and prey spawn only while the player is on
+    the home area, and lions left on an area the player is not on are gone at dawn without a word. Distances and speeds use the home scale on every
+    area (as the player's walk does), so a planet's 20-stud cells make fights there look smaller. A boss of an old save
+    standing at a home stand-in site whose landmark is now on another area (Corve, Halden) leaves the home map and
+    waits at its real landmark with full health. A landmark in a lake or open space puts its boss on the nearest dry
+    cell within 40. Statues and their sites are made, and re-stoned statues put up, when the player is on the home
+    area. The raid fleet's load governor is fixed at level 0 (no server load to measure), its wire buffer, hitboxes and
+    the Versus raid that flies it are not ported (Versus is not in this edition); `embark`, `settleHome` and `FleetRun`
+    are exercised by tests, a fleet's upkeep runs on sim seconds without the source's 300 s ledger wait, and report
+    indexes are 0-based.
 22. **Region maps are 128 x 128 cells** (4 studs per cell at the home scale; the regions' squares are 1280-2000 studs,
     so a region cell covers 10-16 studs) and node counts are 0.6x the region lists; the home area keeps its wave-1
-    map. Combat, raids and bosses stay on the home area (combat pauses abroad, at sea and in flight).
+    map. Raids march on the home camp; combat runs on every area (deviation 21) and pauses at sea and in flight.
 23. **The helm and the stick are sim commands** stepped at the tick rate (the source moves the ship and the rocket on
     the pilot's client and the server checks them). One pilot: the crew roles (Navigator, Engineer, Gunner) are not
     split. The voyage lane has its own seeded RNG; a missed gate puts the ship back before the gate.
-24. **Quick trips are instant** (the fade is the UI's); balloon hops and the tube terminal are not ported; deliveries
+24. **Quick trips are instant** (the fade is the UI's); balloon hops land on this edition's home map (its camp, deposits,
+    coast and lake stand for the source island's landmarks); deliveries
     count on entering the landmark circle with the items; Shipping Dock harbours sail from the area's own harbour
-    point. Cargo by rocket is not in part 1: the Moon store fills by radio, bots and the slipway.
+    point. Cargo by rocket is not in part 1: the Moon store fills by radio, bots and the slipway (space part 2 ports it:
+    spaceops.ts).
 25. **Terraform trips are timed**, not flown by visible bots.
+26. **Planet maps are 128 x 128 cells** too (a planet's square is 2520-2920 studs, so a cell covers about 20 studs) with
+    no terrain height: craters, scarps, dunes and maria are material tags; Venus' and the yard's decks keep at least
+    16 cells (hub) / 8 cells (others) so there is room to build at this scale; deposits ignore `richness`.
+27. **World trips use up a Transfer Rocket** as the source's Travel does (part 1 did not take one for the Moon).
+28. **Hazards tick once a second** with dt = 1 (the source's heartbeat dt sums the same); the toast clock is sim time.
+29. **Cargo, routes and the Orbital Dispatch run on sim seconds** (the source: the server clock); requests, worlds and
+    items iterate in a fixed order (world order, then item id). "Visited" worlds (the dispatch's and the logistics
+    beam's sources) are home, the planets of every visited area and every flown world. The Sun's yard shares Mercury's
+    store, so the dispatch and the beam never serve one of the two from the other.
+30. **The Dyson swarm's defence strikes the raiders and Grey Tide units on the player's area**, the only area whose
+    creatures move (the source's swarm defends against Versus raiders and escorts the player's raids; neither exists
+    yet). Its logistics run every 5 s exactly (the
+    source's 2 s loop made it every 6 s); Power Receivers read the swarm every tick (the source cached it for 2 s).
+    The swarm's strikes draw from their own seeded stream (`space.dyson.rng`).
+31. **The Observatory is single player**: the rival systems are derived from this kingdom on every look (each tech and
+    building kept or dropped by a hash of `space.obs.seed`), so they grow with the player; their outlines are their
+    kept buildings (the source's Studio rivals publish none); "Visits" and visiting in person wait for Versus, and the
+    crew is only the player.
+32. **ORRERY's logistics** (the finale's every-building logistics without hubs: Services/Logistics ORRERY_MOVES) are not
+    ported yet; its automatic Orbital Dispatch requests are.
+33. **The Starward Suit steps every sim tick** (5 Hz) where the source's loop runs at 4 Hz, with the same per-second
+    rates; its clocks are sim seconds.
+34. **Suit flight is a height over the flat map**: thrust, glide and falls change a number (studs over the ground or
+    the deck line) the way the source's client flight moves the character; the game walks the player at the pack's
+    speed (fly / 16 x the walk). A flier crosses the open space of the deck worlds but not water, buildings or the map
+    edge, and can't drift out of the world (the Lifeline's "drifting out" never fires). Falling with no charged
+    Lifeline Burner ends 500 studs down (Roblox's destroy height): a black-out, or back at the landing site with
+    survival off. The below-deck zone (Venus' furnace) is a height in the source: a flier no more than 20 studs under
+    the deck line is above it; a walker on an open-space cell is in it.
+35. **No flight anti-cheat**: the source's server sampler, strikes and thruster lock (`lockUntil`) are not needed in a
+    single-player sim (the field exists, nothing sets it).
+36. **Void Life Support's "asked" mark**: the source drains the air after Survival asked the suit for a Pressure Suit in
+    the last 2.5 s; here `suitProtects` is a pure question (views call it) and `stepSuit` checks the same condition
+    itself (an active damaging hazard the life support covers, with no carried suit, tech, filter or block for it).
+37. **Suit distances**: buildings and creatures at Config.CELL studs per cell (the combat scale); the deck line, the
+    yard's hub deck and the sounder at the area's studs per cell.
+38. **Suit weapons fire from the player** (escort drones are not separate bodies: `shot` events from the player); drone
+    timing uses the suit's own seeded stream (`space.suit.rng`). The Bot Cradle's jobs use `ghostBuild` (backpack, or
+    the store when near), refund removed buildings to the backpack and put harvested nodes there.
+39. **Blink Jets move the player in the sim** (up to 36 studs, stopping before water, solid buildings and the map edge;
+    open space only while flying); with no direction the dash goes the way you last moved.
+40. **The sounder's marks** are listed in the Suit window for 60 s (no minimap markers yet); its toast is a sim note.
+    Mag Clamps and the Headlamp only draw power (nothing floats away at this scale; no night light yet); the suit's
+    look, its EVA layer, drones and flames are not drawn yet. Cinematics are not a busy reason; Versus targets don't
+    exist. Flight is Shift held on its own (the source's held jump; Space pauses here); Recall is a button, as in the
+    source.
+41. **Planet terrain is drawn flat** (render only): the source's planet heights are painted. `mat:<key>` patches use
+    the world's material colours (WORLDS colors, then the terrain pair, then the home WorldGen or engine defaults; land
+    capped at 45% saturation by the art direction). Crater bowls are shaded (near wall dark, far wall and rim lit) and
+    Mercury's night and day sides are tinted either side of the terminator.
+42. **The sky past the map edge** (render only): the Moon and the planets fade into their sky (the haze at the
+    horizon, stars, the body from Planets `sky.inSky` hung past the north edge) instead of the source's skybox; the
+    Moon's edge was dark water in part 1. Venus' decks and the yard float over the void: Venus' cloud sea drifting far
+    below, and open space with the Sun's glare, are drawn under them. The minimap shows the same sky past the edge.
+43. **Colony Platforms draw as one floor**: touching platforms join into one deck with the trim round its outline
+    (the source places a deck part per platform); the platform sprite is only the build ghost. Platforms are kept out
+    of the building sort and the occupancy grid, and are picked after buildings.
+44. **The Dyson swarm is a picture**: glints on orbits round the yard's Sun, 8 to 520 of them as `units / max` grows,
+    coloured by the allocation; a complete swarm is a shell. Other skies show a faint band once `units > 0`. The
+    source builds 3D collectors.
+45. **Rockets per tier** in the launch and lane views are drawn from ROCKETS (shell, glow, trim; the scale capped at
+    1.5x on screen); the Warpship gets its warp ring and warp streaks; the destination grows in its own colours.
+46. **Plumes and ambience are particles** (render only): Europa's vapour, Triton's geysers (erupting in the vents
+    hazard's window of the sim-seconds cycle, as the hazard does), Mars' dust (thicker during the storm hazard),
+    Venus' acid, Titan's haze; thinned when reduce motion is on.
 
 ## Logistics: Drone Hubs, Roboports, blueprints, ghosts (the source's Services/Logistics and Services/Roboports)
 
@@ -507,15 +824,15 @@ Logistics deviations:
 
 - **Terraform bots** (`tbay`): they draw power and show `working` / `no_power`; terraforming is space content.
 - **Space part 2**: the planets beyond the Moon, platforms (`platform` kind refuses placement with "Not available in
-  this version"), the other `project` kinds (the Lunar Slipway is ported), the Dyson swarm (power receivers produce
-  their nominal output), the Warpship, the Observatory, suit modules.
+  this version"), the other `project` kinds (the Lunar Slipway is ported), the Warpship. (The Starward Suit is ported: see "Space part 2: the Starward Suit". The Dyson
+  swarm, Power Receivers, cargo and the Observatory are ported: see "Space part 2: interplanetary logistics".)
   `state.stores` is keyed by world and every building carries `world`, ready for more worlds.
-- **Off-world combat**: the Custodian and planet bosses, the space raid fleet, Versus raids (combat is paused away from
-  the home area; sailing and the Moon are ported: see "Areas, sailing and space part 1").
+- **Versus raids** (multiplayer): the raid fleet's Hangar is ported (O) but it flies only with a Versus raid; the
+  Handbook's "Raid a rival system" stays "later". Combat on every world is ported (see "Survival and combat").
   Buildings take no damage (the source's home-world combat never damages them either).
 - **Economy**: Sols are earned from chapters and the Market and buy Shop characters; no Robux products or paid boosts.
-- **Landmarks and regions**: reaching a landmark is external (deviation 4); statues and boss arenas are placed by
-  `statues.ts`.
+- **Landmarks and regions**: reaching a landmark is external (deviation 4); the home area's statues and boss sites are
+  placed by `statues.ts`; elsewhere bosses wait at their area's landmarks (`bossArena`).
 - **Multiplayer permissions** (`Config.PERMS`): one player.
 
 ## Tests
@@ -538,5 +855,20 @@ charging power, a save mid-flight continuing tick-identically, the Market, the R
 cancelling a merged craft entry), combat (`combat.test.ts`: vitals and eating, weapons and armour, blacking out,
 lions at night, prey, the Clinic, combat actives, palisades, the Watchtower, EMP mines, coilgun ammo, raids, Orrin
 and Søren, statues, the stone pulse and the dome, wardens and decoys, the Atlas, the Lancer rover and the exo,
-determinism and a save round trip). `GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
+determinism and a save round trip), combat on every world (`combat_space.test.ts`: the Custodian at moon_base and
+its defeat, a planet boss on its planet only, Corve in Cinderkeep and an old save's stand-in, Wynn coming to the
+player, a planet chapter's units on its planet with every kill counted, nothing hostile at home from a planet chapter,
+lions on the other Earth regions, hits, blacking out and waking on Mars and in India, decoys, save round trips and
+determinism), the raid fleet (`fleet.test.ts`: unit stats and tiers, the validate notes and caps, stock / take /
+restore, repairs, embark / settleHome / recall, reports, a save round trip, counters and stuns, deploy caps, drops,
+marching and guards, piloting and the report, determinism, the Colossus's stand-in damage, Solar Lance and scan),
+interplanetary logistics (`spaceops.test.ts`: rocket capacity and landing time,
+a route's timetable, editing and closing routes, story route counting, the Orbital Dispatch and its reserve, ORRERY's
+requests, the Interceptors' cut, a save round trip) and the endgame (`dyson.test.ts`: the allocation rules, collectors
+counted from every store, Power Receivers on the beam, defence strikes, the logistics beam, Swarm Builder Bots,
+completion, a save round trip, the Convergence Lab drawing kits from another world, the Observatory's rivals)
+and the Starward Suit (`suit.test.ts`: frames and swaps, grid rules, Sun Film by distance, reactors and cells, air
+and refills, the deflector, filters and the EVA kit on Mars and Ceres, cargo pods, thrust, glide and void flight,
+the dash, drones and the collar, Recall and the Lifeline Burner, the Bot Cradle, the sounder, a save round trip).
+`GUIDEBOT_FAR=1 npx vitest run tests/guidebot_far.test.ts` plays the Guide bot
 past 2.1 and prints where it stops.

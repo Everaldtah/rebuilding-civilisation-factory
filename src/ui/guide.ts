@@ -218,6 +218,12 @@ export class GuideCtl {
       case 'storeTake':
         ui.dispatch({ type: 'storeTake', item: a.item, n: a.n });
         break;
+      case 'storePut':
+        ui.dispatch({ type: 'storePut', item: a.item, n: a.n });
+        break;
+      case 'route':
+        if (!ui.dispatch({ type: 'routeCreate', from: a.from, to: a.to, item: a.item })) ui.openPanel('cargo');
+        break;
       case 'insert':
         if (ui.dispatch({ type: 'insert', uid: a.uid, item: a.item })) api.select(a.uid);
         break;
@@ -234,6 +240,12 @@ export class GuideCtl {
         break;
       case 'design':
         if (ui.dispatch({ type: 'setDesign', uid: a.uid, design: a.design })) api.select(a.uid);
+        break;
+      case 'rocket':
+        if (!ui.dispatch({ type: 'buildRocket', uid: a.uid })) ui.openPanel('travel');
+        break;
+      case 'warp':
+        ui.dispatch({ type: 'warpInstall', uid: a.uid });
         break;
       default:
         break;
@@ -403,6 +415,9 @@ export function lineCard(ui: Ui, l: GuideLine, w = ui.api.world): HTMLElement {
 }
 
 // ------------------------------------------------------------------------------------------------ first-time tips
+/** CSS px: the bottom of the journey HUD's top-centre block (compass 16-60, course line 68-100, key hints to ~122). */
+export const JOURNEY_HUD_BOTTOM = 124;
+
 interface TipDef {
   id: string;
   title: string;
@@ -483,9 +498,7 @@ export class Tips {
       h('div.row', null, h('span.hb-link.t-small', { onclick: () => { ui.setPrefs({ tips: false }); this.queue = []; this.close(); } }, 'Turn tips off'), h('div.grow'),
         h('button.btn', { style: 'height:28px', onclick: () => this.close() }, 'Got it')));
     this.el = h('div.plate.ftip.anim', { 'data-id': d.id }, h('div.pf', null, inner));
-    const { W } = ui.size();
-    this.el.style.left = `${Math.round(Math.min(352, W - 356))}px`;
-    this.el.style.top = '16px';
+    this.place();
     ui.layer.appendChild(this.el);
     const target = d.ring?.();
     if (target && target.offsetWidth > 0) {
@@ -497,6 +510,23 @@ export class Tips {
       ui.layer.appendChild(this.ring);
     }
     this.timer = 16;
+  }
+
+  /**
+   * Where the tip sits: top left, right of the HUD column. Aboard the Lodestar or a rocket the journey HUD (compass,
+   * course line, key hints: render/journey.ts, drawn in CSS px down to ~122 px) owns the top centre, so the tip moves
+   * below it.
+   */
+  private place(): void {
+    if (!this.el) return;
+    const ui = this.ui;
+    const { W } = ui.size();
+    const S = ui.api.world.state;
+    const top = S.sea || S.voyage ? Math.ceil(JOURNEY_HUD_BOTTOM / ui.scale) + 8 : 16;
+    const left = `${Math.round(Math.min(352, W - 356))}px`;
+    const t = `${top}px`;
+    if (this.el.style.left !== left) this.el.style.left = left;
+    if (this.el.style.top !== t) this.el.style.top = t;
   }
 
   close(): void {
@@ -512,6 +542,8 @@ export class Tips {
       if (this.queue.length && !this.blocked()) this.next();
       return;
     }
+    // boarding / landing while a tip shows: keep it clear of the journey HUD
+    this.place();
     // the ring marks a HUD piece: not while a window covers it
     if (this.ring && !this.hidden) {
       const v = this.ui.windowOpen ? 'hidden' : '';

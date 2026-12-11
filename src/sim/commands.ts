@@ -9,6 +9,7 @@ import { spawnAt } from './creatures';
 import { rearm } from './defenses';
 import { bagAdd, bagCount, bagRoom, bagTake, nearStore, storeAdd, storeCount, storeTake } from './inventory';
 import { cureMech, deploy, enter, exitMech, fire, mechAbility, mechBlocked, recall, repairMech, stowMech } from './mechs';
+import { fleetLoad, fleetRepair, fleetSeen } from './fleet';
 import { markModsDirty } from './mods';
 import { assign, buyChar, recruit, useAbility } from './people';
 import { chooseResearch, completeTech, experiment, recheckResearch, unqueueResearch } from './research';
@@ -25,7 +26,12 @@ import { pushUndo, undo } from './undo';
 import { setDesign } from './projects';
 import { helm, putBack, sail } from './sea';
 import { travel } from './travel';
-import { abortFlight, launch, steer } from './voyage';
+import { tubeLink, tubeRoute, tubeRouteDelete, tubeRouteEdit, tubeUnlink } from './tubes';
+import { abortFlight, buildRocket, launch, steer, warpInstall } from './voyage';
+import { suitDash, suitLifeline, suitMove, suitPing, suitPlace, suitPulse, suitRecall, suitTake, suitThrust, suitToggle, suitUnwear, suitWear } from './suit';
+import { launchCargo, routeCreate, routeDelete, routeEdit, setRequest } from './spaceops';
+import { setAlloc } from './dyson';
+import { setObsPrivacy } from './observatory';
 import type { Result } from './types';
 import { BELTISH, def, notify, type UndoEntry, type World } from './world';
 
@@ -97,6 +103,10 @@ export type Command =
   | { type: 'repairMech'; bay: string; index: number }
   | { type: 'stowMech'; bay: string; index: number }
   | { type: 'cureMech'; vid?: string }
+  // the raid fleet's Hangar (fleet.ts): a loadout { unit: n }, a repair, the Hangar opened
+  | { type: 'fleetLoad'; manifest: Record<string, number> }
+  | { type: 'fleetRepair'; unit: string }
+  | { type: 'fleetSeen' }
   // sailing + space part 1 (sea.ts, travel.ts, voyage.ts, projects.ts)
   | { type: 'sail'; dest?: string }
   | { type: 'helm'; order?: number; rudder?: number; dest?: string | null }
@@ -105,7 +115,37 @@ export type Command =
   | { type: 'launch'; to: string }
   | { type: 'steer'; x: number; y: number }
   | { type: 'abortFlight' }
-  | { type: 'setDesign'; uid: string; design: string | null; repeat?: boolean };
+  | { type: 'setDesign'; uid: string; design: string | null; repeat?: boolean }
+  // space part 2 (voyage.ts rockets + the Warpship)
+  | { type: 'buildRocket'; uid: string }
+  | { type: 'warpInstall'; uid: string }
+  // the Starward Suit (suit.ts; the source's ("suit", action, ...) requests; grid indices are 0-based)
+  | { type: 'suitWear'; id: string }
+  | { type: 'suitUnwear' }
+  | { type: 'suitPlace'; m: string; x: number; y: number; r?: number }
+  | { type: 'suitMove'; i: number; x: number; y: number; r?: number }
+  | { type: 'suitTake'; i: number }
+  | { type: 'suitToggle'; m: string; on: boolean }
+  | { type: 'suitThrust'; on: boolean }
+  | { type: 'suitDash'; dx?: number; dz?: number }
+  | { type: 'suitPulse' }
+  | { type: 'suitPing' }
+  | { type: 'suitRecall' }
+  | { type: 'suitLifeline' }
+  // transit tubes (tubes.ts)
+  | { type: 'tubeLink'; uid: string; world: string }
+  | { type: 'tubeUnlink'; uid: string }
+  | { type: 'tubeRoute'; from: string; to: string; item: string; rate: number }
+  | { type: 'tubeRouteEdit'; id: string; rate: number }
+  | { type: 'tubeRouteDelete'; id: string }
+  // interplanetary logistics, the Dyson swarm, the Observatory (spaceops.ts, dyson.ts, observatory.ts)
+  | { type: 'cargoLaunch'; pad: string; to: string; cargo: Record<string, number> }
+  | { type: 'routeCreate'; from: string; to: string; item: string; perTrip?: number; ships?: number; ship?: string }
+  | { type: 'routeEdit'; id: string; perTrip?: number | null; ships?: number | null }
+  | { type: 'routeDelete'; id: string }
+  | { type: 'setRequest'; world: string; item: string; min: number | null }
+  | { type: 'dysonAlloc'; energy: number; defense: number; logistics: number }
+  | { type: 'obsPrivacy'; on: boolean };
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: string): Result<never> => ({ ok: false, error });
@@ -331,6 +371,9 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'repairMech': return repairMech(w, c.bay, c.index);
     case 'stowMech': return stowMech(w, c.bay, c.index);
     case 'cureMech': return cureMech(w, c.vid);
+    case 'fleetLoad': return fleetLoad(w, c.manifest);
+    case 'fleetRepair': return fleetRepair(w, c.unit);
+    case 'fleetSeen': return fleetSeen(w);
     case 'sail': return sail(w, c.dest);
     case 'helm': return helm(w, c.order, c.rudder, c.dest);
     case 'putBack': return putBack(w);
@@ -339,6 +382,32 @@ export function apply(w: World, c: Command): Result<unknown> {
     case 'steer': return steer(w, c.x, c.y);
     case 'abortFlight': return abortFlight(w);
     case 'setDesign': return setDesign(w, c.uid, c.design, c.repeat);
+    case 'buildRocket': return buildRocket(w, c.uid);
+    case 'warpInstall': return warpInstall(w, c.uid);
+    case 'suitWear': return suitWear(w, c.id);
+    case 'suitUnwear': return suitUnwear(w);
+    case 'suitPlace': return suitPlace(w, c.m, c.x, c.y, c.r ?? 0);
+    case 'suitMove': return suitMove(w, c.i, c.x, c.y, c.r ?? 0);
+    case 'suitTake': return suitTake(w, c.i);
+    case 'suitToggle': return suitToggle(w, c.m, c.on);
+    case 'suitThrust': return suitThrust(w, c.on);
+    case 'suitDash': return suitDash(w, c.dx ?? 0, c.dz ?? 0);
+    case 'suitPulse': return suitPulse(w);
+    case 'suitPing': return suitPing(w);
+    case 'suitRecall': return suitRecall(w);
+    case 'suitLifeline': return suitLifeline(w);
+    case 'tubeLink': return tubeLink(w, c.uid, c.world);
+    case 'tubeUnlink': return tubeUnlink(w, c.uid);
+    case 'tubeRoute': return tubeRoute(w, c.from, c.to, c.item, c.rate);
+    case 'tubeRouteEdit': return tubeRouteEdit(w, c.id, c.rate);
+    case 'tubeRouteDelete': return tubeRouteDelete(w, c.id);
+    case 'cargoLaunch': return launchCargo(w, c.pad, c.to, c.cargo);
+    case 'routeCreate': return routeCreate(w, c.from, c.to, c.item, c.perTrip, c.ships, c.ship);
+    case 'routeEdit': return routeEdit(w, c.id, c.perTrip, c.ships);
+    case 'routeDelete': return routeDelete(w, c.id);
+    case 'setRequest': return setRequest(w, c.world, c.item, c.min);
+    case 'dysonAlloc': return setAlloc(w, c.energy, c.defense, c.logistics);
+    case 'obsPrivacy': return setObsPrivacy(w, c.on);
     default: {
       const never: never = c;
       return fail(`Unknown command ${(never as { type: string }).type}`);

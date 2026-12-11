@@ -11,7 +11,7 @@ import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
 
 export type PanelId = 'craft' | 'tech' | 'building' | 'inventory' | 'map' | 'menu' | 'build' | 'storehouse' | 'settings'
-  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel';
+  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel' | 'cargo' | 'dyson' | 'observatory' | 'suit' | 'fleet';
 
 /**
  * Typed hooks for sound (no audio ships yet): the game and the UI emit these on the 'audio' event; a sound layer
@@ -81,6 +81,8 @@ export interface OverviewInfo {
   chart: HTMLCanvasElement;
   width: number;
   height: number;
+  /** the colour past the map edge (open sea, or the sky on the Moon and the planets) */
+  backdrop?: string;
 }
 
 export interface FrameInfo {

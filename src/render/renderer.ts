@@ -30,8 +30,9 @@ import { drawProceduralArm, haloText } from './procedural';
 import { COMPASS, DIR, HAND_H, HEIGHT_PX, P } from './projection';
 import { Scene, type RB, type RN } from './scene';
 import { ShadowLayer, type ShadowObj } from './shadows';
+import { drawAmbience, drawPlumes, Sky, type SwarmView } from './sky';
 import { ctx2d, drawOverlay, frameCell, makeCanvas, resetMipBudget, type Sprite, type SpriteStore } from './sprites';
-import { type TerrainPalette, Terrain } from './terrain';
+import { PLATFORM_PAL, type TerrainPalette, Terrain } from './terrain';
 import { WaterFx } from './water';
 
 /** Name-tag / stand-in colour for people the crowd gives no role colour. */
@@ -157,6 +158,10 @@ export interface FrameState {
   logistics?: LogisticsDraw;
   /** creatures, statues, machines, telegraph rings (src/render/combat.ts) */
   combat?: CombatDraw;
+  /** the Dyson swarm (sim dysonView): collectors round the yard's Sun, a faint ring in other skies (render/sky.ts) */
+  dyson?: SwarmView;
+  /** the world clock in whole sim seconds (periodic hazards: Triton's geysers, Mars' dust storm); default: the render clock */
+  simSec?: number;
 }
 
 export interface RenderStats {
@@ -204,6 +209,9 @@ export class Renderer {
   private drawn: RB[] = [];
   /** animated water over the terrain (needs sprites.json `_terrain.waterAnim` or `waterNormal`; off without both) */
   readonly water: WaterFx;
+  /** the sky past the map edge and under the void (planets and the Moon; Earth's regions have the open sea) */
+  readonly sky: Sky;
+  private floorSig = -1;
   private waterNormalUrl = '';
   /** people and the player prepared for this frame, sorted by y */
   private actors: Actor[] = [];
@@ -231,7 +239,11 @@ export class Renderer {
     this.terrain = new Terrain(map, pal);
     this.scene = new Scene(store, defs, items, map.width);
     this.shadows = new ShadowLayer(map.width, map.height);
-    this.water = new WaterFx(this.terrain.waterCells, map.width, map.height);
+    const sh = pal?.sheen;
+    this.water = new WaterFx(this.terrain.waterCells, map.width, map.height, {
+      outside: this.terrain.edge === 'sea', rgb: sh?.rgb, speed: sh?.speed, strength: sh?.strength,
+    });
+    this.sky = new Sky(pal?.look, map.width, map.height, this.terrain.edge);
     if (store.terrain) {
       this.terrainVersion = store.terrain.version;
       this.terrain.useMaterials(store.terrain.tiles, store.terrain.trans);
@@ -301,6 +313,19 @@ export class Renderer {
     }
     this.shadows.set(list);
     this.terrain.setNodeCells(nodeCells);
+    // Colony Platforms: the terrain bakes them into its chunks as one deck
+    let fsig = this.scene.floors.length;
+    for (const f of this.scene.floors) fsig = (Math.imul(fsig, 31) + f.cz * this.terrain.w + f.cx) | 0;
+    if (fsig !== this.floorSig) {
+      this.floorSig = fsig;
+      const floor = new Uint8Array(this.terrain.w * this.terrain.h);
+      for (const f of this.scene.floors) {
+        for (let x = f.cx; x < f.cx + f.w; x++) {
+          for (let z = f.cz; z < f.cz + f.d; z++) if (x >= 0 && z >= 0 && x < this.terrain.w && z < this.terrain.h) floor[z * this.terrain.w + x] = 1;
+        }
+      }
+      this.terrain.setFloors(floor);
+    }
     // decoratives are trampled under buildings
     const occ = new Uint8Array(this.terrain.w * this.terrain.h);
     let sig = 0;
@@ -359,7 +384,11 @@ export class Renderer {
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = 'medium';
+    // Bilinear without mipmaps: sprites come from their nearest mip level (TERRAIN / MIP_LEVELS, at most 1.5x apart),
+    // so no blit downscales by more than 1.5x. 'medium' makes Skia mipmap the source canvas on every blit, which in
+    // software raster cost ~10 ms a frame at zooms between two levels (space part 2 Moon-base finding). Blits that
+    // shrink further (procedural bodies, combat.ts) ask for 'medium' themselves.
+    g.imageSmoothingQuality = 'low';
     resetMipBudget(10);
     if (f.journey) {
       drawJourney(g, W, H, cam.dpr, f.journey, f.now);
@@ -380,6 +409,7 @@ export class Renderer {
     const k = s / P;
     const hp = HEIGHT_PX * k;
     const now = f.now;
+    this.sky.drawBack(g, ox, oy, s, W, H, now, ui, f.dyson);
     this.terrain.draw(g, ox, oy, s, W, H, 3, now);
     this.water.draw(g, ox, oy, s, W, H, now, cam.zoom);
     const t1 = performance.now();
@@ -552,8 +582,10 @@ export class Renderer {
       }
       g.globalAlpha = 1;
     }
-    // ---------------------------------------------------------------- smoke
-    const nPart = particles ? drawSmoke(g, this.smoke, now, s) : 0;
+    // ---------------------------------------------------------------- smoke, plumes, the world's ambience
+    let nPart = particles ? drawSmoke(g, this.smoke, now, s) : 0;
+    nPart += drawPlumes(g, this.sky.look, this.terrain.w, this.terrain.h, ox, oy, s, W, H, now, f.simSec ?? now);
+    if (particles) nPart += drawAmbience(g, this.sky.look, W, H, now, ui, f.simSec ?? now);
     this.cfx.drawAir(g, ox, oy, s, now, ui);
     // ---------------------------------------------------------------- logistics (night, ghosts, drones, robots)
     if (f.logistics) drawLogistics(g, f.logistics, this, ox, oy, s, hp, ui, now, W, H);
@@ -768,6 +800,13 @@ export class Renderer {
   private drawOverlays(g: CanvasRenderingContext2D, f: FrameState, ox: number, oy: number, s: number, hp: number, ui: number): void {
     const sel = f.selectedUid ? this.scene.byUid.get(f.selectedUid) : undefined;
     const hov = f.hoverUid && f.hoverUid !== f.selectedUid ? this.scene.byUid.get(f.hoverUid) : undefined;
+    // a Colony Platform marked for removal (floors are baked into the terrain, so no brightness filter on them)
+    const rem = f.removing ? this.scene.byUid.get(f.removing) : undefined;
+    if (rem?.kind === 'platform') {
+      const [x, y, w, h] = this.footRect(rem.cx, rem.cz, rem.w, rem.d, ox, oy, s);
+      g.fillStyle = 'rgba(12,12,16,0.4)';
+      g.fillRect(x, y, w, h);
+    }
     for (const [b, color] of [[hov, 'rgba(244,197,122,0.75)'], [sel, AMBER[300]]] as const) {
       if (!b) continue;
       const [x, y, w, h] = this.footRect(b.cx, b.cz, b.w, b.d, ox, oy, s);
@@ -984,6 +1023,13 @@ export class Renderer {
   // ------------------------------------------------------------------------------------------------ map view
   private drawChart(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, W: number, H: number, f: FrameState): void {
     this.terrain.drawChart(g, ox, oy, s, W, H);
+    // Colony Platforms: the deck under everything
+    g.fillStyle = PLATFORM_PAL[1];
+    for (const b of this.scene.floors) {
+      const [x, y, w, h] = this.footRect(b.cx, b.cz, b.w, b.d, ox, oy, s);
+      if (x > W || y > H || x + w < 0 || y + h < 0) continue;
+      g.fillRect(x, y, w, h);
+    }
     for (const b of this.scene.buildings) {
       const [x, y, w, h] = this.footRect(b.cx, b.cz, b.w, b.d, ox, oy, s);
       if (x > W || y > H || x + w < 0 || y + h < 0) continue;
@@ -1049,7 +1095,8 @@ export class Renderer {
     }
     const cx = Math.floor((dx - ox) / s);
     const cz = Math.floor((dy - oy) / s);
-    return this.scene.grid.get(cz * this.terrain.w + cx)?.uid;
+    // then the floor under the cursor: a Colony Platform
+    return (this.scene.grid.get(cz * this.terrain.w + cx) ?? this.scene.floorGrid.get(cz * this.terrain.w + cx))?.uid;
   }
 
   /**

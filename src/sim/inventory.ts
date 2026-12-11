@@ -2,12 +2,17 @@
 import type { Counts } from '../data/types';
 import { distToStorehouse } from './buildings';
 import { mods } from './mods';
+import { storeWorldOf } from './planets';
+import { suitExtraSlots } from './suit';
 import { radioReach } from './specials';
 import { homeWorld, planetOf, type World } from './world';
 
-/** The store a world or area draws on: every Earth region shares the Earth store (Kingdom stores are per world). */
+/**
+ * The store a world or area draws on: every Earth region shares the Earth store (Kingdom stores are per world); the
+ * Sun's Dyson yard keeps Mercury's (Planets storeAt).
+ */
 export function storeKey(w: World, area: string): string {
-  return planetOf(w, area);
+  return storeWorldOf(planetOf(w, area));
 }
 
 export function store(w: World, world: string): Counts {
@@ -56,7 +61,7 @@ export function nearStore(w: World): boolean {
 export function bagSlots(w: World): number {
   const cfg = w.db.data.config;
   const extra = (w.state.player.bag['satchel'] ?? 0) > 0 ? cfg.SATCHEL_SLOTS : 0;
-  return cfg.BAG_SLOTS + extra + (mods(w)['backpack'] ?? 0);
+  return cfg.BAG_SLOTS + extra + (mods(w)['backpack'] ?? 0) + suitExtraSlots(w);
 }
 
 export function bagUsed(w: World): number {

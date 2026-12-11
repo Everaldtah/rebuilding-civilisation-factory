@@ -32,9 +32,10 @@ export function sailTo(w: World, dest: string, maxSeconds = 1200): number {
 
 /** Flies the rocket at the next gate until it lands or turns back. Returns 'land' | 'turned' | 'timeout'. */
 export function flyCourse(w: World, maxSeconds = 600): 'land' | 'turned' | 'timeout' {
+  const to = voyageView(w)?.to ?? 'moon';
   for (let i = 0; i < maxSeconds * w.db.hz; i++) {
     const v = voyageView(w);
-    if (!v) return w.state.travel?.flown['moon'] && w.state.player.world === 'moon' ? 'land' : 'turned';
+    if (!v) return w.state.travel?.flown[to] && w.state.player.world === to ? 'land' : 'turned';
     if (v.phase === 'flight' && v.next) {
       // aim: yaw / pitch toward the gate, as a fraction of the 70-degree stick
       const yaw = Math.atan2(v.next.dx, Math.max(v.next.dd, 1));
