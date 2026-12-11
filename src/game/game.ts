@@ -1544,7 +1544,7 @@ export class Game {
     const rd = this.versus?.draw(this.cam.zoom);
     if (rd) {
       const av = this.painted(this.avatarSheet(rd.world, false), worn, rd.side);
-      rd.avatar = { sprite: av.sprite, fallbacks: av.fallbacks };
+      rd.avatar = { sprite: av.sprite, fallbacks: av.fallbacks, ...(looks ? { looks } : {}) };
       fs.raid = rd;
       this.player.target = undefined;
       this.route = undefined;

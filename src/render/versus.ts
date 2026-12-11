@@ -16,6 +16,7 @@ import { paletteOf } from './areas';
 import { DYING_SECS, drawBar, drawTinted, hasLens, type CombatFx, type MechDraw, type UnitDraw } from './combat';
 import { drawSmoke, emitterKind, type SmokeSource } from './fx';
 import type { Snap } from './interp';
+import type { PlayerLooks } from './looks';
 import { hash3, valueNoise } from './noise';
 import { haloText } from './procedural';
 import { HEIGHT_PX, P } from './projection';
@@ -152,7 +153,7 @@ export interface RaidDraw {
   /** effects with their age (seconds) */
   fx: { fx: RaidFx; age: number }[];
   /** my avatar's sheet (game.ts avatarSheet for the arena's world) */
-  avatar?: { sprite: string; fallbacks: string[] };
+  avatar?: { sprite: string; fallbacks: string[]; looks?: PlayerLooks };
 }
 
 /** The arena's own layers, drawn by the arena renderer between its passes (renderer.ts). */
@@ -476,6 +477,7 @@ export class RaidView {
         f.player = {
           x: X(fi.x), z: X(fi.z), facing: fi.facing, walking: fi.moving, working: !fi.moving && fi.shotAgo !== undefined && fi.shotAgo < 0.6,
           sprite: d.avatar?.sprite ?? 'villager', fallbacks: d.avatar?.fallbacks ?? [], band: TEAM[fi.side],
+          ...(d.avatar?.looks ? { looks: d.avatar.looks } : {}),
         };
         continue;
       }
