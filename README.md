@@ -6,7 +6,8 @@ swarm: gather by hand, then automate with belts, inserters, machines, power netw
 This is the PC/web edition of the Roblox game *Rebuilding Civilisation*, with the same content (129 buildings,
 474 items, 429 recipes, 250 technologies, 13 science packs, 20 story arcs) and its own pre-rendered art.
 
-**Status:** in development. Not released yet.
+**Status:** early access. Version 0.1.0 for Windows was released on 2026-12-11 (tag `v0.1.0`). It runs offline:
+Versus and store purchases need Zenith.net sign-in, which comes in a later update.
 
 ## What works today
 - Deterministic simulation at 5 ticks a second: belts, splitters, underground belts, inserters, unloaders, chests,
@@ -16,8 +17,13 @@ This is the PC/web edition of the Roblox game *Rebuilding Civilisation*, with th
 - Full UI: HUD, quickbar, minimap, inventory and hand-crafting, storehouse, machine windows, build menu, Knowledge
   (tech tree), map, save/load slots, settings, title screen.
 - Guide and Handbook, story chapters and dialogue, recruitable characters who walk to and work at buildings.
+- Drones, Roboport networks, blueprints and ghosts; combat (creatures, raiders, defences, mechs, bosses); sailing;
+  space (the Moon, the planets, the suit, platforms, the Warpship, the Dyson swarm and the fleet).
+- Versus raids and Alliance Wars (tested against a local stand-in server), and the store (cosmetics and
+  conveniences; looks drawn in the world; no live payments yet).
+- Windows desktop app (Electron): NSIS installer and portable zip, see `desktop/README.md`.
 
-Not ported yet: drones and blueprints (in progress), combat, sailing, space, Versus, the store.
+Everything from the Roblox edition is ported. Characters are placeholders until their final models arrive.
 
 ## Run it
 ```sh

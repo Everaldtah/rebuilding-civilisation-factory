@@ -74,3 +74,7 @@ until more of the game is ported (combat, sailing, space, Versus). Ask the owner
   only after the owner says yes.
 - Workshop Boost is not sold on its own (it falls below the payment fee floor): it is bundled into a pack.
 - Store prices: the draft USD prices stay until the owner sends their own. Do not present them as final.
+- 2026-12-11: the owner approved the release. Version 0.1.0 (commit 46c6567, tag v0.1.0, offline build) is published:
+  the installer on the R2 public bucket under rebuilding-civilisation/factory/, the game page with its Download
+  button on the games site, and a Zenith.net launcher listing. Versus and the store going live on production is a
+  separate owner decision (staging first, as above).
