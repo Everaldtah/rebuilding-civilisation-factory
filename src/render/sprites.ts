@@ -254,6 +254,32 @@ export class Sheet {
     return t;
   }
 
+  /**
+   * The images this sheet draws from, for copies made pixel by pixel (render/looks.ts): the original (k = 1), then the
+   * shipped levels (`lo`, k < 1). Built levels are left out: a copy builds its own from its images.
+   */
+  sources(): { k: number; img: CanvasImageSource }[] {
+    return [{ k: 1, img: this.src }, ...[...this.authored.values()].map((m) => ({ k: m.k, img: m.img }))];
+  }
+
+  /**
+   * The same frame grid drawn from other images of the same sizes, one per sources() entry in its order; a null
+   * shipped level is dropped (the copy scales that level down from its original instead).
+   */
+  withSources(imgs: (CanvasImageSource | null)[]): Sheet {
+    const t = new Sheet(imgs[0] ?? this.src, this.w, this.h, this.fw, this.fh, this.cols, this.rows, this.at);
+    t.ppc = this.ppc;
+    let i = 1;
+    for (const [L, m] of this.authored) {
+      const img = imgs[i++];
+      if (!img) continue;
+      const copy: Mip = { ...m, img };
+      t.mips.set(L, copy);
+      t.authored.set(L, copy);
+    }
+    return t;
+  }
+
   /** The image to draw at zoom s (px per cell, in 64 px sheet terms); builds the cached level if the budget allows. */
   pick(s: number): Mip {
     const L = levelFor(s);
@@ -706,9 +732,20 @@ export class SpriteStore {
 
   /** A loaded real sprite, or undefined (a lazy sheet starts loading on its first call). */
   get(id: string): Sprite | undefined {
-    const sp = this.loaded.get(id);
+    const sp = this.loaded.get(id) ?? this.derived.get(id);
     if (!sp && this.lazy.size > 0) this.wake(id);
     return sp;
+  }
+
+  /** sprites made at runtime from loaded ones (render/looks.ts: a suit in a paint, the Lodestar in a livery) */
+  private derived = new Map<string, Sprite>();
+
+  /**
+   * Adds (or replaces) a sprite made at runtime from loaded sheets, under an id no sprites.json entry uses: get(id)
+   * answers it like a loaded sheet. Listeners are not told (nothing drawn from sprites.json changed).
+   */
+  derive(id: string, sp: Sprite): void {
+    this.derived.set(id, sp);
   }
 
   has(id: string): boolean {

@@ -158,6 +158,8 @@ export interface GameEvents {
   audio: AudioCue;
   /** a portrait finished loading */
   portraits: null;
+  /** a store card's art may have become drawable (storeArt) */
+  storeart: null;
   /** Versus connected (src/game/versus.ts) */
   versus: VersusLink;
 }
@@ -286,6 +288,8 @@ export interface GameApi {
   highlightPerson(key: string | undefined): void;
   /** Square portrait of a character (head and shoulders from its sheet), undefined while loading. */
   portrait(id: string, px: number): HTMLCanvasElement | undefined;
+  /** A store product's card art (src/game/storecards.ts), `px` CSS px square; undefined until it can be drawn. */
+  storeArt(key: string, px: number): HTMLCanvasElement | undefined;
   /** Emits a sound hook (UI-side cues: dialogue lines, panels, clicks). */
   cue(c: AudioCue): void;
 

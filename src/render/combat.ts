@@ -2,7 +2,7 @@
 // (art/REQUESTS.md lists them) creatures, raiders and machines are drawn procedurally; human bosses use their character
 // sheets. Creatures, statues and machines join the y-sorted actor pass; telegraph rings and decoys sit on the ground;
 // shots, blasts and the player's hurt / stone tint are short-lived effects fed by sim events (CombatFx).
-import { AMBER, FONT, mix, rgba, SLATE, STATE, TEXT, VIOLET, WORLD } from '../ui/tokens';
+import { AMBER, FONT, hexRgb, mix, rgba, SLATE, STATE, TEXT, VIOLET, WORLD } from '../ui/tokens';
 import { hash3 } from './noise';
 import { charFrame, charRow, charSheet, drawFigure, figureColours, isCharSheet, type Actor, type Anim } from './people';
 import { haloText } from './procedural';
@@ -43,6 +43,8 @@ export interface UnitDraw {
   shield?: boolean;
   /** a person sheet without an `attack` anim swings its `work` anim instead (Versus fighters) */
   workSwing?: boolean;
+  /** a team band across the chest in this colour (Versus fighters: drawBand) */
+  band?: string;
 }
 
 /** A standing (stilled) statue; `open` = it can be revived now. */
@@ -299,6 +301,7 @@ export function drawCombatActor(g: CanvasRenderingContext2D, a: Actor, s: number
     if (fade < 1) g.globalAlpha = fade;
     a.sp.sheet.draw(g, a.col, a.sheetRow, a.x, a.y, a.sp.e.anchorX, a.sp.e.anchorY, s * sc);
     if (fade < 1) g.globalAlpha = 1;
+    if (u.band && u.dyingAgo === undefined) drawBand(g, a.sp, a.col, a.sheetRow, a.x, a.y, s * sc, u.band);
     if (flash > 0) drawTinted(g, a.sp, a.col, a.sheetRow, a.x, a.y, s * sc, '#FFFFFF', 0.9, flash * 0.75);
   } else {
     drawUnitBody(g, a, u, s, now, flash);
@@ -788,6 +791,92 @@ export function drawTinted(g: CanvasRenderingContext2D, sp: Sprite, col: number,
   g.drawImage(c, Math.round(x - sp.e.anchorX * scale), Math.round(y - sp.e.anchorY * scale), c.width * scale, c.height * scale);
   g.imageSmoothingQuality = q;
   g.globalAlpha = prev;
+}
+
+// ------------------------------------------------------------------------------------------------ team bands
+const bandCache = new Map<string, HTMLCanvasElement | null>();
+/** the band: this share of the figure's height above its feet (the chest), and how far its colour follows the shading */
+export const BAND = { from: 0.585, to: 0.7, shade: 0.9 } as const;
+
+/**
+ * A team band (art/REQUESTS.md 17 raider_player / defender_player): the frame's own pixels in a strip across the chest,
+ * recoloured in the team colour with their shading kept, cached per frame. Made at run time from whatever sheet the
+ * figure wears (villager, the player's avatar, the EVA and Starward suits, store suit looks), so it fits every anim and
+ * facing with no sheet of its own.
+ */
+export function drawBand(g: CanvasRenderingContext2D, sp: Sprite, col: number, row: number, x: number, y: number, s: number,
+  color: string, alpha = 1): void {
+  const key = `${sp.id}:${col}:${row}:${color}`;
+  let c = bandCache.get(key);
+  if (c === undefined) {
+    c = makeBand(sp, col, row, color);
+    if (bandCache.size > 600) bandCache.clear();
+    bandCache.set(key, c);
+  }
+  if (!c) return;
+  const scale = s / sp.sheet.ppc;
+  const prev = g.globalAlpha;
+  g.globalAlpha = prev * alpha;
+  const q = g.imageSmoothingQuality;
+  if (scale < 0.67) g.imageSmoothingQuality = 'medium';
+  g.drawImage(c, Math.round(x - sp.e.anchorX * scale), Math.round(y - sp.e.anchorY * scale), c.width * scale, c.height * scale);
+  g.imageSmoothingQuality = q;
+  g.globalAlpha = prev;
+}
+
+/** The band rows of a frame: [y0, y1] in frame px for a figure whose top row is `top` and feet are at `feet`. */
+export function bandRows(top: number, feet: number): [number, number] {
+  const tall = feet - top;
+  return [feet - tall * BAND.to, feet - tall * BAND.from];
+}
+
+/** The band canvas of one frame (null: no figure in it). */
+function makeBand(sp: Sprite, col: number, row: number, color: string): HTMLCanvasElement | null {
+  const fw = Math.ceil(sp.e.frameW);
+  const fh = Math.ceil(sp.e.frameH);
+  const c = makeCanvas(fw, fh);
+  const cg = ctx2d(c);
+  sp.sheet.draw(cg, col, row, sp.e.anchorX, sp.e.anchorY, sp.e.anchorX, sp.e.anchorY, sp.sheet.ppc);
+  let img: ImageData;
+  try {
+    img = cg.getImageData(0, 0, fw, fh);
+  } catch {
+    return null;
+  }
+  const px = img.data;
+  const feet = Math.min(fh - 1, Math.round(sp.e.anchorY));
+  // the figure's top: the first row above the feet with a solid pixel
+  let top = -1;
+  for (let yy = 0; yy < feet && top < 0; yy++) {
+    for (let xx = 0; xx < fw; xx++) {
+      if (px[(yy * fw + xx) * 4 + 3]! > 160) {
+        top = yy;
+        break;
+      }
+    }
+  }
+  if (top < 0 || feet - top < 12) return null;
+  const [y0, y1] = bandRows(top, feet);
+  const [tr, tg, tb] = hexRgb(color);
+  for (let yy = 0; yy < fh; yy++) {
+    // a soft one-pixel edge top and bottom
+    const k = Math.max(0, Math.min(1, yy + 1 - y0, y1 - yy));
+    for (let xx = 0; xx < fw; xx++) {
+      const i = (yy * fw + xx) * 4;
+      if (k <= 0 || px[i + 3] === 0) {
+        px[i + 3] = 0;
+        continue;
+      }
+      const lum = (0.299 * px[i]! + 0.587 * px[i + 1]! + 0.114 * px[i + 2]!) / 255;
+      const m = 1 - BAND.shade + BAND.shade * Math.min(1.25, 0.35 + lum * 1.4);
+      px[i] = Math.min(255, tr * m);
+      px[i + 1] = Math.min(255, tg * m);
+      px[i + 2] = Math.min(255, tb * m);
+      px[i + 3] = px[i + 3]! * k;
+    }
+  }
+  cg.putImageData(img, 0, 0);
+  return c;
 }
 
 /** The player turned to stone: the avatar's frame in ash-violet (procedural figure: stone colours). */

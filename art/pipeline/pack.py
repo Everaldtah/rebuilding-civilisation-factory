@@ -74,6 +74,8 @@ def pack_id(i, entries, trim=True):
     if not os.path.exists(mp):
         return None
     m = json.load(open(mp))
+    if (m.get("extra") or {}).get("mask"):
+        return None                       # material-ID masks (rc/b_looks.py) are packed by looks_pack.py
     if m.get("rig") == "icon":
         return pack_icon(i, d, m, entries)
     ss = m.get("ss", 2)

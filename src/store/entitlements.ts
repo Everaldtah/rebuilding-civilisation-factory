@@ -156,11 +156,11 @@ export function applyPaid(e: EntDoc, p: Product, rx: string, now: number, test =
     for (const id of fresh) e.own[id] = rx;
     if (fresh.length > 0) g.own = fresh;
   }
-  if (p.grant.workshop) {
-    // a consumable: every purchase adds its time
+  if (p.grant.workshop && (p.consumable || !dup)) {
+    // a consumable adds its time on every purchase; a pack that bundles boost time gives it once, with the pack
     e.bank.workshop += p.grant.workshop;
     g.workshop = p.grant.workshop;
-    dup = false;
+    if (p.consumable) dup = false;
   }
   const s: RxState = dup ? 'duplicate' : 'granted';
   e.rx[rx] = { key: p.key, t: now, s, g, ...(test ? { test: true } : {}) };

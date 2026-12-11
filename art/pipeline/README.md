@@ -23,6 +23,7 @@ height caps, belts, terrain).
 | `terrain_tiles.py` | numpy: terrain materials 512 x 512, detail variants, water normal map, transition masks (`_terrain` block) |
 | `space_tiles.py` | numpy: `stars_tile`, `body_moon`, `body_earth`, `ship_wake` (voyage group) |
 | `planet_bodies.py` | numpy: lane destination discs `body_<dest>` (the giant planet behind its moon), `sky_body_*`, `sun_disc` / `sun_glare`, `warp_streaks`, Venus' `cloud_sea` layers |
+| `raid_fx.py` | numpy: the raid arena's `fx_breach` and `fx_sail_strike` one-shots (fx group, writes their `lo` too) |
 | `icon_sheet.py` | Item icon review sheet: each icon at 128 (nearest), 64, 32, 16 on dark and light, plus its 16 px silhouette (`--ids`, `--filter`, `--cat`, `--out`) |
 | `contact_sheet.py` | `art/out/contact_sheet.png`: every packed sprite with shadow, footprint outline and anchor cross |
 | `preview.py` | One sprite on a ground colour, scaled: `art/out/preview/<id>.png` |

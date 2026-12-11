@@ -35,7 +35,8 @@ describe('the catalogue', () => {
       expect(p.grant.slots).toBeUndefined();
       for (const id of p.grant.own ?? []) expect(storeLook(id), id).toBe(true); // never a season / alliance / patron look
     }
-    expect(P('founders_pack').grant).toEqual({ own: ['title_founder', 'paint_dawnbreaker', 'livery_founder'] });
+    expect(P('founders_pack').grant).toEqual({ own: ['title_founder', 'paint_dawnbreaker', 'livery_founder'], workshop: 2700 });
+    expect(P('founders_pack').consumable).toBe(false);
     expect(P('founders_pack').contents.join(' ')).not.toMatch(/slot/i);
     expect(P('guild').contents.join(' ')).not.toMatch(/Priority hosting|Dawnhold/);
     expect(P('boost_workshop').sale).toBe(false);
@@ -119,6 +120,23 @@ describe('grants by receipt', () => {
     revoke(e, 'b1', T);
     expect(e.bank.workshop).toBe(900);
     expect(perksOf(e, T).workshop).toBe(900);
+  });
+
+  it("the Founder's Pack bundles 45 minutes of Workshop Boost, given once with the pack", () => {
+    const e = fresh();
+    expect(applyPaid(e, P('founders_pack'), 'f1', T)).toBe('granted');
+    expect(e.bank.workshop).toBe(2700);
+    expect(P('founders_pack').contents.join(' ')).toMatch(/Workshop Boost: 45 minutes/);
+    // a second pack is a duplicate: no second helping of boost time
+    expect(applyPaid(e, P('founders_pack'), 'f2', T)).toBe('duplicate');
+    expect(e.rx['f2']).toMatchObject({ s: 'duplicate', g: {} });
+    expect(e.bank.workshop).toBe(2700);
+    // refunding the duplicate takes nothing; refunding the pack takes its time back
+    revoke(e, 'f2', T);
+    expect(e.bank.workshop).toBe(2700);
+    revoke(e, 'f1', T);
+    expect(e.bank.workshop).toBe(0);
+    expect(e.pass['founders_pack']).toBeUndefined();
   });
 
   it('the receipt list is capped (oldest first); the server ledger keeps them all', () => {

@@ -270,6 +270,30 @@ arena studs (1 cell = 4 studs at the home scale); the arena is seen from the top
 | `fx_breach` | a vault breach burst | 24 x 24 studs | one-shot, 10 frames | amber shards |
 | `fx_sail_strike` | a defence sail / attack swarm strike from the sky | 10 x 40 studs beam | one-shot, 6 frames | white-gold beam, scorch ring at the foot |
 
+Landed (sprite round 7; Blender builders in `art/pipeline/rc/b_raid.py`, effects in `art/pipeline/raid_fx.py`; drawn by
+`src/render/versus.ts`, all lazy under `fx/` / `units/`, each with its `lo` copy):
+- `raid_ring` (fx/): a tripod post with red-brown bands and a caged red lamp on a scorch, 8 frames of one slow pulse,
+  `points.light` (the arena adds a soft glow there in step with the pulse).
+- `drop_pod` (fx/): 24 frames, anims `open` 0-7 (one-shot: four petals fold down), `steam` 8-15, `idle` 16-23, a
+  shadow per frame and four `steam` vents in `emit`; open plays as the arena starts, steam while the raiders wait,
+  idle in the fight.
+- `vault_core`, `vault` (fx/): not new buildings but the vault parts over the real storehouse (`base: "storehouse"`):
+  an iron gate in the doorway, the amber core behind its bars, a seal, iron corner straps, and on the core vault a
+  lantern on the ridge. Rendered with the storehouse as a holdout, so each frame lines up with the storehouse sheet
+  at the same anchor. Anims `idle` 0-7, `hit` 8-11, `breached` 12-15 (held: the gate blown open, the core dark),
+  `points.core`.
+- `sentry_drone` (units/): the b_combat FULL layout with `fly`, 8 facings, shadow per frame; slate hull, defender
+  blue armour, twin fans, twin guns with muzzle flashes on the attack frames.
+- `fx_breach` (fx/, numpy): 10 frames, amber shards thrown out and falling, sparks, a dust ring; anchor = the ground
+  under the core.
+- `fx_sail_strike` (fx/, numpy): 6 frames, a white-gold beam onto the anchor, a flash, a scorch ring with embers.
+- `raider_player` / `defender_player`: done at run time instead of as sheets: `drawBand` (src/render/combat.ts)
+  recolours a chest strip of whatever sheet the fighter wears in the team colour, keeping its shading. That fits
+  the villager, every avatar, the EVA and Starward suits and store suit paints, in every anim and facing, with no
+  extra sheets.
+- `raid_plate`: not made. The arena floor is the defender's own world ground (`arenaMap`, the area palette), which
+  places the raid on the defender's world better than a neutral plate.
+
 The defences themselves (Watchtower, Tesla tower, coilgun turret, sonic emitter, EMP mine, shield dome) and the fleet
 units should reuse their home-map / combat sheets; no new variants are needed.
 

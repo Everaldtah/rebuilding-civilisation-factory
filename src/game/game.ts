@@ -27,6 +27,9 @@ import type { AudioCue, FrameInfo, GameApi, GameEvents, HoverInfo, PanelId, Tool
 import { Camera, ZOOM_DEFAULT } from './camera';
 import { Crowd, findPath, smoothPath } from './crowd';
 import { Portraits } from './portraits';
+import { StoreCards } from './storecards';
+import { looksFor, suitColours, TEAM_COLOR, type Looks, type PlayerLooks } from '../render/looks';
+import { cosmeticById, type CosmeticDef, type CosmeticSlot } from '../store/catalogue';
 import { Player, WALK_SPEED } from './player';
 import { writeSave } from './save';
 import { ghostPlacing, LogiFx, logisticsStatic, rangesFor, stampPreview, type LogiTool, type StampPreview } from './logistics';
@@ -57,6 +60,16 @@ export interface GameOptions {
 }
 
 type Listener<K extends keyof GameEvents> = (e: GameEvents[K]) => void;
+
+/** The trail and title the player wears, for the renderer (undefined = neither). */
+function playerLooks(worn: Partial<Record<CosmeticSlot, CosmeticDef>>): PlayerLooks | undefined {
+  const t = worn.trail;
+  const ti = worn.title;
+  const out: PlayerLooks = {};
+  if (t?.c0) out.trail = { c0: t.c0, c1: t.c1, width: t.width, life: t.life, light: t.light };
+  if (ti?.text) out.title = { text: ti.text, color: ti.color ?? 'F4EFE6' };
+  return out.trail || out.title ? out : undefined;
+}
 
 export class Game {
   world: World;
@@ -113,6 +126,10 @@ export class Game {
   readonly api: GameApi;
   crowd!: Crowd;
   readonly portraits: Portraits;
+  /** the Store window's card art (src/game/storecards.ts) */
+  readonly cards: StoreCards;
+  /** the looks' copies: painted suits, liveried ships, themed buildings (src/render/looks.ts) */
+  private readonly looks: Looks;
   private guideMarker: GuideMarkerDraw | undefined;
   /** the node the Guide marks (hover prefers it on its own cell) */
   private guideNode: number | undefined;
@@ -138,6 +155,9 @@ export class Game {
     this.world = world;
     this.portraits = new Portraits(store);
     this.portraits.onReady(() => this.emit('portraits', null));
+    this.looks = looksFor(store);
+    this.cards = new StoreCards(store);
+    this.cards.onReady(() => this.emit('storeart', null));
     this.setWorld(world);
     this.api = this.makeApi();
     store.onChange(() => this.renderer.spritesChanged());
@@ -1099,6 +1119,29 @@ export class Game {
     return { sprite, fallbacks: ['starward_suit', ...(off ? ['player_eva'] : []), this.avatar], ...(fx ? { suit: this.suitDraw(s) } : {}) };
   }
 
+  /** The looks the player wears (the Store's Wardrobe, src/game/store.ts): equipped and owned; none without an account. */
+  private worn(): Partial<Record<CosmeticSlot, CosmeticDef>> {
+    const link = this.api.store();
+    const out: Partial<Record<CosmeticSlot, CosmeticDef>> = {};
+    for (const [slot, id] of Object.entries(link.equipped) as [CosmeticSlot, string | undefined][]) {
+      const d = id && link.owns(id) ? cosmeticById.get(id) : undefined;
+      if (d && d.slot === slot) out[slot] = d;
+    }
+    return out;
+  }
+
+  /**
+   * An avatar sheet chain in the worn suit paint (render/looks.ts paintChain: suits only, the plain sheet until the
+   * copy is ready). In a raid trim and glow take the team colour, so no paint works as camouflage (Cosmetics.suitPaint).
+   */
+  private painted<T extends { sprite: string; fallbacks: string[] }>(av: T, worn: Partial<Record<CosmeticSlot, CosmeticDef>>, team?: 'raid' | 'def'): T {
+    const d = worn.suit;
+    if (!d?.paint) return av;
+    const chain = this.looks.paintChain([av.sprite, ...av.fallbacks], team ? `${d.id}#${team}` : d.id,
+      suitColours(d.paint, team ? TEAM_COLOR[team] : undefined));
+    return { ...av, sprite: chain[0]!, fallbacks: chain.slice(1) };
+  }
+
   private suitDraw(s: NonNullable<NonNullable<typeof this.world.state.space>['suit']>): SuitFxDraw {
     const w = this.world;
     const c = suitDerived(s);
@@ -1296,6 +1339,10 @@ export class Game {
         latLon: v.latLon, compass: ((heading * 180) / Math.PI + 360) % 360, wake: this.wake, sailed: new Set(Object.keys(travelState(w).sailed)),
       };
       if (S.sea.course) j.course = S.sea.course.slice(S.sea.leg ?? 0);
+      // the ship wears the helmsman's livery (Cosmetics: the helmsman's, else the kingdom owner's: here the player)
+      const lv = this.worn().livery;
+      const ship = lv?.pal ? this.looks.paint('ship_lodestar', lv.id, lv.pal) : undefined;
+      if (ship) j.ship = ship;
       if (v.dest) j.destName = regionList().find((r) => r.id === v.dest)?.name ?? areaInfo(w, v.dest)?.name ?? v.dest;
       if (v.point) j.point = v.point;
       if (v.dist !== undefined) j.dist = v.dist;
@@ -1452,9 +1499,10 @@ export class Game {
       }
     }
     const tech = this.world.state.research.current;
+    const worn = this.worn();
     const fs: FrameState = {
       cam: this.cam, now: this.now, blend,
-      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, walking: this.player.walking, ...this.avatarSheet(),
+      player: { x: this.player.x, z: this.player.z, facing: this.player.facing, walking: this.player.walking, ...this.painted(this.avatarSheet(), worn),
         working: !this.player.walking && this.now < this.workUntil },
       researching: tech !== undefined, showGrid: this.toolId !== undefined || this.logi !== undefined,
       people: this.peopleDraw(blend),
@@ -1463,6 +1511,9 @@ export class Game {
       const m = this.guideMarker;
       fs.guide = { ...m, dist: Math.round(Math.hypot(m.x + m.w / 2 - this.player.x, m.z + m.d / 2 - this.player.z)) };
     }
+    const looks = playerLooks(worn);
+    if (looks && fs.player) fs.player.looks = looks;
+    if (worn.theme?.theme) fs.theme = { id: worn.theme.id, rules: worn.theme.theme };
     if (this.hover.person) fs.hoverPerson = this.hover.person;
     if (this.hover.uid) fs.hoverUid = this.hover.uid;
     if (this.hover.node !== undefined) fs.hoverNode = this.hover.node;
@@ -1492,7 +1543,7 @@ export class Game {
     }
     const rd = this.versus?.draw(this.cam.zoom);
     if (rd) {
-      const av = this.avatarSheet(rd.world, false);
+      const av = this.painted(this.avatarSheet(rd.world, false), worn, rd.side);
       rd.avatar = { sprite: av.sprite, fallbacks: av.fallbacks };
       fs.raid = rd;
       this.player.target = undefined;
@@ -1829,6 +1880,7 @@ export class Game {
         game.personHighlight = key;
       },
       portrait: (id, px) => game.portraits.get(id, px),
+      storeArt: (key, px) => game.cards.get(key, px),
       cue: (c) => game.cue(c),
       on: (event, fn) => game.on(event, fn),
       open: (panel, arg) => game.open(panel, arg),

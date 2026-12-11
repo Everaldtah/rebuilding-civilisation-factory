@@ -64,3 +64,13 @@ placeholder = dropping art/characters/<id>.glb and re-rendering that id. Do not 
 ## Release decision (owner, 2026-12-10)
 No public download yet: the PC installer is not published (no GitHub Release, no website button, no Zenith.net listing)
 until more of the game is ported (combat, sailing, space, Versus). Ask the owner again when that point is reached.
+
+## Release and online decisions (owner, 2026-12-11)
+- The port is complete. Release channels: a game page with a Download button on the owner's games site, and a listing in
+  the Zenith.net launcher. The owner sees a preview link first; nothing goes live (release published, site deployed to
+  production, catalogue row added on the live database) before the owner says yes.
+- Zenith.net sign-in for Versus and the store (launcher token + server-side check): build it and test it on a STAGING
+  copy first (staging database/Redis, Vercel preview). The live site, live database and launcher release are touched
+  only after the owner says yes.
+- Workshop Boost is not sold on its own (it falls below the payment fee floor): it is bundled into a pack.
+- Store prices: the draft USD prices stay until the owner sends their own. Do not present them as final.

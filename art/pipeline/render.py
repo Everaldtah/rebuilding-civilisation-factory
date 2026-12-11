@@ -34,7 +34,8 @@ from rc import registry  # noqa: E402
 MODULES = ["rc.b_arc1", "rc.b_logistics", "rc.b_arc2", "rc.b_arc3", "rc.b_arc4", "rc.b_arc5", "rc.b_space", "rc.b_fx",
            "rc.b_terrain", "rc.b_chars", "rc.b_combat", "rc.b_orrery", "rc.b_mechs", "rc.b_space3", "rc.b_space2",
            "rc.b_voyage", "rc.b_moon", "rc.b_planet", "rc.b_rockets", "rc.b_suit", "rc.b_sbosses1",
-           "rc.b_sbosses2", "rc.b_sunits", "rc.b_mechs2"]
+           "rc.b_sbosses2", "rc.b_sunits", "rc.b_mechs2", "rc.b_raid",
+           "rc.b_looks"]   # last: material-ID masks of ids registered above (looks_masks.py)
 for m in MODULES:
     try:
         importlib.import_module(m)

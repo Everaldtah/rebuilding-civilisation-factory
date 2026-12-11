@@ -25,8 +25,9 @@ const CSS = `
 .st-card{display:flex;flex-direction:column;gap:6px;min-height:150px}
 .st-card.wide{grid-column:1 / span 2}
 .st-head{display:flex;gap:10px;align-items:center}
-.st-art{width:56px;height:56px;flex:none;position:relative;background:var(--slate-800,#141820);clip-path:var(--ch4);display:flex;align-items:center;justify-content:center}
-.st-art img{width:48px;height:48px;image-rendering:auto}
+.st-art{width:96px;height:96px;flex:none;position:relative;background:var(--slate-800,#141820);clip-path:var(--ch4);display:flex;align-items:center;justify-content:center}
+.st-art img{width:64px;height:64px;image-rendering:auto}
+.st-art canvas{width:96px;height:96px;display:block}
 .st-sw{position:absolute;right:2px;bottom:2px;display:flex;gap:1px}
 .st-sw i{display:block;width:9px;height:9px;box-shadow:0 0 0 1px rgba(0,0,0,0.5)}
 .st-trail{position:absolute;left:4px;right:4px;bottom:4px;height:6px;border-radius:3px}
@@ -59,6 +60,8 @@ export class StoreWindow extends Panel {
   private tab: Tab = 'featured';
   private memo = new Memo();
   private unsub: (() => void) | undefined;
+  /** a card on screen still shows its stand-in icon (redraw when the card art arrives) */
+  private artMissing = false;
 
   constructor(ui: Ui) {
     super(ui, { id: 'store', title: 'Store', width: 640, height: 700, pos: (W, _H, w) => [Math.max(8, Math.round((W - w) / 2)), 56] });
@@ -66,6 +69,9 @@ export class StoreWindow extends Panel {
     this.win.body.append(h('div', { style: 'display:flex;flex-direction:column;height:100%' }, this.tabs,
       h('div', { style: 'padding:10px 14px;flex:1;overflow:auto;box-sizing:border-box' }, this.box)));
     this.win.onClose = () => ui.closePanel('store');
+    ui.api.on('storeart', () => {
+      if (this.win.isOpen && this.artMissing) this.update(true);
+    });
   }
 
   private get link(): StoreLink {
@@ -96,6 +102,7 @@ export class StoreWindow extends Panel {
     clear(this.tabs);
     for (const [id, name] of TABS) this.tabs.append(h(`button.chipbtn${this.tab === id ? '.on' : ''}`, { onclick: () => this.setTab(id) }, name));
     clear(this.box);
+    this.artMissing = false;
     this.banner(link);
     if (link.msg) this.box.append(h(`div.st-msg.${link.msg.kind}`, { 'data-store-msg': link.msg.kind }, link.msg.text));
     if (link.pending) this.pendingCard(link);
@@ -150,7 +157,11 @@ export class StoreWindow extends Panel {
   }
 
   private art(p: Product): HTMLElement {
-    const el = h('div.st-art', null, h('img', { src: this.ui.iconUrl(p.icon, 48), alt: '' }));
+    // the card's own illustration (src/game/storecards.ts: the look itself, drawn from the game's sheets)
+    const pic = this.ui.api.storeArt(p.key, 96);
+    if (pic) return h('div.st-art', { 'data-store-art': p.key }, pic);
+    this.artMissing = true;
+    const el = h('div.st-art', null, h('img', { src: this.ui.iconUrl(p.icon, 64), alt: '' }));
     const looks = (p.grant.own ?? []).map((id) => cosmeticById.get(id)).filter((d): d is CosmeticDef => !!d);
     const first = looks[0];
     if (first?.slot === 'trail') el.append(h('div.st-trail', { style: `background:linear-gradient(90deg,${hex(first.c0)},${hex(first.c1 ?? first.c0)})` }));
@@ -214,7 +225,7 @@ export class StoreWindow extends Panel {
       }
       this.box.append(h('div.card', { style: 'display:flex;flex-direction:column;gap:6px' }, h('div.t-strong', null, SLOT_NAMES[slot]), row));
     }
-    this.box.append(h('div.t-small.t-muted', null, 'What you wear is kept on this device. Looks show in the world in a coming update.'));
+    this.box.append(h('div.t-small.t-muted', null, 'What you wear is kept on this device. Paints show on your suit, liveries on the Lodestar, themes on your buildings, titles and trails on you.'));
   }
 
   private footer(link: StoreLink): void {

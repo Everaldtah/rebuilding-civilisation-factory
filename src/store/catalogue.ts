@@ -150,7 +150,12 @@ interface Overlay {
   contents?: string[];
   /** grant fields this edition does not give */
   drop?: (keyof Grant)[];
+  /** grant fields this edition adds (a bundle) */
+  add?: Partial<Grant>;
 }
+
+/** Workshop Boost time bundled into the Founder's Pack (owner decision 2026-12-11: the boost is not sold alone). */
+export const FOUNDER_WORKSHOP_SECS = 3 * SOURCE.WORKSHOP.secs;
 
 /**
  * The edition overlay, one row per source product (tests check the two lists match). Prices are DRAFTS for the owner
@@ -161,8 +166,12 @@ const OVERLAY: Record<string, Overlay> = {
   founders_pack: {
     cents: 499, icon: 'starward_suit_mk3',
     desc: "Thank you for backing the rebuild from day one. A founder's look for you and your ship.",
-    contents: ['Title: Founder', 'Starward Suit paint: Dawnbreaker (Founder only)', "Ship livery: Founder's Gilt (Founder only)"],
+    contents: [
+      'Title: Founder', 'Starward Suit paint: Dawnbreaker (Founder only)', "Ship livery: Founder's Gilt (Founder only)",
+      `Workshop Boost: ${FOUNDER_WORKSHOP_SECS / 60} minutes of faster hand-crafting (campaign only)`,
+    ],
     drop: ['slots'],
+    add: { workshop: FOUNDER_WORKSHOP_SECS },
   },
   logbook_plus: { cents: 199, icon: 'primitive_notes' },
   haversack: { cents: 129, icon: 'satchel' },
@@ -183,7 +192,7 @@ const OVERLAY: Record<string, Overlay> = {
   trail_stardust: { cents: 99, icon: 'firework' },
   boost_workshop: {
     cents: 99, icon: 'workbench', sale: false, tab: 'featured',
-    why: 'price: the Roblox edition sold 15 minutes for 19 Robux (about $0.24, and the rewarded-ad reward); no fair price clears the processor fee. Owner to decide (bundle or drop).',
+    why: "bundled: not sold alone (the Roblox edition sold 15 minutes for 19 Robux, about $0.24, below the processor fee floor); 45 minutes come with the Founder's Pack (owner decision 2026-12-11).",
   },
   season_pass: {
     cents: 249, icon: 'telescope', sale: false, tab: 'featured',
@@ -207,6 +216,7 @@ function build(): Product[] {
     if (!o) throw new Error(`store catalogue: no edition overlay for ${p.key}`);
     const grant: Grant = { ...p.grant, ...(p.grant.own ? { own: [...p.grant.own] } : {}) };
     for (const k of o.drop ?? []) delete grant[k];
+    Object.assign(grant, o.add);
     const tab: Product['tab'] = o.tab ?? (p.tab === 'looks' || p.tab === 'passes' || p.tab === 'featured' ? p.tab : 'featured');
     out.push({
       key: p.key, kind: p.kind, name: p.name, desc: o.desc ?? p.desc, contents: o.contents ?? [...p.contents], grant, tab, order: p.order,

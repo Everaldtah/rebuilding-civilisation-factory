@@ -4,21 +4,23 @@
 // buildings with their sheets (turret heads aimed, Tesla strikers, the shield dome generator's loop, EMP mines armed /
 // spent, the watchtower, vaults), the fighters on their character sheets (the player's avatar or suit), Sentry Drones,
 // guard mechs and the raid fleet as combat units (render/combat.ts: swings, hits, falls), shots / zaps / blasts through
-// CombatFx, and the arena's own layers: the raid ring, the drop pod, team rings, the shield domes as soft bubbles, vault
-// lights, breaches, sail strikes, bars, labels and the minimap. Missing sheets (art/REQUESTS.md 17) keep procedural
-// fallbacks and are picked up by id when they ship.
+// CombatFx, and the arena's own layers: the raid ring, the drop pod, team rings and team bands, the shield domes as soft
+// bubbles, the vault parts over the vault storehouses, breaches, sail strikes, bars, labels and the minimap. The arena's
+// sheets (art/REQUESTS.md 17: raid_ring, drop_pod, vault_core, vault, sentry_drone, fx_breach, fx_sail_strike) are lazy
+// (fx/, units/); until one has loaded its procedural fallback draws.
 import type { BuildingDef } from '../data/types';
 import type { BuildingView, MapState, NodeState } from '../sim/index';
 import type { RaidFx } from '../sim/raid';
 import { AMBER, DAWNWATER, FONT, rgba, SLATE, STATE, TEXT, WORLD } from '../ui/tokens';
 import { paletteOf } from './areas';
-import { DYING_SECS, drawBar, hasLens, type CombatFx, type MechDraw, type UnitDraw } from './combat';
+import { DYING_SECS, drawBar, drawTinted, hasLens, type CombatFx, type MechDraw, type UnitDraw } from './combat';
+import { drawSmoke, emitterKind, type SmokeSource } from './fx';
 import type { Snap } from './interp';
 import { hash3, valueNoise } from './noise';
 import { haloText } from './procedural';
 import { HEIGHT_PX, P } from './projection';
 import type { FrameState, RenderStats, ViewCam } from './renderer';
-import { loopCell, type Sprite, type SpriteStore } from './sprites';
+import { frameCell, loopCell, pointAt, type Sprite, type SpriteEntry, type SpriteStore } from './sprites';
 import type { TerrainPalette } from './terrain';
 
 export interface RaidStructDraw {
@@ -161,6 +163,8 @@ export interface ArenaHooks {
   flash: Map<string, number>;
   /** on the ground, after the combat ground layer: the ring, the pod, team rings, dome footprints */
   ground(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void;
+  /** right after a building's body in the y-sorted pass (`id` = the sheet drawn): the vault parts over a storehouse */
+  after(g: CanvasRenderingContext2D, uid: string, id: string, ax: number, ay: number, s: number, now: number): void;
   /** over the objects, after the combat air effects: dome bubbles, vault lights, breaches, sail strikes */
   air(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void;
   /** bars, labels, name tags and the minimap */
@@ -182,6 +186,40 @@ export type ArenaFactory = (map: MapState, pal: TerrainPalette, defs: Map<string
 
 /** Team colours (art/REQUESTS.md 17): the raiders' red, the defenders' blue. */
 export const TEAM = { raid: '#E05A4A', def: '#4A8FE0' } as const;
+/** The vault core's amber (art/REQUESTS.md 17 vault_core). */
+const VAULT_AMBER = '#F5B041';
+/** The arena's own sheets (art/REQUESTS.md 17), fetched as an arena is built. */
+export const RAID_SHEETS = ['raid_ring', 'drop_pod', 'vault_core', 'vault', 'sentry_drone', 'fx_breach', 'fx_sail_strike'] as const;
+/** the drop pod's vent steam, times the chimney puff size */
+const POD_STEAM = 2.2;
+/** a Sentry Drone's guns, cells of height (the sheet's hover; the procedural drone flies higher) */
+const DRONE_GUN_H = 0.75;
+
+type Range = [number, number];
+const animRange = (e: SpriteEntry, name: string, def: Range): Range => ((e.anims as Record<string, Range> | undefined)?.[name] ?? def);
+const loopIn = (r: Range, t: number, fps: number): number => r[0] + (Math.max(0, Math.floor(t * fps)) % (r[1] - r[0] + 1));
+const onceIn = (r: Range, t: number, fps: number): number => Math.min(r[1], r[0] + Math.max(0, Math.floor(t * fps)));
+
+/**
+ * The drop pod's frame (sprites.json drop_pod `anims`): `open` plays once as the arena opens (arena seconds `t`), then
+ * `steam` loops while the raiders wait at the pod (approach, live lobby) and `idle` (cooled, the beacon blinking) in the
+ * fight; `now` runs the loops.
+ */
+export function podFrame(e: SpriteEntry, t: number, phase: RaidDraw['phase'], now: number): number {
+  const fps = e.fps || 8;
+  const open = animRange(e, 'open', [0, 7]);
+  if (t * fps < open[1] - open[0] + 1) return onceIn(open, t, fps);
+  return loopIn(animRange(e, phase === 'approach' || phase === 'lobby' ? 'steam' : 'idle', phase === 'approach' || phase === 'lobby' ? [8, 15] : [16, 23]), now, fps);
+}
+
+/** A vault's frame (sprites.json vault_core / vault `anims`): breached once it falls (held), a blow's hit, else idle. */
+export function vaultFrame(e: SpriteEntry, st: Pick<RaidStructDraw, 'dead' | 'hitAgo' | 'downAgo'>, now: number): number {
+  const fps = e.fps || 8;
+  if (st.dead) return onceIn(animRange(e, 'breached', [12, 15]), st.downAgo ?? 1e3, fps);
+  const hit = animRange(e, 'hit', [8, 11]);
+  if (st.hitAgo !== undefined && st.hitAgo * fps < hit[1] - hit[0] + 1) return onceIn(hit, st.hitAgo, fps);
+  return loopIn(animRange(e, 'idle', [0, 7]), now, fps);
+}
 const DOME = '#8FE9FF';
 /** cells of ground past the arena's bounds (the camera stops before the map edge) */
 const MARGIN = 48;
@@ -232,6 +270,22 @@ export function arenaMap(n: number, o: number, ringCells: number, podZ: number, 
 }
 
 /** Draws the arena through a second renderer (made on the first raid frame, dropped when the raid ends). */
+/** A soft additive light (screen px). */
+function haloAt(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number): void {
+  if (a <= 0.01 || r <= 0.5) return;
+  const gl = g.createRadialGradient(x, y, 0, x, y, r);
+  gl.addColorStop(0, rgba(color, Math.min(1, a)));
+  gl.addColorStop(0.45, rgba(color, Math.min(1, a) * 0.35));
+  gl.addColorStop(1, rgba(color, 0));
+  const op = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+  g.globalCompositeOperation = op;
+}
+
 export class RaidView {
   private arena: ArenaRenderer | undefined;
   private id = '';
@@ -250,20 +304,24 @@ export class RaidView {
   private domePool = new Map<string, { frac: number; flashT: number }>();
   private breaches: { x: number; z: number; r: number; t0: number }[] = [];
   private strikes: { x: number; z: number; side: 'raid' | 'def'; t0: number }[] = [];
+  /** building uid -> its vault (this frame), and where its vault parts were drawn (screen px of the core) */
+  private vaultOf = new Map<string, RaidStructDraw>();
+  private vaultAt = new Map<string, [number, number]>();
   private d: RaidDraw | undefined;
   private now = 0;
+  /** the arena clock between sim ticks (RaidDraw.t moves in 0.2 s steps): the tick seen and when it was first seen */
+  private tick = { t: -1, at: 0 };
+  private tSmooth = 0;
   private cam: { cx: number; cz: number; s: number; W: number; H: number } = { cx: 0, cz: 0, s: 32, W: 1, H: 1 };
   private readonly hooks: ArenaHooks;
 
   constructor(private readonly store: SpriteStore, defs: Map<string, BuildingDef>, private readonly make: ArenaFactory) {
-    // the vault sheets (art/REQUESTS.md 17) stand on the storehouse's footprint when they ship
-    this.defs = new Map(defs);
-    const sh = defs.get('storehouse');
-    if (sh) for (const id of ['vault_core', 'vault']) this.defs.set(id, { ...sh, id });
+    this.defs = defs;
     this.hooks = {
       wrecks: new Set(),
       flash: new Map(),
       ground: (g, ox, oy, s, ui, now) => this.drawGround(g, ox, oy, s, ui, now),
+      after: (g, uid, id, ax, ay, s, now) => this.drawVault(g, uid, id, ax, ay, s, now),
       air: (g, ox, oy, s, ui, now) => this.drawAir(g, ox, oy, s, ui, now),
       top: (g, ox, oy, s, ui, now, W, H) => this.drawTop(g, ox, oy, s, ui, now, W, H),
     };
@@ -278,6 +336,8 @@ export class RaidView {
     const now = home.now;
     this.d = d;
     this.now = now;
+    if (d.t !== this.tick.t) this.tick = { t: d.t, at: now };
+    this.tSmooth = d.t + Math.min(0.25, Math.max(0, now - this.tick.at));
     if (!this.arena || this.id !== d.id) this.build(d);
     const arena = this.arena!;
     if (this.store.version !== this.storeV) {
@@ -321,6 +381,7 @@ export class RaidView {
     const pal = paletteOf(d.world);
     const { map, nodes } = arenaMap(this.n, this.o, d.radius / this.c, d.pod[1] / this.c, d.seed, pal.bare === true);
     const arena = this.make(map, pal, this.defs);
+    this.store.prefetch(RAID_SHEETS);
     // the arena's chunk cache stays small (the home map keeps its own)
     arena.terrain.maxPx = 12e6;
     this.uidOf.clear();
@@ -364,15 +425,10 @@ export class RaidView {
       out.push(v);
     };
     for (const st of d.structs) {
-      let id = st.id;
-      if (st.vault) {
-        const want = st.kind === 'core' ? 'vault_core' : 'vault';
-        if (this.store.get(want) && !this.store.get(want)!.procedural) id = want;
-      }
       const uid = `a${st.key}`;
       this.uidOf.set(st.key, uid);
-      this.viewOf.set(st.key, id);
-      add(uid, id, st.x, st.z, st.rot, st);
+      this.viewOf.set(st.key, st.id);
+      add(uid, st.id, st.x, st.z, st.rot, st);
     }
     d.props.forEach((p, i) => add(`p${i}`, p.id, p.x, p.z, p.rot));
     return out;
@@ -388,9 +444,12 @@ export class RaidView {
     const wrecks = this.hooks.wrecks;
     wrecks.clear();
     this.hooks.flash.clear();
+    this.vaultOf.clear();
+    this.vaultAt.clear();
     for (const st of d.structs) {
       const uid = this.uidOf.get(st.key);
       if (!uid) continue;
+      if (st.vault) this.vaultOf.set(uid, st);
       if (st.dead) wrecks.add(uid);
       else if (st.hitAgo !== undefined && st.hitAgo < HIT_SECS) this.hooks.flash.set(uid, 1 - st.hitAgo / HIT_SECS);
     }
@@ -416,7 +475,7 @@ export class RaidView {
         }
         f.player = {
           x: X(fi.x), z: X(fi.z), facing: fi.facing, walking: fi.moving, working: !fi.moving && fi.shotAgo !== undefined && fi.shotAgo < 0.6,
-          sprite: d.avatar?.sprite ?? 'villager', fallbacks: d.avatar?.fallbacks ?? [],
+          sprite: d.avatar?.sprite ?? 'villager', fallbacks: d.avatar?.fallbacks ?? [], band: TEAM[fi.side],
         };
         continue;
       }
@@ -424,7 +483,7 @@ export class RaidView {
       if (fi.down && dy === undefined) continue;
       const u: UnitDraw = {
         id: 9000 + n, kind: 'fighter', char: 'villager', name: fi.name, x: X(fi.x), z: X(fi.z), facing: fi.facing, size: 1, moving: fi.moving,
-        flying: false, boss: false, hostile: hostile(fi.side), hp: fi.hp, max: fi.hpMax, stunned: false, workSwing: true,
+        flying: false, boss: false, hostile: hostile(fi.side), hp: fi.hp, max: fi.hpMax, stunned: false, workSwing: true, band: TEAM[fi.side],
         ...(fi.shield > 0 ? { shield: true } : {}),
       };
       const a = atk(fi.shotAgo, 0);
@@ -538,7 +597,8 @@ export class RaidView {
           // a defence's shot leaves its head's muzzle; a drone's from its hover height
           const m = arena.muzzle(from, to);
           const drone = !m && d.guards.some((g) => g.kind === 'drone' && Math.hypot(g.x - e.from[0], g.z - e.from[1]) < 3);
-          fx.shot(m ?? from, to, e.style, m ? 0 : drone ? 1 : e.style === 'slug' ? 1.1 : 0.6, t0);
+          const droneH = this.sheet('sentry_drone') ? DRONE_GUN_H : 1;
+          fx.shot(m ?? from, to, e.style, m ? 0 : drone ? droneH : e.style === 'slug' ? 1.1 : 0.6, t0);
           break;
         }
         case 'zap': {
@@ -619,8 +679,21 @@ export class RaidView {
       const py = cy + Math.sin(an) * R;
       if (px < -s || px > W + s || py < -2 * s || py > H + s) continue;
       if (post) {
-        const [c, r] = loopCell(post, now + i * 0.37);
+        const t = now + i * 0.37;
+        const [c, r] = loopCell(post, t);
+        if (post.shadow) {
+          g.globalCompositeOperation = 'multiply';
+          post.shadow.draw(g, 0, 0, px, py, post.e.anchorX, post.e.anchorY, s);
+          g.globalCompositeOperation = 'source-over';
+        }
         post.sheet.draw(g, c, r, px, py, post.e.anchorX, post.e.anchorY, s);
+        // the lamp's light on the air, in step with the sheet's pulse
+        const lp = pointAt(post.e, 'light', px, py, s);
+        if (lp) {
+          const n = Math.max(1, post.e.frames);
+          const pulse = 0.5 + 0.5 * Math.cos((2 * Math.PI * (Math.floor(t * (post.e.fps || 4)) % n)) / n);
+          haloAt(g, lp[0], lp[1], 0.42 * s, TEAM.raid, 0.1 + 0.22 * pulse);
+        }
         continue;
       }
       const k = s / P;
@@ -642,7 +715,7 @@ export class RaidView {
     const [px, pz] = d.pod;
     const x = X(px);
     const y = Y(pz);
-    if (x > -6 * s && x < W + 6 * s && y > -6 * s && y < H + 6 * s) this.drawPod(g, x, y, s, now);
+    if (x > -6 * s && x < W + 6 * s && y > -6 * s && y < H + 6 * s) this.drawPod(g, x, y, s, now, d);
     // shield domes' footprints (the bubble itself is drawn over the objects)
     for (const st of d.structs) {
       if (!st.dome || st.dead || st.dome.frac <= 0) continue;
@@ -679,9 +752,36 @@ export class RaidView {
     }
   }
 
-  private drawPod(g: CanvasRenderingContext2D, x: number, y: number, s: number, now: number): void {
+  private drawPod(g: CanvasRenderingContext2D, x: number, y: number, s: number, now: number, d: RaidDraw): void {
     const sp = this.sheet('drop_pod');
     const k = s / P;
+    if (sp) {
+      // drop_pod: its own scorch and shadow, the frame for the raid's moment, steam from the vents while it waits
+      const fr = podFrame(sp.e, this.tSmooth, d.phase, now);
+      if (sp.shadow) {
+        const sc = sp.e.shadowCols ?? sp.shadow.cols;
+        const per = sp.shadow.cols * sp.shadow.rows >= sp.e.frames;
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        sp.shadow.draw(g, per ? fr % sc : 0, per ? Math.floor(fr / sc) : 0, x, y, sp.e.anchorX, sp.e.anchorY, s);
+        g.restore();
+      }
+      const [c, r] = frameCell(sp, fr, 0);
+      sp.sheet.draw(g, c, r, x, y, sp.e.anchorX, sp.e.anchorY, s);
+      const waiting = d.phase === 'approach' || d.phase === 'lobby';
+      if ((waiting || d.t < 3) && sp.e.emit?.length) {
+        // the vents breathe big: two puff streams each, at twice the chimney scale
+        const kk = s / (sp.e.ppc ?? P);
+        const src: SmokeSource[] = [];
+        sp.e.emit.forEach((p, i) => {
+          for (const j of [0, 1]) {
+            src.push({ sx: x + (p.x - sp.e.anchorX) * kk, sy: y + (p.y - sp.e.anchorY) * kk, kind: emitterKind(p.type), seed: 71 + i * 7 + j * 3 });
+          }
+        });
+        drawSmoke(g, src, now, s * POD_STEAM);
+      }
+      return;
+    }
     // scorch on the ground
     const scorch = g.createRadialGradient(x, y, 0, x, y, 3.4 * s);
     scorch.addColorStop(0, 'rgba(30,24,20,0.55)');
@@ -691,11 +791,6 @@ export class RaidView {
     g.beginPath();
     g.ellipse(x, y, 3.4 * s, 3 * s, 0, 0, Math.PI * 2);
     g.fill();
-    if (sp) {
-      const [c, r] = loopCell(sp, now);
-      sp.sheet.draw(g, c, r, x, y, sp.e.anchorX, sp.e.anchorY, s);
-      return;
-    }
     // the pod: landing legs, a scorched capsule with red-brown trim and a hatch, a beacon
     g.strokeStyle = '#3A3430';
     g.lineWidth = Math.max(1.5, 5 * k);
@@ -747,9 +842,16 @@ export class RaidView {
     const Y = (z: number) => oy + this.cx(z) * s;
     const hp = (HEIGHT_PX * s) / P;
     const { W, H } = this.cam;
-    // vault lights (amber; out when breached)
+    // vault lights: the amber core's glow where the vault parts drew it (vault_core / vault), else a light over the roof
+    for (const [uid, at] of this.vaultAt) {
+      const st = this.vaultOf.get(uid);
+      if (!st || st.dead) continue;
+      const fl = st.hitAgo !== undefined && st.hitAgo < 0.5 ? 1 - st.hitAgo / 0.5 : 0;
+      const pulse = 0.8 + 0.2 * Math.sin(now * Math.PI * 2) + fl;
+      haloAt(g, at[0], at[1], (st.kind === 'core' ? 0.95 : 0.75) * s * (1 + 0.5 * fl), VAULT_AMBER, 0.32 * pulse);
+    }
     for (const st of d.structs) {
-      if (!st.vault || st.dead) continue;
+      if (!st.vault || st.dead || this.vaultAt.has(this.uidOf.get(st.key) ?? '')) continue;
       const x = X(st.x);
       const y = Y(st.z) - 1.1 * hp;
       if (x < -3 * s || x > W + 3 * s || y < -3 * s || y > H + 3 * s) continue;
@@ -980,6 +1082,20 @@ export class RaidView {
     g.lineWidth = Math.max(1, ui);
     g.strokeRect(mx + (c.cx - this.o) * this.c * k - vw / 2, my + (c.cz - this.o) * this.c * k - vh / 2, vw, vh);
     g.restore();
+  }
+
+  /** The vault parts over a vault's storehouse (vault_core / vault drawn at the storehouse's own anchor). */
+  private drawVault(g: CanvasRenderingContext2D, uid: string, id: string, ax: number, ay: number, s: number, now: number): void {
+    const st = this.vaultOf.get(uid);
+    if (!st) return;
+    const sp = this.sheet(st.kind === 'core' ? 'vault_core' : 'vault');
+    if (!sp || (typeof sp.e.base === 'string' && sp.e.base !== id)) return;
+    const [c, r] = frameCell(sp, vaultFrame(sp.e, st, now), 0);
+    sp.sheet.draw(g, c, r, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
+    // a breached vault's parts take some of the wreck's soot
+    if (st.dead) drawTinted(g, sp, c, r, ax, ay, s, '#2A2622', 0.55, 0.45);
+    const core = pointAt(sp.e, 'core', ax, ay, s);
+    if (core) this.vaultAt.set(uid, core);
   }
 
   /** A shipped (non-procedural) sheet, else undefined (the procedural fallback draws). */

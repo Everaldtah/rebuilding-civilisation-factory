@@ -9,8 +9,8 @@ import type { BuildingDef, ItemDef } from '../data/types';
 import type { BuildingView, MapState, NodeState } from '../sim/index';
 import { AMBER, CATEGORY, CHART, categoryOf, FONT, SLATE, STATE, WORLD } from '../ui/tokens';
 import {
-  combatActors, combatBox, CombatFx, drawCombatActor, drawCombatChart, drawCombatGround, drawCombatShadow, drawCombatTop, drawStonePlayer,
-  drawTinted, hasLens, type CombatDraw,
+  combatActors, combatBox, CombatFx, drawBand, drawCombatActor, drawCombatChart, drawCombatGround, drawCombatShadow, drawCombatTop,
+  drawStonePlayer, drawTinted, hasLens, type CombatDraw,
 } from './combat';
 import { drawSmoke, Effects, emitterKind, processTint, type SmokeSource } from './fx';
 import type { Icons } from './icons';
@@ -22,6 +22,9 @@ import {
 } from './guide';
 import { handPos, heldItemPos, Interp, type ArmDraw, type ItemDraw, type Snap } from './interp';
 import { drawLogistics, type LogisticsDraw } from './logistics';
+import {
+  drawTitlePlate, drawTrail, looksFor, THEME_SKIP, trailRibbon, type Looks, type PlayerLooks, type RibbonPoint, type ThemeDraw,
+} from './looks';
 import { badge, badgeBlinks, badgeFor, brackets, chevron, grid, hatch, smallLabel } from './overlays';
 import {
   actorBox, drawActorBody, drawActorShadow, drawChartDot, drawFacingMark, drawNameTag, drawRing, FACINGS, facingDir, makeActor, SHADOW_MULT,
@@ -149,7 +152,13 @@ export interface FrameState {
     fallbacks?: string[];
     /** the Starward Suit's effects (render/suitfx.ts) */
     suit?: SuitFxDraw;
+    /** a Versus team band in this colour (render/combat.ts drawBand) */
+    band?: string;
+    /** the trail and title the player wears (render/looks.ts; a suit paint comes in `sprite`) */
+    looks?: PlayerLooks;
   };
+  /** the kingdom's building theme (render/looks.ts); belts and their kin keep their look */
+  theme?: ThemeDraw;
   /** characters and villagers in the world */
   people?: PersonDraw[];
   /** the Guide's marker (undefined = none) */
@@ -252,6 +261,7 @@ export class Renderer {
     private readonly nested = false,
   ) {
     this.g = ctx2d(canvas);
+    this.looks = looksFor(store);
     this.terrain = new Terrain(map, pal);
     this.scene = new Scene(store, defs, items, map.width);
     this.shadows = new ShadowLayer(map.width, map.height);
@@ -425,7 +435,13 @@ export class Renderer {
   private readonly area: string | undefined;
   /** this frame's suit effects (FrameState.player.suit) */
   private suitFx: SuitFxDraw | undefined;
+  private playerBand: string | undefined;
   private suitFxAsked = false;
+  /** the looks' copies (shared by every renderer of the store) and this frame's player looks */
+  private readonly looks: Looks;
+  private playerLooks: PlayerLooks | undefined;
+  private trailRib: RibbonPoint[] = [];
+  private trailAt: [number, number] = [0, 0];
 
   // ------------------------------------------------------------------------------------------------ frame
   draw(frame: FrameState): void {
@@ -543,6 +559,8 @@ export class Renderer {
     }
     // people and the player: prepared once, their shadows join the moving-shadow pass
     this.suitFx = f.player?.suit;
+    this.playerBand = f.player?.band;
+    if (!this.nested) this.looks.useTheme(f.theme?.id);
     if (this.suitFx && !this.suitFxAsked) {
       this.suitFxAsked = true;
       this.store.prefetch(SUIT_FX);
@@ -611,11 +629,15 @@ export class Renderer {
         // a destroyed raid structure: its frame in soot (render/versus.ts)
         drawTinted(g, sp, col, row, ax, ay, s, '#2A2622', 0.55, 1);
       } else {
-        sp.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
-        if (sp.overlay) drawOverlay(g, sp, v?.status === 'working', now + b.phase, b.row, ax, ay, s);
+        // the kingdom's theme: a themed copy once it is made (render/looks.ts), the plain sheet meanwhile
+        const ds = f.theme && !f.arena && !THEME_SKIP.has(b.kind) ? this.looks.themedSprite(sp, f.theme) ?? sp : sp;
+        ds.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
+        if (ds.overlay) drawOverlay(g, ds, v?.status === 'working', now + b.phase, b.row, ax, ay, s);
         const hit = f.arena?.flash.get(b.uid);
         if (hit) drawTinted(g, sp, col, row, ax, ay, s, '#FFFFFF', 0.9, hit * 0.7);
       }
+      // the arena's parts on a building (vault gates and cores over storehouses, render/versus.ts)
+      f.arena?.after(g, b.uid, sp.id, ax, ay, s, now);
       if (b.kind === 'inserter') {
         const a = armByUid.get(b.uid);
         if (a) {
@@ -689,6 +711,8 @@ export class Renderer {
     }
     // ---------------------------------------------------------------- name tags (hovered / highlighted people)
     for (const a of actors) if (a.tag) drawNameTag(g, a, s, ui);
+    const title = this.playerLooks?.title;
+    if (title) for (const a of actors) if (a.player) drawTitlePlate(g, title, a.x, a.y, s, ui);
     if (f.combat) drawCombatTop(g, actors, s, ui, now, f.hoverPerson);
     f.arena?.top(g, ox, oy, s, ui, now, W, H);
     // ---------------------------------------------------------------- overlays
@@ -755,6 +779,17 @@ export class Renderer {
       if (f.combat?.stone) a.anim = 'idle';
       out.push(a);
     }
+    // the player's trail (render/looks.ts): points kept by the store's Looks, the ribbon resolved for this frame
+    this.playerLooks = f.player && !f.combat?.dead ? f.player.looks : undefined;
+    const trail = this.playerLooks?.trail;
+    if (trail && f.player) {
+      this.looks.trail.push(f.player.x, f.player.z, now, trail.life ?? 0.35);
+      this.trailRib = trailRibbon(this.looks.trail.pts, f.player.x, f.player.z, now, trail);
+      this.trailAt = [ox, oy];
+    } else {
+      this.looks.trail.clear();
+      this.trailRib = [];
+    }
     out.sort((a, b) => a.key - b.key || a.x - b.x);
     return out;
   }
@@ -777,8 +812,11 @@ export class Renderer {
     if (a.player) drawFacingMark(g, a, s, ui);
     const suit = a.player && !this.playerStone ? this.suitFx : undefined;
     if (suit && packBehind(a)) drawSuitThrust(g, this.store, a, suit, s, now);
+    // the trail streams out from behind the body (render/looks.ts)
+    if (a.player && this.trailRib.length > 1) drawTrail(g, this.trailRib, this.playerLooks!.trail!, this.trailAt[0], this.trailAt[1], s);
     if (a.player && this.playerStone) drawStonePlayer(g, a, s);
     else drawActorBody(g, a, s);
+    if (a.player && this.playerBand && a.sp && !this.playerStone) drawBand(g, a.sp, a.col, a.sheetRow, a.x, a.y, s, this.playerBand);
     if (suit) {
       if (!packBehind(a)) drawSuitThrust(g, this.store, a, suit, s, now);
       drawSuitFront(g, this.store, a, suit, s, now);

@@ -480,6 +480,292 @@
    "workshop": 473
   }
  },
+ "_looks": {
+  "masks": {
+   "starward_suit": {
+    "file": "looks/starward_suit_mask.png",
+    "frameW": 96,
+    "frameH": 108,
+    "parts": [
+     "shell:cloth",
+     "shell:helm",
+     "shell:plate",
+     "shell:pack",
+     "trim:band",
+     "trim:module",
+     "trim:patch",
+     "dark:joint",
+     "dark:boot",
+     "dark:glove",
+     "dark:frame",
+     "dark:panel",
+     "glow:lamp0",
+     "glow:lamp1",
+     "glow:coil",
+     "keep:visor",
+     "keep:module",
+     "keep:tool",
+     "keep:other"
+    ],
+    "refs": [
+     0.799,
+     0.868,
+     1.0,
+     1.0,
+     0.683,
+     0.428,
+     1.0,
+     0.606,
+     0.406,
+     0.548,
+     0.62,
+     0.441,
+     0.692,
+     0.682,
+     1.0,
+     0.365,
+     0.527,
+     0.372,
+     1.0
+    ],
+    "of": {
+     "file": "characters/starward_suit.png",
+     "frameW": 96,
+     "frameH": 108,
+     "frames": 16,
+     "anchorX": 30,
+     "anchorY": 72
+    },
+    "lo": "looks/lo/starward_suit_mask.png",
+    "loW": 48,
+    "loH": 54
+   },
+   "starward_suit_mk2": {
+    "file": "looks/starward_suit_mk2_mask.png",
+    "frameW": 96,
+    "frameH": 108,
+    "parts": [
+     "shell:cloth",
+     "shell:helm",
+     "shell:plate",
+     "shell:pack",
+     "trim:band",
+     "trim:module",
+     "trim:patch",
+     "dark:joint",
+     "dark:boot",
+     "dark:glove",
+     "dark:frame",
+     "dark:panel",
+     "glow:lamp0",
+     "glow:lamp1",
+     "glow:coil",
+     "keep:visor",
+     "keep:module",
+     "keep:tool",
+     "keep:other"
+    ],
+    "refs": [
+     0.682,
+     0.821,
+     0.289,
+     1.0,
+     0.726,
+     0.45,
+     1.0,
+     0.479,
+     0.278,
+     0.325,
+     0.275,
+     0.378,
+     0.688,
+     0.684,
+     1.0,
+     0.409,
+     0.506,
+     0.354,
+     1.0
+    ],
+    "of": {
+     "file": "characters/starward_suit_mk2.png",
+     "frameW": 96,
+     "frameH": 108,
+     "frames": 16,
+     "anchorX": 30,
+     "anchorY": 72
+    },
+    "lo": "looks/lo/starward_suit_mk2_mask.png",
+    "loW": 48,
+    "loH": 54
+   },
+   "starward_suit_mk3": {
+    "file": "looks/starward_suit_mk3_mask.png",
+    "frameW": 96,
+    "frameH": 110,
+    "parts": [
+     "shell:cloth",
+     "shell:helm",
+     "shell:plate",
+     "shell:pack",
+     "trim:band",
+     "trim:module",
+     "trim:patch",
+     "dark:joint",
+     "dark:boot",
+     "dark:glove",
+     "dark:frame",
+     "dark:panel",
+     "glow:lamp0",
+     "glow:lamp1",
+     "glow:coil",
+     "keep:visor",
+     "keep:module",
+     "keep:tool",
+     "keep:other"
+    ],
+    "refs": [
+     0.866,
+     0.96,
+     0.765,
+     1.0,
+     1.0,
+     0.619,
+     1.0,
+     0.645,
+     0.448,
+     0.618,
+     0.516,
+     0.448,
+     0.845,
+     0.759,
+     0.771,
+     0.392,
+     0.548,
+     0.388,
+     1.0
+    ],
+    "of": {
+     "file": "characters/starward_suit_mk3.png",
+     "frameW": 96,
+     "frameH": 110,
+     "frames": 16,
+     "anchorX": 30,
+     "anchorY": 72
+    },
+    "lo": "looks/lo/starward_suit_mk3_mask.png",
+    "loW": 48,
+    "loH": 55
+   },
+   "player_eva": {
+    "file": "looks/player_eva_mask.png",
+    "frameW": 94,
+    "frameH": 108,
+    "parts": [
+     "shell:cloth",
+     "shell:helm",
+     "shell:plate",
+     "shell:pack",
+     "trim:band",
+     "trim:module",
+     "trim:patch",
+     "dark:joint",
+     "dark:boot",
+     "dark:glove",
+     "dark:frame",
+     "dark:panel",
+     "glow:lamp0",
+     "glow:lamp1",
+     "glow:coil",
+     "keep:visor",
+     "keep:module",
+     "keep:tool",
+     "keep:other"
+    ],
+    "refs": [
+     0.856,
+     0.901,
+     1.0,
+     0.831,
+     1.0,
+     1.0,
+     0.541,
+     0.663,
+     0.45,
+     0.615,
+     0.589,
+     0.454,
+     0.665,
+     0.813,
+     1.0,
+     0.449,
+     1.0,
+     0.483,
+     1.0
+    ],
+    "of": {
+     "file": "characters/player_eva.png",
+     "frameW": 94,
+     "frameH": 108,
+     "frames": 16,
+     "anchorX": 30,
+     "anchorY": 72
+    },
+    "lo": "looks/lo/player_eva_mask.png",
+    "loW": 47,
+    "loH": 54
+   },
+   "ship_lodestar": {
+    "file": "looks/ship_lodestar_mask.png",
+    "frameW": 116,
+    "frameH": 364,
+    "parts": [
+     "hull:rail",
+     "hull:side",
+     "hull:boat",
+     "trim:inner",
+     "trim:rail",
+     "trim:coaming",
+     "deck:plank",
+     "deck:raised",
+     "sail:canvas",
+     "accent:ensign",
+     "brass:fitting",
+     "iron:fitting",
+     "keep:wood",
+     "keep:rope",
+     "keep:other"
+    ],
+    "refs": [
+     0.646,
+     1.0,
+     0.433,
+     1.0,
+     0.542,
+     0.332,
+     0.603,
+     0.61,
+     0.89,
+     0.708,
+     0.455,
+     0.329,
+     0.429,
+     0.391,
+     0.406
+    ],
+    "of": {
+     "file": "voyage/ship_lodestar.png",
+     "frameW": 116,
+     "frameH": 364,
+     "frames": 4,
+     "anchorX": 57.1,
+     "anchorY": 177.1
+    },
+    "lo": "looks/lo/ship_lodestar_mask.png",
+    "loW": 58,
+    "loH": 182
+   }
+  }
+ },
  "_terrain": {
   "cell": 64,
   "tiles": {
@@ -12333,6 +12619,77 @@
    "shadow": "lo/buildings/drone_hub_shadow.png"
   }
  },
+ "drop_pod": {
+  "file": "fx/drop_pod.png",
+  "frameW": 626,
+  "frameH": 616,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 290,
+  "anchorY": 322,
+  "cellsW": 9.0,
+  "cellsH": 9.0,
+  "shadow": "fx/drop_pod_shadow.png",
+  "shadowFrames": 24,
+  "shadowCols": 6,
+  "cols": 6,
+  "emit": [
+   {
+    "x": 379.0,
+    "y": 222.4,
+    "type": "steam"
+   },
+   {
+    "x": 201.0,
+    "y": 222.4,
+    "type": "steam"
+   },
+   {
+    "x": 201.0,
+    "y": 400.3,
+    "type": "steam"
+   },
+   {
+    "x": 379.0,
+    "y": 400.3,
+    "type": "steam"
+   }
+  ],
+  "points": {
+   "beacon": [
+    290.0,
+    268.2
+   ]
+  },
+  "anims": {
+   "open": [
+    0,
+    7
+   ],
+   "steam": [
+    8,
+    15
+   ],
+   "idle": [
+    16,
+    23
+   ]
+  },
+  "loops": [
+   "steam",
+   "idle"
+  ],
+  "use": "the raiders' drop pod on the ring's south edge (the respawn point): open plays once as the raid begins (hold its last frame), steam loops while the raiders wait (draw steam puffs at `emit`), idle loops during the fight; drawn under the fighters (they stand on its deck)",
+  "lo": {
+   "file": "lo/fx/drop_pod.png",
+   "frameW": 313,
+   "frameH": 308,
+   "anchorX": 145.0,
+   "anchorY": 161.0,
+   "ppc": 32,
+   "shadow": "lo/fx/drop_pod_shadow.png"
+  }
+ },
  "drop_sled": {
   "file": "buildings/drop_sled.png",
   "frameW": 250,
@@ -13257,6 +13614,48 @@
     "frameW": 89,
     "frameH": 126
    }
+  }
+ },
+ "fx_breach": {
+  "file": "fx/fx_breach.png",
+  "frames": 10,
+  "frameW": 384,
+  "frameH": 432,
+  "cellsW": 6.0,
+  "cellsH": 6.75,
+  "fps": 8,
+  "anchorX": 192,
+  "anchorY": 256,
+  "loops": false,
+  "use": "a vault breach (one-shot, 10 frames at 8 fps): the amber core bursts at about 0.6 cell high, shards fly out and fall, a dust ring rolls out; anchor = the ground under the core",
+  "lo": {
+   "file": "lo/fx/fx_breach.png",
+   "frameW": 192,
+   "frameH": 216,
+   "anchorX": 96.0,
+   "anchorY": 128.0,
+   "ppc": 32
+  }
+ },
+ "fx_sail_strike": {
+  "file": "fx/fx_sail_strike.png",
+  "frames": 6,
+  "frameW": 160,
+  "frameH": 448,
+  "cellsW": 2.5,
+  "cellsH": 7.0,
+  "fps": 8,
+  "anchorX": 80,
+  "anchorY": 376,
+  "loops": false,
+  "use": "a defence sail / attack swarm strike (one-shot, 6 frames at 8 fps): a white-gold beam straight down onto the anchor (the ground point hit), a flash, a scorch ring with embers",
+  "lo": {
+   "file": "lo/fx/fx_sail_strike.png",
+   "frameW": 80,
+   "frameH": 224,
+   "anchorX": 40.0,
+   "anchorY": 188.0,
+   "ppc": 32
   }
  },
  "gas_scoop_station": {
@@ -25034,6 +25433,34 @@
    "shadow": "lo/buildings/radio_tower_shadow.png"
   }
  },
+ "raid_ring": {
+  "file": "fx/raid_ring.png",
+  "frameW": 126,
+  "frameH": 112,
+  "frames": 8,
+  "fps": 4,
+  "anchorX": 42,
+  "anchorY": 70,
+  "cellsW": 1.5,
+  "cellsH": 1.5,
+  "shadow": "fx/raid_ring_shadow.png",
+  "points": {
+   "light": [
+    42.0,
+    15.3
+   ]
+  },
+  "use": "the raid ring's marker posts (every 40 studs on the ring): loop the frames (one slow pulse); points.light = the lamp, for a runtime glow",
+  "lo": {
+   "file": "lo/fx/raid_ring.png",
+   "frameW": 63,
+   "frameH": 56,
+   "anchorX": 21.0,
+   "anchorY": 35.0,
+   "ppc": 32,
+   "shadow": "lo/fx/raid_ring_shadow.png"
+  }
+ },
  "raider": {
   "file": "characters/raider.png",
   "frameW": 212,
@@ -26214,6 +26641,66 @@
    "anchorY": 66.0,
    "ppc": 32,
    "shadow": "lo/buildings/science_lab_shadow.png"
+  }
+ },
+ "sentry_drone": {
+  "file": "units/sentry_drone.png",
+  "frameW": 96,
+  "frameH": 100,
+  "frames": 24,
+  "fps": 8,
+  "anchorX": 28,
+  "anchorY": 58,
+  "cellsW": 0.75,
+  "cellsH": 0.75,
+  "shadow": "units/sentry_drone_shadow.png",
+  "shadowFrames": 24,
+  "rows": [
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW",
+   "W",
+   "NW"
+  ],
+  "dirs": 8,
+  "anims": {
+   "idle": [
+    0,
+    1
+   ],
+   "walk": [
+    2,
+    9
+   ],
+   "attack": [
+    10,
+    15
+   ],
+   "hit": [
+    16,
+    17
+   ],
+   "death": [
+    18,
+    23
+   ],
+   "fly": [
+    2,
+    9
+   ]
+  },
+  "flying": true,
+  "lo": {
+   "file": "lo/units/sentry_drone.png",
+   "frameW": 48,
+   "frameH": 50,
+   "anchorX": 14.0,
+   "anchorY": 29.0,
+   "ppc": 32,
+   "shadow": "lo/units/sentry_drone_shadow.png"
   }
  },
  "shield_dome_generator": {
@@ -28470,6 +28957,94 @@
    "anchorY": 29.0,
    "ppc": 32,
    "shadow": "lo/buildings/unloader_shadow.png"
+  }
+ },
+ "vault": {
+  "file": "fx/vault.png",
+  "frameW": 164,
+  "frameH": 88,
+  "frames": 16,
+  "fps": 8,
+  "anchorX": 82,
+  "anchorY": -15,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "points": {
+   "core": [
+    82.0,
+    11.1
+   ]
+  },
+  "anims": {
+   "idle": [
+    0,
+    7
+   ],
+   "hit": [
+    8,
+    11
+   ],
+   "breached": [
+    12,
+    15
+   ]
+  },
+  "loops": [
+   "idle"
+  ],
+  "base": "storehouse",
+  "use": "vault parts over the storehouse sprite: draw the storehouse, then this frame at the same anchor (the storehouse was a holdout, so the holes match); idle loops, hit plays once after a blow, breached plays once and holds; points.core = the amber core (a runtime glow)",
+  "lo": {
+   "file": "lo/fx/vault.png",
+   "frameW": 82,
+   "frameH": 44,
+   "anchorX": 41.0,
+   "anchorY": -7.5,
+   "ppc": 32
+  }
+ },
+ "vault_core": {
+  "file": "fx/vault_core.png",
+  "frameW": 164,
+  "frameH": 212,
+  "frames": 16,
+  "fps": 8,
+  "anchorX": 82,
+  "anchorY": 109,
+  "cellsW": 3.0,
+  "cellsH": 3.0,
+  "points": {
+   "core": [
+    82.0,
+    133.6
+   ]
+  },
+  "anims": {
+   "idle": [
+    0,
+    7
+   ],
+   "hit": [
+    8,
+    11
+   ],
+   "breached": [
+    12,
+    15
+   ]
+  },
+  "loops": [
+   "idle"
+  ],
+  "base": "storehouse",
+  "use": "vault parts over the storehouse sprite: draw the storehouse, then this frame at the same anchor (the storehouse was a holdout, so the holes match); idle loops, hit plays once after a blow, breached plays once and holds; points.core = the amber core (a runtime glow)",
+  "lo": {
+   "file": "lo/fx/vault_core.png",
+   "frameW": 82,
+   "frameH": 106,
+   "anchorX": 41.0,
+   "anchorY": 54.5,
+   "ppc": 32
   }
  },
  "vent_mouth": {

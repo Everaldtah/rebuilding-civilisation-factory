@@ -79,7 +79,7 @@ src/store/catalogue.ts. Prices are drafts (see "Prices").
 
 | key | name | kind | Robux | draft price | gives | on sale here |
 |---|---|---|---|---|---|---|
-| founders_pack | Founder's Pack | pass | 399 | $4.99 | Title: Founder; suit paint Dawnbreaker; livery Founder's Gilt | yes (the source's +2 save slots dropped) |
+| founders_pack | Founder's Pack | pass | 399 | $4.99 | Title: Founder; suit paint Dawnbreaker; livery Founder's Gilt; 45 min of Workshop Boost (bundled, given once) | yes (the source's +2 save slots dropped) |
 | guild | Starward Guild | subscription | 449 | $4.99 / month | a Guild paint each paid month (kept); +100 logbook pages; +10% research (campaign); Title: Guild Member | yes |
 | logbook_plus | Blueprint Logbook+ | pass | 149 | $1.99 | personal logbook 60 -> 250 pages | yes |
 | haversack | Explorer's Haversack | pass | 99 | $1.29 | +8 backpack slots, campaign only | yes |
@@ -91,7 +91,7 @@ src/store/catalogue.ts. Prices are drafts (see "Prices").
 | theme_lunar | Building Theme: Lunar Ceramic | product | 199 | $2.49 | one building theme | yes |
 | titles_wayfarer | Wayfarer Titles | product | 49 | $0.99 | Trailblazer, Tinkerer, Stargazer | yes |
 | trail_spark / aurora / stardust | Trails | product | 49-79 | $0.99 each | one trail | yes |
-| boost_workshop | Workshop Boost | consumable | 19 | ($0.99) | 15 min of +50% hand-crafting, campaign only | **no**: no fair price clears the processor fee; the owner decides (a bundle, or drop it) |
+| boost_workshop | Workshop Boost | consumable | 19 | ($0.99) | 15 min of +50% hand-crafting, campaign only | **no**: below the processor fee floor; bundled into the Founder's Pack instead (owner, 2026-12-11) |
 | season_pass | Versus Season Pass | product | 199 | ($2.49) | Versus premium track | **no, never**: nothing in Versus is sold |
 
 The other source items are Roblox-only and are not ported:
@@ -351,11 +351,12 @@ The draft USD prices take the Roblox price at the Robux purchase rate (about $0.
 point, never below $0.99. Lemon Squeezy's published fee was 5% + 50¢ per transaction when this was written, so a
 $0.99 sale nets about $0.44 before tax. Check their pricing page when you set prices.
 
-That floor is why the Workshop Boost (19 Robux, about $0.24, also the source's rewarded-ad reward) is not on sale.
-The owner's options:
-- sell it as a bundle (e.g. 4 x 15 minutes for $0.99);
-- give it away;
-- drop it.
+That floor is why the Workshop Boost (19 Robux, about $0.24, also the source's rewarded-ad reward) is not on sale
+alone. **Owner decision 2026-12-11: bundle it.** The Founder's Pack now includes 45 minutes (3 x 15) of Workshop
+Boost (`FOUNDER_WORKSHOP_SECS`, the overlay's `add` field). The pack gives that time once: a duplicate pack adds no
+time, and a refund of the pack takes the time back.
+
+**The prices are still drafts.** The owner will send their own prices (2026-12-11); until then nothing here is final.
 
 Change the prices only in `OVERLAY` / `GUILD_PRODUCT` (src/store/catalogue.ts) and in the provider's dashboard,
 together. The catalogue test checks the floor.
@@ -446,7 +447,7 @@ A checklist of facts to settle before going live. It is not legal advice; the ow
 - **Not ported:**
   - the Season Pass: nothing in Versus is sold;
   - the Patron perk, private servers and rewarded ads: Roblox-only;
-  - the Workshop Boost: off sale for now; see "Prices".
+  - the Workshop Boost on its own: it comes bundled with the Founder's Pack instead; see "Prices".
 - **Duplicates:**
   - Source: Roblox refused a second purchase of an owned pass, and the source's ProcessReceipt granted a duplicate
     product as a no-op.

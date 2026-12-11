@@ -77,6 +77,8 @@ export interface SeaDraw {
   wake: { x: number; z: number }[];
   /** regions with a charted route (fast sail) */
   sailed: Set<string>;
+  /** the ship's sheet in a livery (render/looks.ts lookId), drawn once it is ready; default ship_lodestar */
+  ship?: string;
 }
 
 export interface FlightDraw {
@@ -534,7 +536,7 @@ export function drawSeaScene(g: CanvasRenderingContext2D, W: number, H: number, 
   g.rotate(s.heading);
   const shipL = Math.max(96 * dpr, s.length * k);
   const speedFrac = Math.min(1, Math.abs(s.speed) / s.maxSpeed);
-  const ship = jsp('ship_lodestar');
+  const ship = (s.ship ? jsp(s.ship) : undefined) ?? jsp('ship_lodestar');
   if (ship && wakeSheet) drawWake(g, wakeSheet, shipL / num(ship, 'hullPx', 268.8), shipL, speedFrac, s.speed * k, now);
   g.fillStyle = 'rgba(10,20,26,0.35)';
   g.beginPath();
