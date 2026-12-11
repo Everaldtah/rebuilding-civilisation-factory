@@ -2,7 +2,9 @@
 
 For every packed sprite in public/sprites/sprites.json: each frame is Lanczos-downscaled by 2 (premultiplied alpha),
 given a light unsharp mask, and re-packed with the same grid to public/sprites/lo/<group>/<id>.png (+ _shadow).
-The entry gets an optional `lo` object: {file, shadow?, frameW, frameH, anchorX, anchorY, ppc: 32}.
+The entry gets an optional `lo` object: {file, shadow?, frameW, frameH, anchorX, anchorY, ppc: 32} (a sheet authored
+at its own ppc below 64, e.g. the big space bosses, gets ppc / 2). Entries flagged `indexed` (8-bit palette sheets,
+e.g. dyson_shell) get an indexed lo sheet too.
 
   python art/pipeline/lo_set.py [--ids a,b]
 """
@@ -46,7 +48,7 @@ def half(im, sharpen=True):
     return img
 
 
-def regrid(path, fw, fh, sharpen=True):
+def regrid(path, fw, fh, sharpen=True, indexed=False):
     sheet = Image.open(os.path.join(PUB, path)).convert("RGBA")
     cols, rows = sheet.width // fw, sheet.height // fh
     w2, h2 = (fw + 1) // 2, (fh + 1) // 2
@@ -56,7 +58,11 @@ def regrid(path, fw, fh, sharpen=True):
             out.paste(half(sheet.crop((c * fw, r * fh, c * fw + fw, r * fh + fh)), sharpen), (c * w2, r * h2))
     dst = os.path.join("lo", path)
     os.makedirs(os.path.dirname(os.path.join(PUB, dst)), exist_ok=True)
-    out.save(os.path.join(PUB, dst), optimize=True)
+    if indexed:
+        import palq
+        palq.save_indexed(out, os.path.join(PUB, dst))
+    else:
+        out.save(os.path.join(PUB, dst), optimize=True)
     return dst.replace("\\", "/"), w2, h2
 
 
@@ -72,13 +78,14 @@ def main():
             if ids and k not in ids:
                 continue
             fw, fh = e["frameW"], e["frameH"]
-            if e.get("ppc", 64) != 64:
+            ppc = e.get("ppc", 64)
+            if ppc > 64:
                 continue                                  # arm parts are already authored at 128 for scaling
             if e.get("mips"):
                 continue                                  # item icons carry their own 32/16 mips
-            f, w2, h2 = regrid(e["file"], fw, fh)
+            f, w2, h2 = regrid(e["file"], fw, fh, indexed=bool(e.get("indexed")))
             lo = dict(file=f, frameW=w2, frameH=h2, anchorX=round(e["anchorX"] / 2, 1), anchorY=round(e["anchorY"] / 2, 1),
-                      ppc=32)
+                      ppc=32 if ppc == 64 else (ppc // 2 if ppc % 2 == 0 else ppc / 2))
             if e.get("shadow"):
                 lo["shadow"] = regrid(e["shadow"], fw, fh, sharpen=False)[0]
             if e.get("overlay"):

@@ -140,9 +140,18 @@ def pack_id(i, entries, trim=True):
                     shadow.paste(shadows[key].crop((x0, y0, x1, y1)),
                                  ((k % scols) * FW, (r * srpv + k // scols) * FH))
     fn = f"{group}/{i}.png"
-    sheet.save(os.path.join(PUB, fn), optimize=True)
+    # big boss sheets (units authored below 64 ppc, ~4096 px square) are 8-bit palette PNGs: about 4x smaller,
+    # no visible change (palq.py); `indexed` also makes lo_set keep the lo sheet indexed
+    indexed = group == "units" and m.get("ppc", 64) < 64
+    if indexed:
+        import palq
+        palq.save_indexed(sheet, os.path.join(PUB, fn))
+    else:
+        sheet.save(os.path.join(PUB, fn), optimize=True)
     e = dict(file=fn, frameW=FW, frameH=FH, frames=nf, fps=m.get("fps", 0), anchorX=m["anchorX"] - x0,
              anchorY=m["anchorY"] - y0, cellsW=m["cellsW"], cellsH=m["cellsH"])
+    if indexed:
+        e["indexed"] = True
     if shadow is not None:
         sfn = f"{group}/{i}_shadow.png"
         shadow.save(os.path.join(PUB, sfn), optimize=True)

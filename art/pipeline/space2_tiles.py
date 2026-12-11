@@ -27,6 +27,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pack  # noqa: E402
+import palq  # noqa: E402
 from terrain_tiles import LIGHT, _grad_max, fbm, hexrgb, to_img, window  # noqa: E402
 
 PUB = pack.PUB
@@ -491,9 +492,10 @@ def dyson_shell(frames=8, n=1024):
         out_a = a + ga * (1 - a)
         out_c = (col * a[..., None] + glow_c[None, None, :] * (ga * (1 - a))[..., None]) / np.maximum(out_a, 1e-6)[..., None]
         sheet.paste(to_img(np.clip(out_c, 0, 1), out_a), ((f % 4) * n, (f // 4) * n))
-    sheet.save(os.path.join(VOY, "dyson_shell.png"), optimize=True)
+    # 8-bit indexed (palq: k-means palette, no dither): visually lossless here, 3.6 MB -> about 1.3 MB
+    palq.save_indexed(sheet, os.path.join(VOY, "dyson_shell.png"))
     return dict(file="voyage/dyson_shell.png", frames=frames, cols=4, fps=2, frameW=n, frameH=n, anchorX=n // 2,
-                anchorY=n // 2, radiusPx=int(R), cellsW=16, cellsH=16, loops=True,
+                anchorY=n // 2, radiusPx=int(R), cellsW=16, cellsH=16, loops=True, indexed=True,
                 use="the completed Dyson swarm round the Sun (replaces the Sun's disc); anchor = the Sun's centre, "
                     "scale by radiusPx; 8 frames in a 4 x 2 grid (cols 4), slow turn, loops")
 
