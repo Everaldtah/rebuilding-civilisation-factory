@@ -85,6 +85,8 @@ async function boot(): Promise<void> {
   window.rcReady = true;
   // Versus (?versus=<local node>&vsuser=<name>, a saved local node, or Zenith.net's launcher token): in the background
   void game.connectVersus().catch((e: unknown) => console.warn('[versus]', e));
+  // the store (?store=mock on a loopback page, Zenith.net once configured; otherwise "not available yet")
+  void game.api.store().start().catch((e: unknown) => console.warn('[store]', e));
 }
 
 boot().catch((e) => {

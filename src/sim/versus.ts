@@ -11,7 +11,8 @@
 // between syncs is counted in sim ticks (vsNow). No paid items: nothing here is sold, nothing paid counts.
 import type { Counts } from '../data/types';
 import { embark, disembark, fleetTier, settleHome, type FleetReport } from './fleet';
-import { bagCount, bagTake, storeAdd, storeCount, storeTake, itemName, store as storeOf } from './inventory';
+import { bagCount, bagSlots, bagTake, storeAdd, storeCount, storeTake, itemName, store as storeOf } from './inventory';
+import { kitCap, perkBag } from './perks';
 import { maxHp, armorOf, bestWeapon } from './combat';
 import { mod } from './mods';
 import { suitView } from './suit';
@@ -253,6 +254,10 @@ export function vsKit(w: World, name: string): RaidKit {
     }
     if (typeof it.heal === 'number' && it.heal > 0 && (!heal || it.heal > heal.heal)) heal = { item: id, n, heal: it.heal };
   }
+  // nothing paid in Versus: the throws and heals together fit the base bag (no Haversack slots; perks.ts kitCap)
+  const capped = kitCap(w, bagSlots(w) - perkBag(w), throwable, heal);
+  throwable = capped.throwable;
+  heal = capped.heal;
   const resist: Record<string, number> = {};
   for (const [id, n] of Object.entries(bag)) {
     const r = w.db.items.get(id)?.resist;

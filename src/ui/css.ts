@@ -21,6 +21,7 @@ export const UI_CSS = `
 :where(#ui) *{box-sizing:border-box}
 #ui .layer{position:absolute;left:0;top:0;transform-origin:0 0}
 #ui.photo .hud,#ui.photo .toasts,#ui.photo .win:not(.keep){display:none}
+#ui .hud.raiding>:not(.vitals){display:none!important}
 #ui img{-webkit-user-drag:none}
 :where(#ui) button{font:inherit;color:inherit;border:0;margin:0;background:none;padding:0}
 :where(#ui) input{font:inherit}

@@ -7,7 +7,7 @@
 import type { MapState } from '../sim/index';
 import { CHART, hexRgb, mix, shade, TERRAIN } from '../ui/tokens';
 import { reduceMotion } from './motion';
-import { fbm, hash3, rng, smoothstep } from './noise';
+import { fbm, hash3, rng, smoothstep, valueNoise } from './noise';
 import { HEIGHT_PX, P } from './projection';
 import { SheenLayer } from './sheen';
 import type { SkyLook } from './sky';
@@ -555,6 +555,15 @@ export const PLATFORM_PAL: Pal4 = ['#C9CFD2', '#8E979C', '#E2E6E8', '#4C545A'];
 export const DEFAULT_PALETTE: TerrainPalette = {
   meadow: TERRAIN.meadow, forest: TERRAIN.forest, brush: TERRAIN.brush, beach: TERRAIN.beach, shallow: TERRAIN.shallow, deep: TERRAIN.deep,
 };
+
+/**
+ * The ground's broad brightness drift at a cell: overlay grey 128 +- 8 (mostly within +-4% brightness), two octaves of
+ * world-space value noise with periods of 34 and 21 cells (renderer_changes 39).
+ */
+export function driftAt(x: number, z: number): number {
+  const n = 0.6 * valueNoise(x / 34 + 0.5, z / 34 + 0.5, 4096, 913) + 0.4 * valueNoise(x / 21 + 0.5, z / 21 + 0.5, 4096, 914);
+  return Math.round(128 + (n - 0.5) * 2 * 8);
+}
 
 export class Terrain {
   readonly w: number;
@@ -1360,6 +1369,7 @@ export class Terrain {
         }
       }
     }
+    if (!this.groundLayer) this.drawDrift(g, L, x0, z0);
     if (this.anyDeck || this.anyFloor) this.drawPlating(g, L, x0, z0);
     // decoratives (skipped under buildings and on water / deposits; none on bare ground)
     for (let z = z0; z < z0 + CHUNK && z < this.h && !this.pal.bare; z++) {
@@ -1461,6 +1471,41 @@ export class Terrain {
     }
     return c;
   }
+
+  /**
+   * Broad brightness drift over the land (renderer_changes 39): world-space value noise at 20-40 cells (driftAt), so no
+   * material tile's repeat lines up across a field. One value per cell, drawn smooth over the chunk with 'overlay';
+   * water, decks and platforms keep theirs (alpha 0). Baked with the chunk: no per-frame cost. Void worlds (their land
+   * is a mask over the sky) are skipped.
+   */
+  private drawDrift(g: CanvasRenderingContext2D, L: number, x0: number, z0: number): void {
+    const n = CHUNK + 2;
+    const tint = (this.driftCanvas ??= makeCanvas(n, n));
+    const tg = ctx2d(tint);
+    const img = tg.createImageData(n, n);
+    for (let z = 0; z < n; z++) {
+      for (let x = 0; x < n; x++) {
+        const wx = Math.min(this.w - 1, Math.max(0, x0 + x - 1));
+        const wz = Math.min(this.h - 1, Math.max(0, z0 + z - 1));
+        const i = wz * this.w + wx;
+        const o = (z * n + x) * 4;
+        if (this.water[i] || this.deck[i] || this.floor[i]) {
+          img.data[o + 3] = 0;
+          continue;
+        }
+        img.data[o + 3] = 255;
+        const v = driftAt(x0 + x - 1, z0 + z - 1);
+        img.data[o] = v;
+        img.data[o + 1] = v;
+        img.data[o + 2] = v;
+      }
+    }
+    tg.putImageData(img, 0, 0);
+    g.globalCompositeOperation = 'overlay';
+    g.drawImage(tint, 0, 0, n, n, -L * 0.5, -L * 0.5, n * L, n * L);
+    g.globalCompositeOperation = 'source-over';
+  }
+  private driftCanvas: HTMLCanvasElement | undefined;
 
   /**
    * A layer's dual-grid mask for a chunk into the scratch canvas (white, soft edges); false when the layer has no cell

@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ZenithLaunch } from '../../src/platform/types';
 import type { FileStore } from './store';
+import { redactZenith } from './zenith';
 
 export interface SmokeConfig {
   out: string;
@@ -96,7 +97,7 @@ export function runSmoke(ctx: SmokeContext): void {
       electron: process.versions.electron,
       chrome: process.versions.chrome,
       userData: cfg.userData,
-      zenith: ctx.zenith,
+      zenith: redactZenith(ctx.zenith),
       windowShown: shown,
       rendering: 'offscreen (window never shown)',
       durationMs: Date.now() - started,
@@ -192,7 +193,7 @@ export function runSmoke(ctx: SmokeContext): void {
         '({ has: !!window.rcDesktop, version: window.rcDesktop?.version, zenith: window.rcDesktop?.zenith, node: typeof require !== "undefined" || typeof process !== "undefined" })');
       expect(r.has && r.version === ctx.version, 'preload bridge missing or wrong version');
       expect(!r.node, 'Node globals leaked into the page');
-      return r;
+      return { ...r, zenith: r.zenith ? redactZenith(r.zenith) : r.zenith }; // the report never holds a token
     });
     // ... were imported into files once, and are served from them
     await step('localstorage-import', async () => {

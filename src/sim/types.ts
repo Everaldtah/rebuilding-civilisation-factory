@@ -2,6 +2,7 @@
 // in World.rt and are rebuilt on load. Coordinates are grid cells: cell (cx, cz) covers [cx, cx+1) x [cz, cz+1);
 // rot 0..3 = facing +Z, +X, -Z, -X (the source's convention; a top-down renderer draws +X right and +Z down).
 import type { Counts } from '../data/types';
+import type { StorePerks } from './perks';
 
 export type Rot = 0 | 1 | 2 | 3;
 
@@ -574,7 +575,7 @@ export interface SimSettings {
 }
 
 export interface WorldState {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   tick: number;
   /** mulberry32 state */
   rng: number;
@@ -619,6 +620,8 @@ export interface WorldState {
   combat?: CombatState;
   /** Versus (versus.ts): opt-in, upgrades, cosmetics, the ledger ring and outbox, a raid in progress; created on first use */
   versus?: VersusState;
+  /** store perks set from the account's purchases (perks.ts, the `perks` command); off in Versus; absent = none */
+  perks?: StorePerks;
 }
 
 /** How a projectile / beam / arc looks (the renderer draws it from `shot` events). */

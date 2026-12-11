@@ -277,6 +277,50 @@ Used by `src/sim/sea.ts` (geo, chart land, routes, the helm) and `src/render/jou
 `regions.json` (now `RegionsFile` with `RegionDef` / `RegionLandmark` / `RegionDeposit` / `RegionNodes`), the
 `voyages.json` legs, rockets and gate constants, and `projects.json` SLIPWAY are read by the sim too.
 
+### products.json: `SourceProducts` (Defs/Products; tools/export_data.luau "the store")
+
+```ts
+interface SourceProducts {
+  list: SourceProduct[];                     // 20: passes + products, in the source's order
+  WORKSHOP: { secs: 900; craftMult: 1.5 };   // the Workshop Boost
+  LOGBOOK: { base: 60; plus: 250; guild: 100; charsPerPage: 5000 };
+  HAVERSACK_SLOTS: 8;
+  GUILD: { key; name; desc; contents: string[]; pages: 100; research: 0.1; priceText; robux: 449 };
+  PATRON: { name; desc; own: string[] };     // Roblox Premium only: not ported
+  SLOTS, ADS, PRIVATE_SERVER, DATASTORE, ENT_PREFIX, LEDGER_PREFIX, SLOT_PREFIX: Roblox-only tunables (reference)
+}
+interface SourceProduct {
+  key: string; kind: 'pass' | 'product'; id: number /* Roblox id, 0 until published */; price: number /* Robux */;
+  name: string; desc: string; contents: string[] /* exactly what it gives */; tab: 'featured' | 'looks' | 'passes' | 'season';
+  order: number; listed: boolean; campaignOnly?: true;
+  grant: { own?: string[] /* cosmetic ids */; workshop?: number /* s */; season?: true; slots?: number; pages?: number; bag?: number };
+}
+```
+
+The file stays 1:1 with the source. Real-money prices, what is on sale here and the card art are this edition's
+overlay in `src/store/catalogue.ts` (docs/STORE.md "Catalogue").
+
+### cosmetics.json: `SourceCosmetics` (Shared/Cosmetics; loaded with lune's roblox datatypes)
+
+```ts
+interface SourceCosmetics {
+  list: CosmeticDef[];                                   // 46
+  SLOTS: ['suit', 'livery', 'theme', 'title', 'trail'];
+  SLOT_NAMES: Record<slot, string>;
+  GUILD_MONTHS: Record<'YYYY-MM', string>;               // the Starward Guild paint of each month (else paint_guild_classic)
+  MATCLASS: Record<string, string>;                      // Roblox material classes (reference)
+}
+interface CosmeticDef {
+  id: string; slot: 'suit' | 'livery' | 'theme' | 'title' | 'trail'; name: string;
+  source: 'store' | 'founder' | 'guild' | 'patron' | 'season' | 'alliance';  // the store gives store / founder / guild only
+  paint?: { shell; trim; dark; glow };                   // suit paints, colours "rrggbb"
+  pal?: Record<string, string>;                          // ship liveries
+  theme?: Record<string, { tint: string; amount?: number; mat?: string }>;  // building themes
+  text?: string; color?: string;                         // titles
+  c0?: string; c1?: string; width?: number; life?: number; light?: number;  // trails
+}
+```
+
 ## Files kept for later waves (loosely typed)
 
 | file | shape | from |
@@ -339,11 +383,11 @@ schema) rather than exported here.
 interface Meta {
   source: { repo: string; commit: string /* HEAD sha, + "+dirty" when the working tree differs */; defs: string };
   counts: { buildings: number; items: number; recipes: number; techs: number; chapters: number;
-            characters: number; sciencepacks: number; tierKits: number; disciplinePacks: number };
+            characters: number; sciencepacks: number; tierKits: number; disciplinePacks: number; products: number; cosmetics: number };
   files: { file: string; from: string; count?: number; bytes: number }[];
   droppedFunctionsAndCycles: Record<string, string[]>;
   droppedIndexAliases: Record<string, string[]>;
-  convertedRobloxValues: Record<string, string[]>;   // empty
+  convertedRobloxValues: Record<string, string[]>;   // Color3 -> "rrggbb" (cosmetics.json only)
   nonFiniteNumbers: Record<string, string[]>;        // empty
   emptyTables: Record<string, { map: number; array: number }>;   // empty tables written as {} / []
 }

@@ -1,27 +1,57 @@
 // The Versus raid arena (src/sim/raid.ts through src/game/versus.ts): drawn instead of the area while the player's
-// body is in a raid, the way journey.ts draws a voyage. Top-down, procedural (no sprites needed): the defender's
-// plate, props, vaults and the core, defences with their shield domes, Sentry Drones and guard mechs, the fighters,
-// the raid fleet, shots / zaps / blasts / Dyson strikes, the pod, and a minimap. Wanted sprites: art/REQUESTS.md "Versus".
+// body is in a raid, the way journey.ts draws a voyage. The arena is a world of its own drawn by a second Renderer
+// (RaidView): the defender's world ground (its area palette, forest and brush away from the base), the defender's real
+// buildings with their sheets (turret heads aimed, Tesla strikers, the shield dome generator's loop, EMP mines armed /
+// spent, the watchtower, vaults), the fighters on their character sheets (the player's avatar or suit), Sentry Drones,
+// guard mechs and the raid fleet as combat units (render/combat.ts: swings, hits, falls), shots / zaps / blasts through
+// CombatFx, and the arena's own layers: the raid ring, the drop pod, team rings, the shield domes as soft bubbles, vault
+// lights, breaches, sail strikes, bars, labels and the minimap. Missing sheets (art/REQUESTS.md 17) keep procedural
+// fallbacks and are picked up by id when they ship.
+import type { BuildingDef } from '../data/types';
+import type { BuildingView, MapState, NodeState } from '../sim/index';
 import type { RaidFx } from '../sim/raid';
+import { AMBER, DAWNWATER, FONT, rgba, SLATE, STATE, TEXT, WORLD } from '../ui/tokens';
+import { paletteOf } from './areas';
+import { DYING_SECS, drawBar, hasLens, type CombatFx, type MechDraw, type UnitDraw } from './combat';
+import type { Snap } from './interp';
+import { hash3, valueNoise } from './noise';
+import { haloText } from './procedural';
+import { HEIGHT_PX, P } from './projection';
+import type { FrameState, RenderStats, ViewCam } from './renderer';
+import { loopCell, type Sprite, type SpriteStore } from './sprites';
+import type { TerrainPalette } from './terrain';
 
 export interface RaidStructDraw {
   key: string;
   id: string;
   kind: 'core' | 'vault' | 'defence';
   name: string;
+  /** footprint centre, studs from the core's centre */
   x: number;
   z: number;
   r: number;
+  /** sim rot 0..3 */
+  rot: number;
   hp: number;
   hpMax: number;
   dead: boolean;
   vault: boolean;
-  /** a shield dome generator's dome (pool share, radius) */
+  /** a working defence (a manned watchtower, a turret, a dome generator) */
+  armed: boolean;
+  /** an EMP mine that went off and waits to re-arm */
+  spent: boolean;
+  /** a shield dome generator's dome (pool share, radius in studs) */
   dome?: { frac: number; radius: number };
   /** under a dome */
   domed?: boolean;
-  /** fired within the last moment (aim point) */
+  /** fired within the last moment (aim point, studs) */
   aim?: [number, number];
+  /** where the head last aimed (studs) */
+  lastAim?: [number, number];
+  /** seconds since its last shot / blow taken / fall */
+  shotAgo?: number;
+  hitAgo?: number;
+  downAgo?: number;
 }
 
 export interface RaidFighterDraw {
@@ -37,429 +67,924 @@ export interface RaidFighterDraw {
   me: boolean;
   piloting: boolean;
   firing: boolean;
+  /** radians clockwise from north */
+  facing: number;
+  moving: boolean;
+  shotAgo?: number;
+  hitAgo?: number;
+  downAgo?: number;
+}
+
+export interface RaidGuardDraw {
+  key: string;
+  kind: 'drone' | 'mech';
+  /** sentry_drone, or the mech's vehicle id */
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  hp: number;
+  hpMax: number;
+  dead: boolean;
+  stunned: boolean;
+  facing: number;
+  moving: boolean;
+  /** studs across */
+  size: number;
+  aim?: [number, number];
+  shotAgo?: number;
+  hitAgo?: number;
+  downAgo?: number;
+}
+
+export interface RaidUnitDraw {
+  id: number;
+  kind: string;
+  cls: string;
+  x: number;
+  z: number;
+  hp: number;
+  hpMax: number;
+  dead: boolean;
+  piloted: boolean;
+  firing: boolean;
+  facing: number;
+  moving: boolean;
+  size: number;
+  /** a squad's bots */
+  bots: number;
+  /** its target (studs) */
+  aim: [number, number];
+  shotAgo?: number;
+  hitAgo?: number;
+  downAgo?: number;
 }
 
 export interface RaidDraw {
+  /** the raid (a new id builds a new arena) */
+  id: string;
+  seed: number;
+  /** the defender's world: the arena's ground palette */
+  world: string;
+  /** studs per cell (data config CELL) */
+  cell: number;
+  /** my side */
+  side: 'raid' | 'def';
   /** arena seconds */
   t: number;
   phase: 'approach' | 'lobby' | 'fight' | 'over';
   /** studs: the camera centre (my fighter, else the core) */
   cx: number;
   cz: number;
-  /** CSS px per stud */
+  /** the game camera's CSS px per cell (the arena draws at 2/3 of it, 20..96) */
   zoom: number;
+  /** the raid ring and the arena's bounds (studs) */
   radius: number;
+  bounds: number;
   pod: [number, number];
   structs: RaidStructDraw[];
   props: { id: string; x: number; z: number; rot: number }[];
-  guards: { key: string; kind: 'drone' | 'mech'; x: number; z: number; hp: number; hpMax: number; dead: boolean; stunned: boolean; aim?: [number, number] }[];
+  guards: RaidGuardDraw[];
   fighters: RaidFighterDraw[];
-  units: { id: number; kind: string; cls: string; x: number; z: number; hp: number; hpMax: number; dead: boolean; piloted: boolean; firing: boolean }[];
+  units: RaidUnitDraw[];
   /** effects with their age (seconds) */
   fx: { fx: RaidFx; age: number }[];
+  /** my avatar's sheet (game.ts avatarSheet for the arena's world) */
+  avatar?: { sprite: string; fallbacks: string[] };
 }
 
-const COL = {
-  ground: '#1c2420',
-  plate: '#2a332c',
-  grid: 'rgba(255,255,255,0.035)',
-  ring: 'rgba(240,200,120,0.18)',
-  prop: '#4a5148',
-  propEdge: '#5d655b',
-  vault: '#c9a24a',
-  core: '#e6c25a',
-  defence: '#7d8a96',
-  dead: '#3a3a36',
-  raid: '#5fb4ff',
-  def: '#ff6a5a',
-  me: '#ffffff',
-  drone: '#ff9a6a',
-  mech: '#d46050',
-  unit: '#7fd0ff',
-  dome: 'rgba(120,200,255,',
-  hpBack: 'rgba(0,0,0,0.55)',
-  hpRaid: '#6fd1ff',
-  hpDef: '#ff7a64',
-  hpStruct: '#f0c060',
-  text: '#f3efe2',
-};
+/** The arena's own layers, drawn by the arena renderer between its passes (renderer.ts). */
+export interface ArenaHooks {
+  /** building uids drawn as wrecks (soot-dark) */
+  wrecks: Set<string>;
+  /** building uid -> hit flash 0..1 */
+  flash: Map<string, number>;
+  /** on the ground, after the combat ground layer: the ring, the pod, team rings, dome footprints */
+  ground(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void;
+  /** over the objects, after the combat air effects: dome bubbles, vault lights, breaches, sail strikes */
+  air(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void;
+  /** bars, labels, name tags and the minimap */
+  top(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number, W: number, H: number): void;
+}
 
-/** Draws the arena; W/H are device pixels, dpr the device pixel ratio. */
-export function drawRaid(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, d: RaidDraw, now: number): void {
-  g.save();
-  const s = d.zoom * dpr;
-  const ox = W / 2 - d.cx * s;
-  const oy = H / 2 - d.cz * s;
-  const X = (x: number) => ox + x * s;
-  const Y = (z: number) => oy + z * s;
-  // ground, the defender's plate, the raid ring
-  g.fillStyle = COL.ground;
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = COL.plate;
-  g.beginPath();
-  g.arc(X(0), Y(0), (d.radius + 60) * s, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = COL.grid;
-  g.lineWidth = 1;
-  const step = 40;
-  const x0 = Math.floor((d.cx - W / 2 / s) / step) * step;
-  const z0 = Math.floor((d.cz - H / 2 / s) / step) * step;
-  g.beginPath();
-  for (let x = x0; x < d.cx + W / 2 / s + step; x += step) {
-    g.moveTo(X(x), 0);
-    g.lineTo(X(x), H);
+/** The parts of a Renderer the arena drives (a second Renderer, made by the home one: no import cycle at run time). */
+export interface ArenaRenderer {
+  readonly cfx: CombatFx;
+  readonly stats: RenderStats;
+  readonly terrain: { maxPx: number };
+  push(snap: Snap, nodes: NodeState[]): void;
+  setBuildings(views: BuildingView[], nodes?: NodeState[]): void;
+  draw(f: FrameState): void;
+  muzzle(from: [number, number], to: [number, number]): [number, number] | undefined;
+  spritesChanged(): void;
+}
+export type ArenaFactory = (map: MapState, pal: TerrainPalette, defs: Map<string, BuildingDef>) => ArenaRenderer;
+
+/** Team colours (art/REQUESTS.md 17): the raiders' red, the defenders' blue. */
+export const TEAM = { raid: '#E05A4A', def: '#4A8FE0' } as const;
+const DOME = '#8FE9FF';
+/** cells of ground past the arena's bounds (the camera stops before the map edge) */
+const MARGIN = 48;
+const CHUNK = 16;
+/** sheets land a blow on their 4th attack frame (game.ts ATK_LEAD); machines swing from their 3rd (game.ts swingOf) */
+const ATK_LEAD = 0.375;
+const MECH_LEAD = 0.25;
+const HIT_SECS = 0.22;
+
+/** Arena zoom (CSS px per cell) for the game camera's zoom: a little wider than home, never the map view. */
+export function arenaZoom(camZoom: number): number {
+  return Math.max(20, Math.min(96, camZoom * (2 / 3)));
+}
+
+/** Arena cells: the stud origin (the core's centre) sits at `o` so the defender's footprints land on whole cells. */
+export function arenaOrigin(n: number, coreW: number): number {
+  return n / 2 + ((coreW / 2) % 1);
+}
+
+/**
+ * The arena's ground: the defender's world palette, worked ground inside the ring, forest and brush gathering outside
+ * it (seeded by the raid), and a few trees / boulders past the ring (none on the raiders' path from the pod).
+ */
+export function arenaMap(n: number, o: number, ringCells: number, podZ: number, seed: number, bare: boolean): { map: MapState; nodes: NodeState[] } {
+  const tiles = new Array<number>(n * n);
+  const nodes: NodeState[] = [];
+  const sd = seed % 997;
+  let id = 1;
+  for (let z = 0; z < n; z++) {
+    for (let x = 0; x < n; x++) {
+      const dx = x + 0.5 - o;
+      const dz = z + 0.5 - o;
+      const r = Math.hypot(dx, dz);
+      const wild = Math.max(0, Math.min(1, (r - ringCells - 6) / 24));
+      const path = Math.abs(dx) < 9 && dz > 0 && dz < podZ + 12;
+      const f = valueNoise(x / 15, z / 15, 4096, 301 + sd) * 0.75 + valueNoise(x / 5, z / 5, 4096, 302 + sd) * 0.25;
+      const b = valueNoise(x / 9 + 40, z / 9, 4096, 303 + sd);
+      const forest = !path && f * wild > 0.5;
+      const brush = !forest && b * (0.55 + 0.45 * wild) > 0.6;
+      tiles[z * n + x] = forest ? 1 : brush ? 2 : 0;
+      if (path || wild <= 0.3 || Math.hypot(dx, dz - podZ) < 22) continue;
+      const h = hash3(x, z, 311 + sd);
+      if (!bare && forest && h < 0.09) nodes.push({ id: id++, kind: 'tree', item: 'wood', cx: x, cz: z, left: 10, max: 10, base: 10 });
+      else if (h > 0.9965) nodes.push({ id: id++, kind: bare ? 'boulder' : 'rock', item: 'stone', cx: x, cz: z, left: 10, max: 10, base: 10 });
+    }
   }
-  for (let z = z0; z < d.cz + H / 2 / s + step; z += step) {
-    g.moveTo(0, Y(z));
-    g.lineTo(W, Y(z));
+  return { map: { width: n, height: n, tileTypes: ['ground', 'ground,forest', 'ground,brush'], tiles }, nodes };
+}
+
+/** Draws the arena through a second renderer (made on the first raid frame, dropped when the raid ends). */
+export class RaidView {
+  private arena: ArenaRenderer | undefined;
+  private id = '';
+  private n = 0;
+  /** the stud origin in cells */
+  private o = 0;
+  private c = 4;
+  private defs: Map<string, BuildingDef>;
+  private storeV = -1;
+  private viewSig = '';
+  private uidOf = new Map<string, string>();
+  private viewOf = new Map<string, string>();
+  private seen = new WeakSet<object>();
+  private lastShot = new Map<string, number>();
+  private lance = new Map<string, { t0: number; to: [number, number] }>();
+  private domePool = new Map<string, { frac: number; flashT: number }>();
+  private breaches: { x: number; z: number; r: number; t0: number }[] = [];
+  private strikes: { x: number; z: number; side: 'raid' | 'def'; t0: number }[] = [];
+  private d: RaidDraw | undefined;
+  private now = 0;
+  private cam: { cx: number; cz: number; s: number; W: number; H: number } = { cx: 0, cz: 0, s: 32, W: 1, H: 1 };
+  private readonly hooks: ArenaHooks;
+
+  constructor(private readonly store: SpriteStore, defs: Map<string, BuildingDef>, private readonly make: ArenaFactory) {
+    // the vault sheets (art/REQUESTS.md 17) stand on the storehouse's footprint when they ship
+    this.defs = new Map(defs);
+    const sh = defs.get('storehouse');
+    if (sh) for (const id of ['vault_core', 'vault']) this.defs.set(id, { ...sh, id });
+    this.hooks = {
+      wrecks: new Set(),
+      flash: new Map(),
+      ground: (g, ox, oy, s, ui, now) => this.drawGround(g, ox, oy, s, ui, now),
+      air: (g, ox, oy, s, ui, now) => this.drawAir(g, ox, oy, s, ui, now),
+      top: (g, ox, oy, s, ui, now, W, H) => this.drawTop(g, ox, oy, s, ui, now, W, H),
+    };
   }
-  g.stroke();
-  g.strokeStyle = COL.ring;
-  g.setLineDash([8 * dpr, 8 * dpr]);
-  g.lineWidth = 2 * dpr;
-  g.beginPath();
-  g.arc(X(0), Y(0), d.radius * s, 0, Math.PI * 2);
-  g.stroke();
-  g.setLineDash([]);
-  // the pod (raiders' drop point)
-  const [px, pz] = d.pod;
-  g.fillStyle = 'rgba(95,180,255,0.16)';
-  g.beginPath();
-  g.arc(X(px), Y(pz), 18 * s, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = 'rgba(95,180,255,0.7)';
-  g.lineWidth = 2 * dpr;
-  g.stroke();
-  label(g, 'Drop pod', X(px), Y(pz) + 26 * s, dpr, 'rgba(180,220,255,0.85)');
-  // props
-  for (const p of d.props) {
-    const r = 5 * s;
+
+  get stats(): RenderStats | undefined {
+    return this.arena?.stats;
+  }
+
+  /** The arena for this frame (`home` = the home frame: camera, clock). */
+  draw(home: FrameState, d: RaidDraw): void {
+    const now = home.now;
+    this.d = d;
+    this.now = now;
+    if (!this.arena || this.id !== d.id) this.build(d);
+    const arena = this.arena!;
+    if (this.store.version !== this.storeV) {
+      this.storeV = this.store.version;
+      arena.spritesChanged();
+    }
+    this.syncViews(d);
+    this.takeFx(d, arena, now);
+    // the camera: my fighter (or the core) in the middle, held inside the map
+    const cam = home.cam;
+    const dpr = cam.dpr;
+    const zoom = arenaZoom(d.zoom);
+    const s = zoom * dpr;
+    const W = Math.round(cam.vw * dpr);
+    const H = Math.round(cam.vh * dpr);
+    const hx = W / 2 / s;
+    const hz = H / 2 / s;
+    const clamp = (v: number, h: number) => (2 * h >= this.n ? this.n / 2 : Math.max(h, Math.min(this.n - h, v)));
+    const ccx = clamp(this.o + d.cx / this.c, hx);
+    const ccz = clamp(this.o + d.cz / this.c, hz);
+    this.cam = { cx: ccx, cz: ccz, s, W, H };
+    const origin: [number, number] = [Math.round(W / 2 - ccx * s), Math.round(H / 2 - ccz * s)];
+    const view: ViewCam = { origin: () => origin, s, zoom, vw: cam.vw, vh: cam.vh, dpr };
+    const f: FrameState = { cam: view, now, blend: 1, researching: false, showGrid: false, arena: this.hooks };
+    const combat: NonNullable<FrameState['combat']> = { units: [], statues: [], mechs: [], rings: [], decoys: [] };
+    this.actors(d, combat, f);
+    f.combat = combat;
+    arena.draw(f);
+  }
+
+  // ---------------------------------------------------------------------------------------------- the arena world
+  private build(d: RaidDraw): void {
+    this.id = d.id;
+    this.c = d.cell || 4;
+    const core = d.structs.find((st) => st.kind === 'core');
+    const coreDef = core ? this.defs.get(core.id) : undefined;
+    const coreW = coreDef ? (core!.rot % 2 === 1 ? coreDef.size[1] : coreDef.size[0]) : 3;
+    const half = Math.ceil((d.bounds / this.c + MARGIN) / CHUNK) * CHUNK;
+    this.n = half * 2;
+    this.o = arenaOrigin(this.n, coreW);
+    const pal = paletteOf(d.world);
+    const { map, nodes } = arenaMap(this.n, this.o, d.radius / this.c, d.pod[1] / this.c, d.seed, pal.bare === true);
+    const arena = this.make(map, pal, this.defs);
+    // the arena's chunk cache stays small (the home map keeps its own)
+    arena.terrain.maxPx = 12e6;
+    this.uidOf.clear();
+    this.viewOf.clear();
+    this.viewSig = '';
+    this.seen = new WeakSet();
+    this.lastShot.clear();
+    this.lance.clear();
+    this.domePool.clear();
+    this.breaches = [];
+    this.strikes = [];
+    arena.push({ tick: 0, belts: [], arms: [], buildings: this.views(d) }, nodes);
+    this.arena = arena;
+    this.storeV = this.store.version;
+  }
+
+  /** studs -> arena cells */
+  private cx(x: number): number {
+    return this.o + x / this.c;
+  }
+
+  /** The defender's buildings as the arena's building views (defences live: aim, firing, dome on, mine spent). */
+  private views(d: RaidDraw): BuildingView[] {
+    const out: BuildingView[] = [];
+    const add = (uid: string, id: string, x: number, z: number, rot: number, st?: RaidStructDraw) => {
+      const def = this.defs.get(id);
+      if (!def) return;
+      const r = (rot & 3) as BuildingView['rot'];
+      const w = r % 2 === 1 ? def.size[1] : def.size[0];
+      const dd = r % 2 === 1 ? def.size[0] : def.size[1];
+      const v: BuildingView = {
+        uid, id, kind: def.kind, cx: Math.round(this.cx(x) - w / 2), cz: Math.round(this.cx(z) - dd / 2), rot: r, w, d: dd, lvl: 1, status: 'idle',
+        progress: 0, powered: true,
+      };
+      if (st && !st.dead) {
+        const firing = st.shotAgo !== undefined && st.shotAgo < 0.3;
+        if (st.dome ? st.dome.frac > 0 : firing || (st.id === 'watchtower' && st.armed)) v.status = 'working';
+        if (st.lastAim) v.aim = [this.cx(st.lastAim[0]), this.cx(st.lastAim[1])];
+        if (st.spent) v.spent = true;
+      }
+      out.push(v);
+    };
+    for (const st of d.structs) {
+      let id = st.id;
+      if (st.vault) {
+        const want = st.kind === 'core' ? 'vault_core' : 'vault';
+        if (this.store.get(want) && !this.store.get(want)!.procedural) id = want;
+      }
+      const uid = `a${st.key}`;
+      this.uidOf.set(st.key, uid);
+      this.viewOf.set(st.key, id);
+      add(uid, id, st.x, st.z, st.rot, st);
+    }
+    d.props.forEach((p, i) => add(`p${i}`, p.id, p.x, p.z, p.rot));
+    return out;
+  }
+
+  private syncViews(d: RaidDraw): void {
+    let sig = '';
+    for (const st of d.structs) {
+      const firing = st.shotAgo !== undefined && st.shotAgo < 0.3;
+      const aim = st.lastAim ? Math.round(Math.atan2(st.lastAim[0] - st.x, -(st.lastAim[1] - st.z)) / (Math.PI / 4)) : 9;
+      sig += `${st.dead ? 1 : 0}${firing ? 1 : 0}${st.spent ? 1 : 0}${st.dome && st.dome.frac > 0 ? 1 : 0}${aim};`;
+    }
+    const wrecks = this.hooks.wrecks;
+    wrecks.clear();
+    this.hooks.flash.clear();
+    for (const st of d.structs) {
+      const uid = this.uidOf.get(st.key);
+      if (!uid) continue;
+      if (st.dead) wrecks.add(uid);
+      else if (st.hitAgo !== undefined && st.hitAgo < HIT_SECS) this.hooks.flash.set(uid, 1 - st.hitAgo / HIT_SECS);
+    }
+    if (sig === this.viewSig) return;
+    this.viewSig = sig;
+    this.arena!.setBuildings(this.views(d));
+  }
+
+  // ---------------------------------------------------------------------------------------------- people and machines
+  private actors(d: RaidDraw, out: NonNullable<FrameState['combat']>, f: FrameState): void {
+    const X = (x: number) => this.cx(x);
+    const hostile = (side: 'raid' | 'def') => side !== d.side;
+    const atk = (ago: number | undefined, lead: number) => (ago !== undefined && ago < 1.2 ? ago + lead : undefined);
+    const dying = (ago: number | undefined) => (ago !== undefined && ago < DYING_SECS ? ago : undefined);
+    let n = 0;
+    for (const fi of d.fighters) {
+      n++;
+      if (fi.piloting) continue;
+      if (fi.me) {
+        if (fi.down) {
+          out.dead = true;
+          continue;
+        }
+        f.player = {
+          x: X(fi.x), z: X(fi.z), facing: fi.facing, walking: fi.moving, working: !fi.moving && fi.shotAgo !== undefined && fi.shotAgo < 0.6,
+          sprite: d.avatar?.sprite ?? 'villager', fallbacks: d.avatar?.fallbacks ?? [],
+        };
+        continue;
+      }
+      const dy = fi.down ? dying(fi.downAgo) : undefined;
+      if (fi.down && dy === undefined) continue;
+      const u: UnitDraw = {
+        id: 9000 + n, kind: 'fighter', char: 'villager', name: fi.name, x: X(fi.x), z: X(fi.z), facing: fi.facing, size: 1, moving: fi.moving,
+        flying: false, boss: false, hostile: hostile(fi.side), hp: fi.hp, max: fi.hpMax, stunned: false, workSwing: true,
+        ...(fi.shield > 0 ? { shield: true } : {}),
+      };
+      const a = atk(fi.shotAgo, 0);
+      if (a !== undefined) u.attackAgo = a;
+      if (fi.hitAgo !== undefined) u.hitAgo = fi.hitAgo;
+      if (dy !== undefined) u.dyingAgo = dy;
+      out.units.push(u);
+    }
+    n = 0;
+    for (const gd of d.guards) {
+      n++;
+      if (gd.kind === 'mech') {
+        const m: MechDraw = {
+          vid: gd.key, id: gd.id, x: X(gd.x), z: X(gd.z), facing: gd.facing, size: gd.size, hp: gd.hp, maxHp: gd.hpMax, wreck: gd.dead,
+          stone: false, warming: false, piloted: gd.moving && !gd.dead, exo: false, hostile: d.side === 'raid',
+        };
+        const a = atk(gd.shotAgo, MECH_LEAD);
+        if (a !== undefined && !gd.dead) m.attackAgo = a;
+        if (gd.aim) m.aim = [X(gd.aim[0]), X(gd.aim[1])];
+        out.mechs.push(m);
+        continue;
+      }
+      const dy = gd.dead ? dying(gd.downAgo) : undefined;
+      if (gd.dead && dy === undefined) continue;
+      const u: UnitDraw = {
+        // size scales only the procedural drone (a shipped sheet draws at its authored size)
+        id: 9100 + n, kind: 'sentry_drone', look: 'sentry_drone', name: gd.name, x: X(gd.x), z: X(gd.z), facing: gd.facing, size: 2,
+        moving: gd.moving, flying: true, boss: false, hostile: d.side === 'raid', hp: gd.hp, max: gd.hpMax, stunned: gd.stunned,
+      };
+      const a = atk(gd.shotAgo, ATK_LEAD);
+      if (a !== undefined) u.attackAgo = a;
+      if (gd.hitAgo !== undefined) u.hitAgo = gd.hitAgo;
+      if (dy !== undefined) u.dyingAgo = dy;
+      out.units.push(u);
+    }
+    for (const un of d.units) {
+      const foe = d.side === 'def';
+      if (un.cls === 'squad') {
+        const dy = un.dead ? dying(un.downAgo) : undefined;
+        if (un.dead && dy === undefined) continue;
+        // a squad: its bots in a loose wedge round the squad's point; the leader carries the squad's bar
+        const bots = Math.max(1, Math.min(6, un.bots || 5));
+        for (let i = 0; i < bots; i++) {
+          const an = un.facing + Math.PI + (i === 0 ? 0 : ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7));
+          const rr = i === 0 ? 0 : 0.7 + 0.15 * Math.ceil(i / 2);
+          const u: UnitDraw = {
+            id: 9200 + un.id * 8 + i, kind: 'strike_squad', look: 'strike_bot', name: 'Strike Squad', x: X(un.x) + Math.sin(an) * rr,
+            z: X(un.z) - Math.cos(an) * rr, facing: un.facing, size: 0.85, moving: un.moving, flying: false, boss: false, hostile: foe,
+            hp: i === 0 ? un.hp : 1, max: i === 0 ? un.hpMax : 1, stunned: false,
+          };
+          const a = atk(un.shotAgo, ATK_LEAD);
+          if (a !== undefined) u.attackAgo = a;
+          if (un.hitAgo !== undefined) u.hitAgo = un.hitAgo;
+          if (dy !== undefined) u.dyingAgo = dy;
+          out.units.push(u);
+        }
+        continue;
+      }
+      const m: MechDraw = {
+        vid: `u${un.id}`, id: un.kind, x: X(un.x), z: X(un.z), facing: un.facing, size: un.size, hp: un.hp, maxHp: un.hpMax, wreck: un.dead,
+        stone: false, warming: false, piloted: (un.moving || un.piloted) && !un.dead, exo: false, hostile: foe,
+      };
+      const lance = this.lance.get(`u${un.id}`);
+      const a = lance ? this.now - lance.t0 + MECH_LEAD : atk(un.shotAgo, MECH_LEAD);
+      if (a !== undefined && a < 1.2 && !un.dead) m.attackAgo = a;
+      m.aim = lance ? lance.to : [X(un.aim[0]), X(un.aim[1])];
+      out.mechs.push(m);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** The raid's new effects into the arena's CombatFx (once each, started at their own time). */
+  private takeFx(d: RaidDraw, arena: ArenaRenderer, now: number): void {
+    const X = (x: number) => this.cx(x);
+    const fx = arena.cfx;
+    const lensSheet = (kind: string) => hasLens(this.store.get(kind));
+    // the fleet's shots (the fleet sim reports hits, not tracers): one from each unit as its cooldown restarts
+    for (const un of d.units) {
+      if (un.dead || un.shotAgo === undefined || un.shotAgo > 0.5) continue;
+      const key = `u${un.id}`;
+      const t0 = now - un.shotAgo;
+      if (t0 <= (this.lastShot.get(key) ?? -1e9) + 0.05) continue;
+      this.lastShot.set(key, t0);
+      const to: [number, number] = [X(un.aim[0]), X(un.aim[1])];
+      if (un.cls !== 'squad' && lensSheet(un.kind)) {
+        this.lance.set(key, { t0, to });
+        continue;
+      }
+      fx.shot([X(un.x), X(un.z)], to, un.cls === 'squad' ? 'gun' : un.cls === 'colossus' ? 'beam' : 'slug', un.cls === 'squad' ? 0.4 : 1.1, t0);
+    }
+    for (const [k, l] of this.lance) if (now - l.t0 > 1.2) this.lance.delete(k);
+    for (const { fx: e, age } of d.fx) {
+      if (this.seen.has(e)) continue;
+      this.seen.add(e);
+      const t0 = now - age;
+      switch (e.type) {
+        case 'shot': {
+          if (age > 0.6) break;
+          const from: [number, number] = [X(e.from[0]), X(e.from[1])];
+          const to: [number, number] = [X(e.to[0]), X(e.to[1])];
+          // a pilot in a Colossus: its Solar Lance from the lens
+          const pilot = d.units.find((u) => u.piloted && !u.dead && Math.hypot(u.x - e.from[0], u.z - e.from[1]) < 3);
+          if (pilot && pilot.cls !== 'squad' && lensSheet(pilot.kind)) {
+            this.lance.set(`u${pilot.id}`, { t0, to });
+            break;
+          }
+          if (e.style === 'melee') {
+            fx.blast(to[0], to[1], 0.45, 'slam', t0);
+            break;
+          }
+          // a defence's shot leaves its head's muzzle; a drone's from its hover height
+          const m = arena.muzzle(from, to);
+          const drone = !m && d.guards.some((g) => g.kind === 'drone' && Math.hypot(g.x - e.from[0], g.z - e.from[1]) < 3);
+          fx.shot(m ?? from, to, e.style, m ? 0 : drone ? 1 : e.style === 'slug' ? 1.1 : 0.6, t0);
+          break;
+        }
+        case 'zap': {
+          if (age > 0.6 || e.pts.length < 2) break;
+          const pts = e.pts.map((p): [number, number] => [X(p[0]), X(p[1])]);
+          const m = arena.muzzle(pts[0]!, pts[1]!);
+          for (let i = 1; i < pts.length; i++) {
+            const a = i === 1 && m ? m : pts[i - 1]!;
+            fx.shot(a, pts[i]!, 'zap', i === 1 && m ? 0 : 0.6, t0);
+          }
+          break;
+        }
+        case 'pulse': {
+          if (age > 0.8) break;
+          const c = e.color.toLowerCase();
+          const style = c === '7cf29a' ? 'heal' : c === '7fd3ff' ? 'sonic' : c === '8fe9ff' ? 'emp' : 'pulse';
+          fx.blast(X(e.x), X(e.z), e.r / this.c, style, t0);
+          break;
+        }
+        case 'blast':
+          if (age <= 0.8) fx.blast(X(e.x), X(e.z), e.r / this.c, 'explode', t0);
+          break;
+        case 'strike':
+          if (age <= 0.9) {
+            this.strikes.push({ x: X(e.x), z: X(e.z), side: e.side, t0 });
+            fx.blast(X(e.x), X(e.z), 2.2, 'explode', t0 + 0.12);
+          }
+          break;
+        case 'breach': {
+          const st = d.structs.find((x) => x.key === e.key);
+          if (st && age <= 1.2) {
+            this.breaches.push({ x: X(st.x), z: X(st.z), r: Math.max(1.2, st.r / this.c), t0 });
+            fx.blast(X(st.x), X(st.z), Math.max(1.5, (st.r / this.c) * 1.4), 'explode', t0);
+          }
+          break;
+        }
+        case 'down': {
+          const fi = d.fighters.find((x) => x.key === e.key);
+          if (fi && age <= 0.8) fx.blast(X(fi.x), X(fi.z), 0.9, 'slam', t0);
+          break;
+        }
+        case 'hurt': {
+          const me = d.fighters.find((x) => x.me);
+          if (me && me.key === e.key && age <= 0.4) fx.hurt(t0);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+    this.breaches = this.breaches.filter((b) => now - b.t0 < 1.4);
+    this.strikes = this.strikes.filter((b) => now - b.t0 < 0.9);
+  }
+
+  // ---------------------------------------------------------------------------------------------- the arena's layers
+  private drawGround(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void {
+    const d = this.d;
+    if (!d) return;
+    const X = (x: number) => ox + this.cx(x) * s;
+    const Y = (z: number) => oy + this.cx(z) * s;
+    const { W, H } = this.cam;
+    // the raid ring: a dashed line, and its posts every 40 studs (raid_ring when shipped)
+    const R = (d.radius / this.c) * s;
+    const cx = X(0);
+    const cy = Y(0);
+    g.strokeStyle = rgba(TEAM.raid, 0.35);
+    g.lineWidth = Math.max(1.5, 2 * ui);
+    g.setLineDash([10 * ui, 9 * ui]);
+    g.beginPath();
+    g.arc(cx, cy, R, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    const posts = Math.round((Math.PI * 2 * d.radius) / 40);
+    const post = this.sheet('raid_ring');
+    for (let i = 0; i < posts; i++) {
+      const an = (i / posts) * Math.PI * 2;
+      const px = cx + Math.cos(an) * R;
+      const py = cy + Math.sin(an) * R;
+      if (px < -s || px > W + s || py < -2 * s || py > H + s) continue;
+      if (post) {
+        const [c, r] = loopCell(post, now + i * 0.37);
+        post.sheet.draw(g, c, r, px, py, post.e.anchorX, post.e.anchorY, s);
+        continue;
+      }
+      const k = s / P;
+      g.fillStyle = SLATE[700];
+      g.fillRect(px - 3 * k, py - 22 * k, 6 * k, 22 * k);
+      g.fillStyle = SLATE[500];
+      g.fillRect(px - 3 * k, py - 22 * k, 6 * k, 3 * k);
+      const pulse = 0.55 + 0.45 * Math.sin(now * 2 + i);
+      g.fillStyle = rgba(TEAM.raid, 0.25 * pulse);
+      g.beginPath();
+      g.arc(px, py - 20 * k, 9 * k, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = rgba('#FFB4A8', 0.6 + 0.4 * pulse);
+      g.beginPath();
+      g.arc(px, py - 20 * k, 2.6 * k, 0, Math.PI * 2);
+      g.fill();
+    }
+    // the drop pod (drop_pod when shipped): a scorched pad and the pod on it
+    const [px, pz] = d.pod;
+    const x = X(px);
+    const y = Y(pz);
+    if (x > -6 * s && x < W + 6 * s && y > -6 * s && y < H + 6 * s) this.drawPod(g, x, y, s, now);
+    // shield domes' footprints (the bubble itself is drawn over the objects)
+    for (const st of d.structs) {
+      if (!st.dome || st.dead || st.dome.frac <= 0) continue;
+      g.strokeStyle = rgba(DOME, 0.22 + 0.25 * st.dome.frac);
+      g.lineWidth = Math.max(1, 1.5 * ui);
+      g.beginPath();
+      g.arc(X(st.x), Y(st.z), (st.dome.radius / this.c) * s, 0, Math.PI * 2);
+      g.stroke();
+    }
+    // team rings under the fighters, and a mark where one went down
+    for (const fi of d.fighters) {
+      if (fi.piloting) continue;
+      const fx = X(fi.x);
+      const fy = Y(fi.z);
+      if (fx < -s || fx > W + s || fy < -s || fy > H + 2 * s) continue;
+      const col = TEAM[fi.side];
+      if (fi.down) {
+        g.strokeStyle = rgba(col, 0.7);
+        g.lineWidth = Math.max(1.5, 2.5 * ui);
+        const r = 0.22 * s;
+        g.beginPath();
+        g.moveTo(fx - r, fy - r * 0.6);
+        g.lineTo(fx + r, fy + r * 0.6);
+        g.moveTo(fx + r, fy - r * 0.6);
+        g.lineTo(fx - r, fy + r * 0.6);
+        g.stroke();
+        continue;
+      }
+      g.strokeStyle = rgba(col, fi.me ? 0.95 : 0.75);
+      g.lineWidth = Math.max(1.5, 2 * ui);
+      g.beginPath();
+      g.ellipse(fx, fy, 0.36 * s, 0.17 * s, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+
+  private drawPod(g: CanvasRenderingContext2D, x: number, y: number, s: number, now: number): void {
+    const sp = this.sheet('drop_pod');
+    const k = s / P;
+    // scorch on the ground
+    const scorch = g.createRadialGradient(x, y, 0, x, y, 3.4 * s);
+    scorch.addColorStop(0, 'rgba(30,24,20,0.55)');
+    scorch.addColorStop(0.6, 'rgba(40,32,26,0.28)');
+    scorch.addColorStop(1, 'rgba(40,32,26,0)');
+    g.fillStyle = scorch;
+    g.beginPath();
+    g.ellipse(x, y, 3.4 * s, 3 * s, 0, 0, Math.PI * 2);
+    g.fill();
+    if (sp) {
+      const [c, r] = loopCell(sp, now);
+      sp.sheet.draw(g, c, r, x, y, sp.e.anchorX, sp.e.anchorY, s);
+      return;
+    }
+    // the pod: landing legs, a scorched capsule with red-brown trim and a hatch, a beacon
+    g.strokeStyle = '#3A3430';
+    g.lineWidth = Math.max(1.5, 5 * k);
+    g.lineCap = 'round';
+    for (const sx of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(x + sx * 34 * k, y - 34 * k);
+      g.lineTo(x + sx * 62 * k, y + 6 * k);
+      g.stroke();
+    }
+    const top = y - 150 * k;
+    const body = g.createLinearGradient(x - 46 * k, 0, x + 46 * k, 0);
+    body.addColorStop(0, '#3C3632');
+    body.addColorStop(0.35, '#6E655C');
+    body.addColorStop(0.7, '#57504A');
+    body.addColorStop(1, '#2E2A27');
+    g.fillStyle = body;
+    g.beginPath();
+    g.moveTo(x - 44 * k, y - 18 * k);
+    g.lineTo(x - 40 * k, top + 40 * k);
+    g.quadraticCurveTo(x, top - 18 * k, x + 40 * k, top + 40 * k);
+    g.lineTo(x + 44 * k, y - 18 * k);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#8E3B2E';
+    g.fillRect(x - 43 * k, y - 46 * k, 86 * k, 10 * k);
+    g.fillRect(x - 41 * k, top + 52 * k, 82 * k, 7 * k);
+    g.fillStyle = '#1E1B19';
+    g.fillRect(x - 15 * k, y - 100 * k, 30 * k, 46 * k);
+    g.fillStyle = 'rgba(14,12,10,0.35)';
+    g.fillRect(x - 44 * k, y - 22 * k, 88 * k, 6 * k);
+    const blink = Math.floor(now * 1.5) % 2 === 0;
+    g.fillStyle = blink ? '#FFB4A8' : '#8E3B2E';
+    g.beginPath();
+    g.arc(x, top + 6 * k, 4 * k, 0, Math.PI * 2);
+    g.fill();
+    if (blink) {
+      g.fillStyle = rgba(TEAM.raid, 0.3);
+      g.beginPath();
+      g.arc(x, top + 6 * k, 14 * k, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  private drawAir(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number): void {
+    const d = this.d;
+    if (!d) return;
+    const X = (x: number) => ox + this.cx(x) * s;
+    const Y = (z: number) => oy + this.cx(z) * s;
+    const hp = (HEIGHT_PX * s) / P;
+    const { W, H } = this.cam;
+    // vault lights (amber; out when breached)
+    for (const st of d.structs) {
+      if (!st.vault || st.dead) continue;
+      const x = X(st.x);
+      const y = Y(st.z) - 1.1 * hp;
+      if (x < -3 * s || x > W + 3 * s || y < -3 * s || y > H + 3 * s) continue;
+      const pulse = 0.75 + 0.25 * Math.sin(now * 2.2 + st.x);
+      const r = (st.kind === 'core' ? 1.3 : 0.9) * s;
+      const gl = g.createRadialGradient(x, y, 0, x, y, r);
+      gl.addColorStop(0, rgba(DAWNWATER, 0.55 * pulse));
+      gl.addColorStop(1, rgba(DAWNWATER, 0));
+      g.fillStyle = gl;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    // shield domes: soft bubbles over everything under them (a hemisphere seen at the map's pitch), brighter at the rim
+    // and flaring as the pool takes a blow
+    const kk = HEIGHT_PX / P;
+    for (const st of d.structs) {
+      if (!st.dome || st.dead) continue;
+      const prev = this.domePool.get(st.key) ?? { frac: st.dome.frac, flashT: -10 };
+      if (st.dome.frac < prev.frac - 0.001) prev.flashT = now;
+      prev.frac = st.dome.frac;
+      this.domePool.set(st.key, prev);
+      if (st.dome.frac <= 0) continue;
+      const rx = (st.dome.radius / this.c) * s;
+      const x = X(st.x);
+      const yb = Y(st.z) + rx;
+      const yt = Y(st.z) - rx * Math.sqrt(1 + kk * kk);
+      if (x + rx < 0 || x - rx > W || yb < 0 || yt > H) continue;
+      const cy = (yb + yt) / 2;
+      const ry = (yb - yt) / 2;
+      const a = 0.45 + 0.55 * st.dome.frac;
+      const flare = Math.max(0, 1 - (now - prev.flashT) / 0.35);
+      g.save();
+      g.translate(x, cy);
+      g.scale(1, ry / rx);
+      const body = g.createRadialGradient(-rx * 0.25, -rx * 0.3, rx * 0.1, 0, 0, rx);
+      body.addColorStop(0, rgba('#FFFFFF', 0.05 * a));
+      body.addColorStop(0.7, rgba(DOME, 0.06 * a));
+      body.addColorStop(0.93, rgba(DOME, (0.2 + 0.25 * flare) * a));
+      body.addColorStop(1, rgba(DOME, 0));
+      g.fillStyle = body;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = rgba('#CFF6FF', (0.35 + 0.5 * flare) * a);
+      g.lineWidth = Math.max(1, 1.5 * ui) * (rx / ry > 1 ? 1 : ry / rx);
+      g.beginPath();
+      g.arc(0, 0, rx * 0.985, 0, Math.PI * 2);
+      g.stroke();
+      // the sheen: a soft highlight on the upper left
+      g.strokeStyle = rgba('#FFFFFF', 0.22 * a);
+      g.lineWidth = Math.max(2, 5 * ui);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(0, 0, rx * 0.82, Math.PI * 1.1, Math.PI * 1.45);
+      g.stroke();
+      g.restore();
+    }
+    // breaches: fx_breach when shipped, else amber shards flying out and an amber flash
+    const burst = this.sheet('fx_breach');
+    for (const b of this.breaches) {
+      const u = now - b.t0;
+      if (u < 0) continue;
+      const x = ox + b.x * s;
+      const y = oy + b.z * s - 0.6 * hp;
+      if (burst) {
+        const [c, r] = loopCell(burst, u, 0, true);
+        burst.sheet.draw(g, c, r, x, y + 0.6 * hp, burst.e.anchorX, burst.e.anchorY, s);
+        continue;
+      }
+      const f = Math.min(1, u / 1.2);
+      if (u < 0.3) {
+        const gl = g.createRadialGradient(x, y, 0, x, y, b.r * s * 1.6);
+        gl.addColorStop(0, rgba('#FFF2D0', 0.9 * (1 - u / 0.3)));
+        gl.addColorStop(1, rgba(DAWNWATER, 0));
+        g.fillStyle = gl;
+        g.beginPath();
+        g.arc(x, y, b.r * s * 1.6, 0, Math.PI * 2);
+        g.fill();
+      }
+      for (let i = 0; i < 16; i++) {
+        const an = hash3(i, Math.floor(b.x), 61) * Math.PI * 2;
+        const sp = (1.2 + hash3(i, Math.floor(b.z), 62) * 1.6) * b.r * s;
+        const sx = x + Math.cos(an) * sp * f;
+        const sy = y + Math.sin(an) * sp * f * 0.6 - Math.sin(f * Math.PI) * hp * (0.8 + hash3(i, 3, 63));
+        const len = Math.max(2, 5 * ui) * (1 - f * 0.5);
+        g.strokeStyle = rgba(i % 3 === 0 ? '#FFE2A8' : AMBER[500], 0.95 * (1 - f));
+        g.lineWidth = Math.max(1.5, 2.5 * ui);
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(sx - Math.cos(an) * len, sy - Math.sin(an) * len * 0.6 + len * 0.4);
+        g.stroke();
+      }
+    }
+    // sail strikes: fx_sail_strike when shipped, else a white-gold beam down from the sky with a scorch at its foot
+    const beam = this.sheet('fx_sail_strike');
+    for (const b of this.strikes) {
+      const u = (now - b.t0) / 0.8;
+      if (u < 0 || u >= 1) continue;
+      const x = ox + b.x * s;
+      const y = oy + b.z * s;
+      if (beam) {
+        const [c, r] = loopCell(beam, now - b.t0, 0, true);
+        beam.sheet.draw(g, c, r, x, y, beam.e.anchorX, beam.e.anchorY, s);
+        continue;
+      }
+      const a = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
+      const x0 = x - 2.2 * s;
+      const y0 = y - 9 * hp;
+      g.lineCap = 'round';
+      g.strokeStyle = rgba(b.side === 'raid' ? '#FFE9A8' : '#FFF6DA', 0.35 * a);
+      g.lineWidth = Math.max(4, 0.5 * s);
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x, y);
+      g.stroke();
+      g.strokeStyle = rgba('#FFFFFF', 0.9 * a);
+      g.lineWidth = Math.max(1.5, 0.12 * s);
+      g.stroke();
+      g.fillStyle = rgba('#FFF2D0', 0.7 * a);
+      g.beginPath();
+      g.ellipse(x, y, 0.7 * s, 0.35 * s, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  private drawTop(g: CanvasRenderingContext2D, ox: number, oy: number, s: number, ui: number, now: number, W: number, H: number): void {
+    const d = this.d;
+    if (!d) return;
+    const X = (x: number) => ox + this.cx(x) * s;
+    const Y = (z: number) => oy + this.cx(z) * s;
+    const hp = (HEIGHT_PX * s) / P;
+    g.textAlign = 'center';
+    // structures: bars once hurt, the vaults' names
+    for (const st of d.structs) {
+      const x = X(st.x);
+      const y = Y(st.z);
+      const rr = (st.r / this.c) * s;
+      if (x < -rr - 40 * ui || x > W + rr + 40 * ui || y < -4 * s || y > H + 2 * s) continue;
+      const sp = this.store.get(this.viewOf.get(st.key) ?? st.id);
+      const tall = sp && !sp.procedural ? Math.min(sp.e.anchorY * (s / (sp.e.ppc ?? P)), 3.2 * s) : 1.4 * hp;
+      const mine = d.side === 'def';
+      if (!st.dead && st.hp < st.hpMax) drawBar(g, x, y - tall - 2 * ui, Math.max(34 * ui, rr * 1.3), ui, st.hp / st.hpMax, mine ? '#93B05E' : STATE.bad);
+      if (st.vault) {
+        g.font = `700 ${Math.round(12 * ui)}px ${FONT.ui}`;
+        g.textBaseline = 'top';
+        haloText(g, st.dead ? `${st.name} (breached)` : st.name, x, y + rr * 0.55 + 4 * ui, st.dead ? TEXT.muted : AMBER[300], WORLD.labelHalo, 3 * ui);
+      }
+    }
+    // the other fighters' names (team colours) over their heads
+    g.font = `600 ${Math.round(11 * ui)}px ${FONT.ui}`;
+    g.textBaseline = 'bottom';
+    for (const fi of d.fighters) {
+      if (fi.me || fi.down || fi.piloting) continue;
+      const x = X(fi.x);
+      const y = Y(fi.z) - 1.25 * hp - 8 * ui;
+      if (x < -60 * ui || x > W + 60 * ui || y < 0 || y > H + 40 * ui) continue;
+      haloText(g, fi.name, x, y, fi.side === d.side ? TEXT.strong : STATE.badText, WORLD.labelHalo, 3 * ui);
+    }
+    this.minimap(g, ui, W);
+    void now;
+  }
+
+  /** Top right, where the home minimap sits (hidden during the raid): the ring, structures, guards, fleet, fighters, view. */
+  private minimap(g: CanvasRenderingContext2D, ui: number, W: number): void {
+    const d = this.d!;
+    const size = 224 * ui;
+    const x0 = W - 16 * ui - size;
+    const y0 = 16 * ui;
+    const span = (d.radius + 170) * 2;
+    const k = size / span;
+    const mx = x0 + size / 2;
+    const my = y0 + size / 2;
     g.save();
-    g.translate(X(p.x), Y(p.z));
-    g.rotate((p.rot * Math.PI) / 2);
-    g.fillStyle = COL.prop;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.strokeStyle = COL.propEdge;
-    g.lineWidth = dpr;
-    g.strokeRect(-r, -r, r * 2, r * 2);
+    g.fillStyle = rgba(SLATE[900], 0.9);
+    g.fillRect(x0, y0, size, size);
+    g.strokeStyle = 'rgba(255,255,255,0.10)';
+    g.lineWidth = 1;
+    g.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
+    g.beginPath();
+    g.rect(x0, y0, size, size);
+    g.clip();
+    g.fillStyle = rgba(paletteOf(d.world).chart?.meadow ?? '#66753E', 0.55);
+    g.beginPath();
+    g.arc(mx, my, d.radius * k, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = rgba(TEAM.raid, 0.7);
+    g.lineWidth = Math.max(1, ui);
+    g.stroke();
+    g.fillStyle = rgba('#8E3B2E', 0.9);
+    g.fillRect(mx + d.pod[0] * k - 3 * ui, my + d.pod[1] * k - 3 * ui, 6 * ui, 6 * ui);
+    for (const st of d.structs) {
+      if (st.dome && !st.dead && st.dome.frac > 0) {
+        g.strokeStyle = rgba(DOME, 0.6);
+        g.beginPath();
+        g.arc(mx + st.x * k, my + st.z * k, st.dome.radius * k, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    for (const st of d.structs) {
+      const r = (st.vault ? 3.5 : 2.2) * ui;
+      g.fillStyle = st.dead ? '#5A5652' : st.vault ? DAWNWATER : SLATE[400];
+      g.fillRect(mx + st.x * k - r, my + st.z * k - r, r * 2, r * 2);
+    }
+    for (const gd of d.guards) {
+      if (gd.dead) continue;
+      g.fillStyle = TEAM.def;
+      g.fillRect(mx + gd.x * k - 1.5 * ui, my + gd.z * k - 1.5 * ui, 3 * ui, 3 * ui);
+    }
+    for (const u of d.units) {
+      if (u.dead) continue;
+      g.fillStyle = TEAM.raid;
+      const r = (u.cls === 'squad' ? 1.6 : 2.6) * ui;
+      g.fillRect(mx + u.x * k - r, my + u.z * k - r, r * 2, r * 2);
+    }
+    for (const fi of d.fighters) {
+      if (fi.down) continue;
+      g.fillStyle = fi.me ? '#FFFFFF' : TEAM[fi.side];
+      g.beginPath();
+      g.arc(mx + fi.x * k, my + fi.z * k, (fi.me ? 3.5 : 2.6) * ui, 0, Math.PI * 2);
+      g.fill();
+    }
+    // what the screen shows
+    const c = this.cam;
+    const vw = (c.W / c.s) * this.c * k;
+    const vh = (c.H / c.s) * this.c * k;
+    g.strokeStyle = 'rgba(244,239,230,0.55)';
+    g.lineWidth = Math.max(1, ui);
+    g.strokeRect(mx + (c.cx - this.o) * this.c * k - vw / 2, my + (c.cz - this.o) * this.c * k - vh / 2, vw, vh);
     g.restore();
   }
-  // shield domes (under everything that stands)
-  for (const st of d.structs) {
-    if (!st.dome || st.dead) continue;
-    const a = 0.08 + 0.18 * st.dome.frac;
-    g.fillStyle = `${COL.dome}${a.toFixed(3)})`;
-    g.strokeStyle = `${COL.dome}${(0.25 + 0.5 * st.dome.frac).toFixed(3)})`;
-    g.lineWidth = 2 * dpr;
-    g.beginPath();
-    g.arc(X(st.x), Y(st.z), st.dome.radius * s, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-  }
-  // structures
-  for (const st of d.structs) {
-    const x = X(st.x);
-    const y = Y(st.z);
-    const r = Math.max(4, st.r) * s;
-    if (st.vault) {
-      g.fillStyle = st.dead ? COL.dead : st.kind === 'core' ? COL.core : COL.vault;
-      hex(g, x, y, r);
-      g.fill();
-      g.strokeStyle = st.dead ? '#222' : '#5a4518';
-      g.lineWidth = 2 * dpr;
-      g.stroke();
-      if (!st.dead) {
-        g.fillStyle = '#3b2c0c';
-        hex(g, x, y, r * 0.45);
-        g.fill();
-      }
-    } else {
-      g.fillStyle = st.dead ? COL.dead : COL.defence;
-      g.beginPath();
-      g.arc(x, y, r * 0.8, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = st.dead ? '#222' : '#c8d2dc';
-      g.lineWidth = 1.5 * dpr;
-      g.stroke();
-      if (!st.dead) {
-        g.fillStyle = defenceTint(st.id);
-        g.beginPath();
-        g.arc(x, y, r * 0.38, 0, Math.PI * 2);
-        g.fill();
-        if (st.aim) {
-          g.strokeStyle = defenceTint(st.id);
-          g.lineWidth = 3 * dpr;
-          const ang = Math.atan2(st.aim[1] - st.z, st.aim[0] - st.x);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r);
-          g.stroke();
-        }
-      }
-    }
-    if (st.domed && !st.dead) {
-      g.strokeStyle = 'rgba(140,210,255,0.8)';
-      g.lineWidth = dpr;
-      g.beginPath();
-      g.arc(x, y, r * 1.15, 0, Math.PI * 2);
-      g.stroke();
-    }
-    if (!st.dead && st.hp < st.hpMax) bar(g, x, y - r - 8 * dpr, Math.max(26 * dpr, r * 1.6), st.hp / st.hpMax, COL.hpStruct, dpr);
-    if (st.vault) label(g, st.dead ? `${st.name} (breached)` : st.name, x, y + r + 12 * dpr, dpr, st.dead ? '#9a958a' : COL.text);
-  }
-  // the raid fleet
-  for (const u of d.units) {
-    if (u.dead) continue;
-    const x = X(u.x);
-    const y = Y(u.z);
-    const r = (u.cls === 'colossus' ? 16 : u.cls === 'mech' ? 8 : 4) * s;
-    g.fillStyle = u.piloted ? '#bde8ff' : COL.unit;
-    g.strokeStyle = '#123044';
-    g.lineWidth = 1.5 * dpr;
-    g.beginPath();
-    if (u.cls === 'squad') {
-      g.arc(x, y, r, 0, Math.PI * 2);
-    } else {
-      g.moveTo(x, y - r);
-      g.lineTo(x + r, y);
-      g.lineTo(x, y + r);
-      g.lineTo(x - r, y);
-      g.closePath();
-    }
-    g.fill();
-    g.stroke();
-    if (u.hp < u.hpMax) bar(g, x, y - r - 6 * dpr, Math.max(18 * dpr, r * 1.8), u.hp / u.hpMax, COL.hpRaid, dpr);
-  }
-  // guards
-  for (const gd of d.guards) {
-    if (gd.dead) continue;
-    const x = X(gd.x);
-    const y = Y(gd.z);
-    const r = (gd.kind === 'mech' ? 8 : 3.5) * s;
-    g.fillStyle = gd.stunned ? '#9aa' : gd.kind === 'mech' ? COL.mech : COL.drone;
-    g.strokeStyle = '#2a0f0a';
-    g.lineWidth = 1.5 * dpr;
-    g.beginPath();
-    if (gd.kind === 'drone') {
-      g.moveTo(x, y - r * 1.3);
-      g.lineTo(x + r, y + r);
-      g.lineTo(x - r, y + r);
-      g.closePath();
-    } else {
-      g.rect(x - r, y - r, r * 2, r * 2);
-    }
-    g.fill();
-    g.stroke();
-    if (gd.hp < gd.hpMax) bar(g, x, y - r - 6 * dpr, Math.max(16 * dpr, r * 2), gd.hp / gd.hpMax, COL.hpDef, dpr);
-  }
-  // fighters
-  for (const f of d.fighters) {
-    const x = X(f.x);
-    const y = Y(f.z);
-    const r = Math.max(5 * dpr, 3.2 * s);
-    if (f.down) {
-      g.strokeStyle = f.side === 'raid' ? COL.raid : COL.def;
-      g.lineWidth = 2 * dpr;
-      g.globalAlpha = 0.6;
-      g.beginPath();
-      g.moveTo(x - r, y - r);
-      g.lineTo(x + r, y + r);
-      g.moveTo(x + r, y - r);
-      g.lineTo(x - r, y + r);
-      g.stroke();
-      g.globalAlpha = 1;
-      continue;
-    }
-    if (f.piloting) continue;
-    if (f.me) {
-      g.strokeStyle = 'rgba(255,255,255,0.7)';
-      g.lineWidth = 2 * dpr;
-      g.beginPath();
-      g.arc(x, y, r * 2.1 + Math.sin(now * 4) * dpr, 0, Math.PI * 2);
-      g.stroke();
-    }
-    if (f.shield > 0) {
-      g.strokeStyle = 'rgba(150,220,255,0.85)';
-      g.lineWidth = 2 * dpr;
-      g.beginPath();
-      g.arc(x, y, r * 1.5, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.fillStyle = f.side === 'raid' ? COL.raid : COL.def;
-    g.strokeStyle = '#0b0f14';
-    g.lineWidth = 2 * dpr;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    bar(g, x, y - r - 8 * dpr, 30 * dpr, f.hp / Math.max(1, f.hpMax), f.side === 'raid' ? COL.hpRaid : COL.hpDef, dpr);
-    label(g, f.name, x, y + r + 12 * dpr, dpr, f.me ? COL.me : COL.text);
-  }
-  // effects
-  for (const { fx, age } of d.fx) drawFx(g, fx, age, X, Y, s, dpr);
-  minimap(g, W, H, dpr, d);
-  g.restore();
-}
 
-function drawFx(g: CanvasRenderingContext2D, fx: RaidFx, age: number, X: (x: number) => number, Y: (z: number) => number, s: number, dpr: number): void {
-  switch (fx.type) {
-    case 'shot': {
-      const life = fx.style === 'melee' ? 0.18 : 0.25;
-      if (age > life) return;
-      const a = 1 - age / life;
-      const col = fx.style === 'beam' ? `rgba(255,120,90,${a})` : fx.style === 'slug' ? `rgba(255,220,140,${a})` : fx.style === 'bolt' ? `rgba(160,220,255,${a})`
-        : fx.side === 'def' ? `rgba(255,150,120,${a})` : `rgba(200,235,255,${a})`;
-      g.strokeStyle = col;
-      g.lineWidth = (fx.style === 'slug' ? 4 : fx.style === 'beam' ? 3 : 2) * dpr;
-      g.beginPath();
-      g.moveTo(X(fx.from[0]), Y(fx.from[1]));
-      g.lineTo(X(fx.to[0]), Y(fx.to[1]));
-      g.stroke();
-      return;
-    }
-    case 'zap': {
-      if (age > 0.3 || fx.pts.length < 2) return;
-      g.strokeStyle = `rgba(170,200,255,${1 - age / 0.3})`;
-      g.lineWidth = 2.5 * dpr;
-      g.beginPath();
-      g.moveTo(X(fx.pts[0]![0]), Y(fx.pts[0]![1]));
-      for (let i = 1; i < fx.pts.length; i++) {
-        const [ax, az] = fx.pts[i - 1]!;
-        const [bx, bz] = fx.pts[i]!;
-        const mx = (ax + bx) / 2 + ((i * 37) % 7) - 3;
-        const mz = (az + bz) / 2 + ((i * 53) % 7) - 3;
-        g.lineTo(X(mx), Y(mz));
-        g.lineTo(X(bx), Y(bz));
-      }
-      g.stroke();
-      return;
-    }
-    case 'pulse': {
-      if (age > 0.6) return;
-      g.strokeStyle = fx.color;
-      g.globalAlpha = 1 - age / 0.6;
-      g.lineWidth = 3 * dpr;
-      g.beginPath();
-      g.arc(X(fx.x), Y(fx.z), fx.r * s * (0.4 + age), 0, Math.PI * 2);
-      g.stroke();
-      g.globalAlpha = 1;
-      return;
-    }
-    case 'blast': {
-      if (age > 0.6) return;
-      const a = 1 - age / 0.6;
-      g.fillStyle = `rgba(255,170,80,${0.5 * a})`;
-      g.beginPath();
-      g.arc(X(fx.x), Y(fx.z), fx.r * s * (0.5 + age), 0, Math.PI * 2);
-      g.fill();
-      return;
-    }
-    case 'strike': {
-      if (age > 0.8) return;
-      const a = 1 - age / 0.8;
-      g.strokeStyle = fx.side === 'raid' ? `rgba(255,230,140,${a})` : `rgba(255,200,90,${a})`;
-      g.lineWidth = 6 * dpr * a + dpr;
-      g.beginPath();
-      g.moveTo(X(fx.x) - 140 * dpr, Y(fx.z) - 420 * dpr);
-      g.lineTo(X(fx.x), Y(fx.z));
-      g.stroke();
-      g.fillStyle = `rgba(255,240,180,${0.6 * a})`;
-      g.beginPath();
-      g.arc(X(fx.x), Y(fx.z), 10 * s * (1 + age), 0, Math.PI * 2);
-      g.fill();
-      return;
-    }
-    default:
-      return;
+  /** A shipped (non-procedural) sheet, else undefined (the procedural fallback draws). */
+  private sheet(id: string): Sprite | undefined {
+    const sp = this.store.get(id);
+    return sp && !sp.procedural ? sp : undefined;
   }
-}
-
-function minimap(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, d: RaidDraw): void {
-  const size = 150 * dpr;
-  const pad = 16 * dpr;
-  const x0 = W - size - pad;
-  const y0 = H - size - pad - 64 * dpr;
-  const span = (d.radius + 160) * 2;
-  const k = size / span;
-  const cx = x0 + size / 2;
-  const cy = y0 + size / 2 - 40 * k;
-  g.fillStyle = 'rgba(10,14,12,0.72)';
-  g.strokeStyle = 'rgba(240,220,170,0.35)';
-  g.lineWidth = dpr;
-  g.beginPath();
-  g.rect(x0, y0, size, size);
-  g.fill();
-  g.stroke();
-  g.save();
-  g.beginPath();
-  g.rect(x0, y0, size, size);
-  g.clip();
-  g.strokeStyle = 'rgba(240,200,120,0.3)';
-  g.beginPath();
-  g.arc(cx, cy, d.radius * k, 0, Math.PI * 2);
-  g.stroke();
-  for (const st of d.structs) {
-    g.fillStyle = st.dead ? '#555' : st.vault ? COL.vault : COL.defence;
-    const r = st.vault ? 3.5 * dpr : 2 * dpr;
-    g.fillRect(cx + st.x * k - r, cy + st.z * k - r, r * 2, r * 2);
-  }
-  for (const gd of d.guards) {
-    if (gd.dead) continue;
-    g.fillStyle = COL.drone;
-    g.fillRect(cx + gd.x * k - dpr, cy + gd.z * k - dpr, 2 * dpr, 2 * dpr);
-  }
-  for (const u of d.units) {
-    if (u.dead) continue;
-    g.fillStyle = COL.unit;
-    g.fillRect(cx + u.x * k - 1.5 * dpr, cy + u.z * k - 1.5 * dpr, 3 * dpr, 3 * dpr);
-  }
-  for (const f of d.fighters) {
-    if (f.down) continue;
-    g.fillStyle = f.me ? '#fff' : f.side === 'raid' ? COL.raid : COL.def;
-    g.beginPath();
-    g.arc(cx + f.x * k, cy + f.z * k, (f.me ? 3.5 : 2.5) * dpr, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.restore();
-}
-
-function defenceTint(id: string): string {
-  if (id.includes('tesla')) return '#9fc4ff';
-  if (id.includes('coilgun')) return '#ffd27a';
-  if (id.includes('sonic')) return '#b8ff9a';
-  if (id.includes('emp')) return '#7af0ff';
-  if (id.includes('dome')) return '#8fd8ff';
-  if (id.includes('watchtower')) return '#e8b070';
-  return '#cccccc';
-}
-
-function hex(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  g.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i + Math.PI / 6;
-    const px = x + Math.cos(a) * r;
-    const py = y + Math.sin(a) * r;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
-  }
-  g.closePath();
-}
-
-function bar(g: CanvasRenderingContext2D, x: number, y: number, w: number, frac: number, col: string, dpr: number): void {
-  const h = 4 * dpr;
-  g.fillStyle = COL.hpBack;
-  g.fillRect(x - w / 2, y - h / 2, w, h);
-  g.fillStyle = col;
-  g.fillRect(x - w / 2, y - h / 2, w * Math.max(0, Math.min(1, frac)), h);
-}
-
-function label(g: CanvasRenderingContext2D, text: string, x: number, y: number, dpr: number, col: string): void {
-  g.font = `${Math.round(11 * dpr)}px system-ui, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.lineWidth = 3 * dpr;
-  g.strokeStyle = 'rgba(0,0,0,0.65)';
-  g.strokeText(text, x, y);
-  g.fillStyle = col;
-  g.fillText(text, x, y);
 }

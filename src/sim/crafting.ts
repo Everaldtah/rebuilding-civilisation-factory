@@ -4,6 +4,7 @@
 import { recipeUnlocked } from './buildings';
 import { bagAdd, itemName, storeAdd, storeCount, takeSet } from './inventory';
 import { mod } from './mods';
+import { perkCraft } from './perks';
 import { discover } from './research';
 import { rand } from './rng';
 import { stat } from './stats';
@@ -58,7 +59,7 @@ export function stepCrafting(w: World): void {
     w.state.instantCrafts! -= 1;
     e.t = e.time;
   }
-  e.t += w.db.dt;
+  e.t += w.db.dt * perkCraft(w); // the Workshop Boost (perks.ts; off in Versus)
   if (e.t + 1e-9 < e.time) return;
   e.t = 0;
   e.n -= 1;

@@ -1,0 +1,353 @@
+{
+  "ADS": { "cooldown": 120, "hostileRadius": 60, "perDay": 4, "product": "boost_workshop" },
+  "DATASTORE": "RC_Store_v1",
+  "ENT_PREFIX": "ent_",
+  "GUILD": {
+    "contents": [
+      "A new Guild-only Starward Suit paint every month, yours to keep",
+      "+100 personal logbook pages while subscribed (pages are never deleted)",
+      "Priority hosting: your hosted Dawnhold is listed first, with a Guild badge",
+      "+10% research speed in Campaign while a Guild member is in the Dawnhold (no stacking; off in Versus)",
+      "Title: Guild Member"
+    ],
+    "desc": "A monthly membership for builders who want a little more. Cancel any time from Roblox's subscription settings.",
+    "id": "",
+    "key": "guild",
+    "name": "Starward Guild",
+    "pages": 100,
+    "priceText": "$4.99 / month",
+    "research": 0.1,
+    "robux": 449
+  },
+  "HAVERSACK_SLOTS": 8,
+  "LEDGER_PREFIX": "rx_",
+  "LOGBOOK": { "base": 60, "charsPerPage": 5000, "guild": 100, "plus": 250 },
+  "PATRON": {
+    "desc": "Roblox Premium and Roblox Plus members get the Patron title and the Patron's Glow trail while their membership lasts.",
+    "name": "Patron perk",
+    "own": ["title_patron", "trail_patron"]
+  },
+  "PRIVATE_SERVER": {
+    "desc": "Rent your own private server, renewed monthly. Only the people you let in can join, and it opens your own Dawnhold with you as host. Free with Roblox Plus.",
+    "name": "Private World",
+    "price": 100
+  },
+  "SLOTS": { "base": 1, "founder": 3 },
+  "SLOT_PREFIX": "ks_",
+  "WORKSHOP": { "craftMult": 1.5, "secs": 900 },
+  "list": [
+    {
+      "contents": [
+        "Title: Founder",
+        "Starward Suit paint: Dawnbreaker (Founder only)",
+        "Ship livery: Founder's Gilt (Founder only)",
+        "+2 Dawnhold save slots (3 in total)"
+      ],
+      "desc": "Thank you for backing the rebuild from day one. A founder's look for you and your ship, plus room for two more Dawnholds.",
+      "grant": { "own": ["title_founder", "paint_dawnbreaker", "livery_founder"], "slots": 2 },
+      "icon": 0,
+      "id": 2109383330,
+      "key": "founders_pack",
+      "kind": "pass",
+      "listed": true,
+      "name": "Founder's Pack",
+      "order": 1,
+      "price": 399,
+      "tab": "featured"
+    },
+    {
+      "contents": ["Personal blueprint logbook: 60 -> 250 pages"],
+      "desc": "A thicker personal logbook for your saved layouts. It travels with you to every Dawnhold.",
+      "grant": { "pages": 250 },
+      "icon": 0,
+      "id": 2108999462,
+      "key": "logbook_plus",
+      "kind": "pass",
+      "listed": true,
+      "name": "Blueprint Logbook+",
+      "order": 2,
+      "price": 149,
+      "tab": "passes"
+    },
+    {
+      "campaignOnly": true,
+      "contents": [
+        "+8 backpack slots in Campaign and Single Player",
+        "Stacks with the Leather Satchel you can craft",
+        "Off in Versus"
+      ],
+      "desc": "A roomier pack for long gathering trips. Campaign only: it switches off while your Dawnhold is in Versus or you're on a raid (nothing in your bag is ever removed).",
+      "grant": { "bag": 8 },
+      "icon": 0,
+      "id": 2108957527,
+      "key": "haversack",
+      "kind": "pass",
+      "listed": true,
+      "name": "Explorer's Haversack",
+      "order": 3,
+      "price": 99,
+      "tab": "passes"
+    },
+    {
+      "contents": ["Starward Suit paint: Ember Forge (permanent)"],
+      "desc": "Soot-black plates with forge-orange trim for the Starward Suit.",
+      "grant": { "own": ["paint_ember"] },
+      "icon": 0,
+      "id": 3739237160,
+      "key": "paint_ember",
+      "kind": "product",
+      "listed": true,
+      "name": "Suit Paint: Ember Forge",
+      "order": 10,
+      "price": 75,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Starward Suit paint: Glacier Line (permanent)"],
+      "desc": "Ice-white plates with glacier-blue trim for the Starward Suit.",
+      "grant": { "own": ["paint_glacier"] },
+      "icon": 0,
+      "id": 3739237163,
+      "key": "paint_glacier",
+      "kind": "product",
+      "listed": true,
+      "name": "Suit Paint: Glacier Line",
+      "order": 11,
+      "price": 75,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Starward Suit paint: Verdant Canopy (permanent)"],
+      "desc": "Moss and leaf-green plates for the Starward Suit.",
+      "grant": { "own": ["paint_verdant"] },
+      "icon": 0,
+      "id": 3739237169,
+      "key": "paint_verdant",
+      "kind": "product",
+      "listed": true,
+      "name": "Suit Paint: Verdant Canopy",
+      "order": 12,
+      "price": 75,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Starward Suit paint: Nightjar (permanent)"],
+      "desc": "Deep dusk-blue plates, silver trim and a violet glow for the Starward Suit.",
+      "grant": { "own": ["paint_nightjar"] },
+      "icon": 0,
+      "id": 3739237179,
+      "key": "paint_nightjar",
+      "kind": "product",
+      "listed": true,
+      "name": "Suit Paint: Nightjar",
+      "order": 13,
+      "price": 99,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Starward Suit paint: Solar Flare (permanent)"],
+      "desc": "Sun-bleached plates with golden trim for the Starward Suit.",
+      "grant": { "own": ["paint_solar"] },
+      "icon": 0,
+      "id": 3739237187,
+      "key": "paint_solar",
+      "kind": "product",
+      "listed": true,
+      "name": "Suit Paint: Solar Flare",
+      "order": 14,
+      "price": 99,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Ship livery: Coral Reef (permanent)",
+        "Shows on the ship in your Dawnhold, or while you hold the helm"
+      ],
+      "desc": "Teal hull, coral stripes and bright sails for the Dawnhold's sailing ship.",
+      "grant": { "own": ["livery_reef"] },
+      "icon": 0,
+      "id": 3739237198,
+      "key": "livery_reef",
+      "kind": "product",
+      "listed": true,
+      "name": "Ship Livery: Coral Reef",
+      "order": 20,
+      "price": 99,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Ship livery: Stormrunner (permanent)",
+        "Shows on the ship in your Dawnhold, or while you hold the helm"
+      ],
+      "desc": "Slate-grey hull, steel trim and storm-cloud sails for the Dawnhold's sailing ship.",
+      "grant": { "own": ["livery_storm"] },
+      "icon": 0,
+      "id": 3739237205,
+      "key": "livery_storm",
+      "kind": "product",
+      "listed": true,
+      "name": "Ship Livery: Stormrunner",
+      "order": 21,
+      "price": 99,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Ship livery: Red Lacquer (permanent)",
+        "Shows on the ship in your Dawnhold, or while you hold the helm"
+      ],
+      "desc": "A glossy red hull with gold trim and cream sails for the Dawnhold's sailing ship.",
+      "grant": { "own": ["livery_lacquer"] },
+      "icon": 0,
+      "id": 3739237212,
+      "key": "livery_lacquer",
+      "kind": "product",
+      "listed": true,
+      "name": "Ship Livery: Red Lacquer",
+      "order": 22,
+      "price": 129,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Building theme: Marble & Brass (permanent)",
+        "Recolours every building in your own Dawnhold; switch back any time"
+      ],
+      "desc": "Pale marble walls and brass fittings across your whole Dawnhold. Only a Dawnhold's owner can switch its theme.",
+      "grant": { "own": ["theme_marble"] },
+      "icon": 0,
+      "id": 3739237216,
+      "key": "theme_marble",
+      "kind": "product",
+      "listed": true,
+      "name": "Building Theme: Marble & Brass",
+      "order": 30,
+      "price": 149,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Building theme: Frontier Timber (permanent)",
+        "Recolours every building in your own Dawnhold; switch back any time"
+      ],
+      "desc": "Dark timber, cobbles and weathered iron across your whole Dawnhold. Only a Dawnhold's owner can switch its theme.",
+      "grant": { "own": ["theme_frontier"] },
+      "icon": 0,
+      "id": 3739237225,
+      "key": "theme_frontier",
+      "kind": "product",
+      "listed": true,
+      "name": "Building Theme: Frontier Timber",
+      "order": 31,
+      "price": 149,
+      "tab": "looks"
+    },
+    {
+      "contents": [
+        "Building theme: Lunar Ceramic (permanent)",
+        "Recolours every building in your own Dawnhold; switch back any time"
+      ],
+      "desc": "Smooth white ceramic and pale-blue alloy across your whole Dawnhold. Only a Dawnhold's owner can switch its theme.",
+      "grant": { "own": ["theme_lunar"] },
+      "icon": 0,
+      "id": 3739237231,
+      "key": "theme_lunar",
+      "kind": "product",
+      "listed": true,
+      "name": "Building Theme: Lunar Ceramic",
+      "order": 32,
+      "price": 199,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Title: Trailblazer", "Title: Tinkerer", "Title: Stargazer"],
+      "desc": "Three nameplate titles shown above your head.",
+      "grant": { "own": ["title_trailblazer", "title_tinkerer", "title_stargazer"] },
+      "icon": 0,
+      "id": 3739237235,
+      "key": "titles_wayfarer",
+      "kind": "product",
+      "listed": true,
+      "name": "Wayfarer Titles",
+      "order": 40,
+      "price": 49,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Trail: Spark (permanent)"],
+      "desc": "A short orange spark trail behind you as you move.",
+      "grant": { "own": ["trail_spark"] },
+      "icon": 0,
+      "id": 3739237242,
+      "key": "trail_spark",
+      "kind": "product",
+      "listed": true,
+      "name": "Spark Trail",
+      "order": 41,
+      "price": 49,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Trail: Aurora (permanent)"],
+      "desc": "A green-to-violet ribbon of light behind you as you move.",
+      "grant": { "own": ["trail_aurora"] },
+      "icon": 0,
+      "id": 3739237247,
+      "key": "trail_aurora",
+      "kind": "product",
+      "listed": true,
+      "name": "Aurora Trail",
+      "order": 42,
+      "price": 79,
+      "tab": "looks"
+    },
+    {
+      "contents": ["Trail: Stardust (permanent)"],
+      "desc": "A white-and-blue stardust trail behind you as you move.",
+      "grant": { "own": ["trail_stardust"] },
+      "icon": 0,
+      "id": 3739237249,
+      "key": "trail_stardust",
+      "kind": "product",
+      "listed": true,
+      "name": "Stardust Trail",
+      "order": 43,
+      "price": 79,
+      "tab": "looks"
+    },
+    {
+      "campaignOnly": true,
+      "contents": ["+50% hand-crafting speed (you only)", "15 minutes of Campaign / Single Player play", "Off in Versus"],
+      "desc": "Your hand-crafting runs 50% faster for 15 minutes of Campaign or Single Player time. The timer pauses while you're offline or in Versus.",
+      "grant": { "workshop": 900 },
+      "icon": 0,
+      "id": 3739237258,
+      "key": "boost_workshop",
+      "kind": "product",
+      "listed": false,
+      "name": "Workshop Boost",
+      "order": 5,
+      "price": 19,
+      "tab": "featured"
+    },
+    {
+      "contents": [
+        "Premium track of this month's Versus season (cosmetics only)",
+        "Rewards for tiers you've already reached unlock at once",
+        "Earned by playing Versus: season XP is never sold"
+      ],
+      "desc": "Unlocks this month's premium Versus reward track: extra cosmetics earned by playing. No boosts, no skips, no effect on your score or power.",
+      "grant": { "season": true },
+      "icon": 0,
+      "id": 3739237268,
+      "key": "season_pass",
+      "kind": "product",
+      "listed": false,
+      "name": "Versus Season Pass",
+      "order": 1,
+      "price": 199,
+      "tab": "season"
+    }
+  ]
+}

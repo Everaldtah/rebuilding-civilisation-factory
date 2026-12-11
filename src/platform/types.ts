@@ -14,6 +14,12 @@ export interface ZenithLaunch {
   /** the party everyone was launched into; seq bumps on every party launch */
   party: { id: string; seq: number } | null;
   role: 'host' | 'member' | null;
+  /**
+   * The Zenith.net account token (a short-lived JWT the launcher mints: docs/ZENITH_VERSUS.md "Auth"), from the
+   * ZENITH_TOKEN environment variable or --zenith-token. Kept in memory only: never logged or written to disk; the game
+   * sends it as the Bearer to the Zenith.net API (Versus, the store). Absent until the launcher passes one.
+   */
+  token?: string;
 }
 
 export type StorageResult = { ok: true } | { ok: false; error: string };

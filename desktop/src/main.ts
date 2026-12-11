@@ -11,7 +11,8 @@ import type { ZenithLaunch } from '../../src/platform/types';
 import { runSmoke, smokeConfig, SMOKE_SEED_HTML, SMOKE_SEED_PATH } from './smoke';
 import { FileStore } from './store';
 import { captureWindowState, loadWindowState, MIN_H, MIN_W, saveWindowState } from './windowState';
-import { hasZenith, parseZenith } from './zenith';
+import { hasZenith, parseZenith, redactZenith } from './zenith';
+import { allowRequest, connectSrc } from './online';
 
 const APP_ID = 'com.everaldtah.rebuildingcivilisation';
 const PRODUCT = 'Rebuilding Civilisation';
@@ -22,8 +23,8 @@ const SMOKE = smokeConfig();
 
 /**
  * Everything the page may load comes from app://rc/. Inline styles are needed (index.html <style>, UI style
- * attributes); data:/blob: images are the game's own generated icons. No remote hosts: widen connect-src (and the
- * request filter below) when online play arrives.
+ * attributes); data:/blob: images are the game's own generated icons. Remote hosts come only from ./online.ts (empty
+ * today): the deployed Zenith.net API origin goes there, which widens connect-src and the request filter together.
  */
 const CSP = [
   "default-src 'self'",
@@ -31,7 +32,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  connectSrc(),
   "media-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -74,7 +75,7 @@ function log(...parts: unknown[]): void {
   }
 }
 
-let zenith: ZenithLaunch = parseZenith(process.argv);
+let zenith: ZenithLaunch = parseZenith(process.argv, process.env);
 let win: BrowserWindow | null = null;
 let store: FileStore;
 
@@ -82,7 +83,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
-    const z = parseZenith(argv);
+    const z = parseZenith(argv); // a later launch passes a fresh token as --zenith-token (its env is not forwarded)
     if (hasZenith(z)) {
       zenith = z;
       win?.webContents.send('rc:zenith', z);
@@ -118,8 +119,8 @@ function harden(): void {
   ses.setPermissionRequestHandler((_wc, permission, cb, details) => cb(allowed.has(permission) && isOurUrl(details.requestingUrl)));
   ses.setPermissionCheckHandler((_wc, permission, origin) => allowed.has(permission) && isOurUrl(origin));
   ses.setDevicePermissionHandler(() => false);
-  // the game is offline: nothing leaves the machine
-  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*', 'ftp://*/*'] }, (_d, cb) => cb({ cancel: true }));
+  // offline except the allowlisted Zenith.net API (./online.ts, empty today): nothing else leaves the machine
+  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*', 'ftp://*/*'] }, (d, cb) => cb({ cancel: !allowRequest(d.url) }));
   app.on('web-contents-created', (_e, contents) => {
     contents.on('will-navigate', (ev, url) => {
       if (!isOurUrl(url)) ev.preventDefault();
@@ -211,7 +212,7 @@ async function start(): Promise<void> {
   harden();
   protocol.handle(SCHEME, serve);
   ipc();
-  log(`start ${app.getVersion()} electron ${process.versions.electron}${SMOKE ? ' (smoke)' : ''}`, zenith);
+  log(`start ${app.getVersion()} electron ${process.versions.electron}${SMOKE ? ' (smoke)' : ''}`, redactZenith(zenith));
 
   const stateFile = path.join(app.getPath('userData'), 'window-state.json');
   const state = SMOKE ? { width: 1600, height: 900, maximized: false, fullscreen: false } : loadWindowState(stateFile);

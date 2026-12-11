@@ -181,7 +181,7 @@ tier) and `waiting_storm` (lightning recipes).
 
 ### Save / load
 
-`saveToJson(w)` writes `{ format: 'rc-factory-save', version: 1, state }`. `loadFromJson(json)` rebuilds the runtime
+`saveToJson(w)` writes `{ format: 'rc-factory-save', version: SAVE_VERSION (5), state }`; versions 1-4 migrate on load (create.ts `migrate`). `loadFromJson(json)` rebuilds the runtime
 caches. Transient values (belt item progress, power satisfaction, fuel burn, machine progress, RNG state) are saved,
 so a loaded world continues tick-for-tick identically to the original (`tests/save.test.ts`). Buildings whose id no
 longer exists in the data are dropped on load.
@@ -688,6 +688,32 @@ side, the API and the deploy are in docs/ZENITH_VERSUS.md. Versus unlocks with t
 - V6. **Abandoned raids** (a game closed mid-raid) are closed by the service after the lock with an empty log: a
   failed async raid or a called-off live raid; the ledger entry that settles it brings the body and the fleet home.
 - V7. **The phase before a live fight** is named `lobby` (the source's "window").
+
+## Store perks (perks.ts)
+
+What the account's purchases do in the sim. The source's Services/Store hooks were `St.extraSlots`, `St.craftMult`,
+`St.modBonus` and `St.logbookPages`. The store itself is docs/STORE.md. The sim never sees money, receipts or accounts.
+
+- **Where they come from.** `state.perks` (absent = none) is set by the game with the `perks` command
+  (`{ type: 'perks', perks: StorePerks | null }`). The game's store link (src/game/store.ts) sends it from the
+  signed-in account's entitlements on start, on every new or loaded world, and whenever the entitlements change.
+  `setPerks` clamps every field.
+- **`bag`** (Explorer's Haversack): +8 backpack slots (`bagSlots`).
+- **`boost` / `craft`** (Workshop Boost):
+  - hand-crafting progress x1.5 while `boost` (ticks) runs;
+  - `stepPerks` counts it down one per tick and says when it runs out.
+- **`research`** (Starward Guild): +0.10, added to a lab's speed like the research modifier.
+- **`pages`** (Blueprint Logbook+ 250; Guild +100): the personal logbook's page cap (base 60). The character budget
+  is `pages x 5000` or the old 300 000, whichever is larger. Pages over a lapsed cap are kept.
+- **Versus-off** (`perksOff`: `versus.on` or a raid in progress):
+  - `bag`, `boost` and `research` are off. The boost clock pauses.
+  - The bag is never emptied: an over-full bag just takes no new stacks.
+  - `vsKit` cuts the throws and heals to what the base bag holds (`kitCap`).
+  - Power, score, card and snapshot read nothing here.
+  - tests/store_versus.test.ts checks that power, score, card, snapshot and kit are identical with and without
+    purchases.
+- **Save version 5.** It adds `perks`. A version 4 save loads with none; the game sets them on load. Nothing moves.
+- **Determinism.** Perks only change through the command, and `stepPerks` is plain tick counting.
 
 ## Deliberate deviations from the source
 

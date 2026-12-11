@@ -6,6 +6,7 @@ import { storeAdd, storeCount, storeTake } from './inventory';
 import { pushOutputs } from './logistics';
 import { hasFlag, levelMult, mod, workerBonus } from './mods';
 import { addXp } from './people';
+import { perkResearch } from './perks';
 import { addUnits, discover } from './research';
 import { randInt } from './rng';
 import { stepClinic } from './specials';
@@ -203,7 +204,7 @@ export function stepLab(w: World, b: BuildingState): void {
   if ((b.inp['computer'] ?? 0) > 0) bonus += 0.25;
   let discBoost = mod(w, `research_${t.disc}`);
   discBoost += d.discBonus?.[t.disc] ?? 0; // specialist labs (Mathematics Institute: COMP / AERO)
-  const speed = (d.speed ?? 1) * levelMult(b) * (1 + mod(w, 'research') + discBoost + workerBonus(w, b) + bonus) * sat;
+  const speed = (d.speed ?? 1) * levelMult(b) * (1 + mod(w, 'research') + perkResearch(w) + discBoost + workerBonus(w, b) + bonus) * sat;
   b.unit = (b.unit ?? 0) + (w.db.dt * speed) / t.cost.t;
   setStatus(b, 'working');
   if (b.unit >= 1) {

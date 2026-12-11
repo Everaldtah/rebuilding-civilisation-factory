@@ -1051,13 +1051,18 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
   const ignite = f.phase === 'countdown' ? Math.max(0, 1 - f.wait / 1.5) : 1;
   const rocketBase = H * 0.78 - 10 * dpr;
   const ry = rocketBase - climb * climb * H * 0.35;
+  // the sheet's plume reaches ~250 frame px below the feet (renderer_changes 42): while it touches the pad the pad's
+  // billows show (the sprite is clipped at the ground line below)
+  const rs = jsp(rocketSheetId(f, false));
+  const plumeK = rs ? (220 * dpr * Math.min(1.5, rocketLook(f).scale)) / num(rs, 'bodyPx', 400) : 0;
+  const plumeTouches = !!rs && ry + 250 * plumeK >= gy - 10 * dpr;
   if (ignite > 0) {
     for (let i = 0; i < 46; i++) {
       const a = hash(i, 5, 21);
       const b = hash(i, 6, 21);
       const age = (now * 0.35 + a) % 1;
       const onPad = i < 26;
-      if (onPad && sheet) continue; // the sheet's ignite / climb frames carry the pad's smoke
+      if (onPad && sheet && !plumeTouches) continue; // the sheet's frames carry the smoke off the ground
       const px = onPad ? W / 2 + (a - 0.5) * W * 0.5 * (0.3 + age) * ignite : W / 2 + (a - 0.5) * 50 * dpr * (1 + age);
       const py = onPad ? gy - 20 * dpr - age * 60 * dpr : ry + (b * (gy - ry));
       if (!onPad && climb <= 0) continue;
@@ -1077,7 +1082,13 @@ function drawLaunch(g: CanvasRenderingContext2D, W: number, H: number, dpr: numb
       g.fill();
     }
   }
+  // on the pad and low in the climb the plume would cross the ground: the rocket is clipped at the pad's top
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, W, Math.max(0, gy - 10 * dpr));
+  g.clip();
   drawRocketSide(g, W / 2, ry, 220 * dpr, f, ignite, now);
+  g.restore();
   // countdown
   g.textAlign = 'center';
   g.textBaseline = 'middle';

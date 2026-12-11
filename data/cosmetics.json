@@ -1,0 +1,478 @@
+{
+  "GUILD_MONTHS": {
+    "2026-12": "paint_guild_frostlight",
+    "2027-01": "paint_guild_tidewater",
+    "2027-02": "paint_guild_ironbloom",
+    "2027-03": "paint_guild_meadowlark",
+    "2027-04": "paint_guild_copperleaf",
+    "2027-05": "paint_guild_lanternfish",
+    "2027-06": "paint_guild_thunderhead"
+  },
+  "MATCLASS": {
+    "Basalt": "stone",
+    "Brick": "stone",
+    "Cobblestone": "stone",
+    "Concrete": "stone",
+    "CorrodedMetal": "metal",
+    "DiamondPlate": "metal",
+    "Fabric": "fabric",
+    "Foil": "metal",
+    "Granite": "stone",
+    "Limestone": "stone",
+    "Marble": "stone",
+    "Metal": "metal",
+    "Pavement": "stone",
+    "Pebble": "stone",
+    "Rock": "stone",
+    "Sandstone": "stone",
+    "Slate": "stone",
+    "Wood": "wood",
+    "WoodPlanks": "wood"
+  },
+  "SLOTS": ["suit", "livery", "theme", "title", "trail"],
+  "SLOT_NAMES": {
+    "livery": "Ship livery",
+    "suit": "Suit paint",
+    "theme": "Building theme",
+    "title": "Title",
+    "trail": "Trail"
+  },
+  "list": [
+    {
+      "id": "paint_ember",
+      "name": "Ember Forge",
+      "paint": { "dark": "221e1c", "glow": "ff8c3c", "shell": "403a36", "trim": "e86028" },
+      "slot": "suit",
+      "source": "store"
+    },
+    {
+      "id": "paint_glacier",
+      "name": "Glacier Line",
+      "paint": { "dark": "465a6e", "glow": "aae6ff", "shell": "ecf4fa", "trim": "6ebee6" },
+      "slot": "suit",
+      "source": "store"
+    },
+    {
+      "id": "paint_verdant",
+      "name": "Verdant Canopy",
+      "paint": { "dark": "2e3a2c", "glow": "96f096", "shell": "ced6be", "trim": "468c50" },
+      "slot": "suit",
+      "source": "store"
+    },
+    {
+      "id": "paint_nightjar",
+      "name": "Nightjar",
+      "paint": { "dark": "181a24", "glow": "aa82ff", "shell": "34384e", "trim": "bec4d2" },
+      "slot": "suit",
+      "source": "store"
+    },
+    {
+      "id": "paint_solar",
+      "name": "Solar Flare",
+      "paint": { "dark": "5a3c1e", "glow": "ffdc5a", "shell": "faecc8", "trim": "f0aa28" },
+      "slot": "suit",
+      "source": "store"
+    },
+    {
+      "id": "paint_dawnbreaker",
+      "name": "Dawnbreaker",
+      "paint": { "dark": "3c3040", "glow": "ffbe8c", "shell": "f8ecde", "trim": "d46078" },
+      "slot": "suit",
+      "source": "founder"
+    },
+    {
+      "id": "paint_guild_classic",
+      "name": "Guild Classic",
+      "paint": { "dark": "1e283c", "glow": "78beff", "shell": "dee2e8", "trim": "3c78c8" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_frostlight",
+      "name": "Frostlight",
+      "paint": { "dark": "3c506e", "glow": "c8f0ff", "shell": "f0f8ff", "trim": "96d2f0" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_tidewater",
+      "name": "Tidewater",
+      "paint": { "dark": "142832", "glow": "6ee6dc", "shell": "285a6e", "trim": "f0dcaa" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_ironbloom",
+      "name": "Ironbloom",
+      "paint": { "dark": "2c262a", "glow": "ff96be", "shell": "6e6468", "trim": "dc6e96" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_meadowlark",
+      "name": "Meadowlark",
+      "paint": { "dark": "463c28", "glow": "ffe678", "shell": "f4e6aa", "trim": "78a046" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_copperleaf",
+      "name": "Copperleaf",
+      "paint": { "dark": "3c241a", "glow": "ffaa64", "shell": "c87846", "trim": "3c6e5a" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_lanternfish",
+      "name": "Lanternfish",
+      "paint": { "dark": "0a0c18", "glow": "78ffe6", "shell": "141a30", "trim": "50dcc8" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_guild_thunderhead",
+      "name": "Thunderhead",
+      "paint": { "dark": "383c48", "glow": "fffaa0", "shell": "969caa", "trim": "fae65a" },
+      "slot": "suit",
+      "source": "guild"
+    },
+    {
+      "id": "paint_proving",
+      "name": "Proving Ground",
+      "paint": { "dark": "322e28", "glow": "ff785a", "shell": "b4aa96", "trim": "c83c32" },
+      "slot": "suit",
+      "source": "season"
+    },
+    {
+      "id": "paint_tidesteel",
+      "name": "Tidesteel",
+      "paint": { "dark": "28323a", "glow": "78f0f0", "shell": "788c96", "trim": "46c8d2" },
+      "slot": "suit",
+      "source": "season"
+    },
+    {
+      "id": "livery_reef",
+      "name": "Coral Reef",
+      "pal": {
+        "accent": "f08064",
+        "boot": "faf0e2",
+        "bottom": "e66e5a",
+        "brass": "fac896",
+        "hull": "186078",
+        "sail": "faf4ec",
+        "trim": "f08064"
+      },
+      "slot": "livery",
+      "source": "store"
+    },
+    {
+      "id": "livery_storm",
+      "name": "Stormrunner",
+      "pal": {
+        "accent": "5a96c8",
+        "boot": "c8d2dc",
+        "bottom": "1e2228",
+        "hull": "2e3642",
+        "iron": "1e2026",
+        "sail": "bec4cc",
+        "trim": "96aabe"
+      },
+      "slot": "livery",
+      "source": "store"
+    },
+    {
+      "id": "livery_lacquer",
+      "name": "Red Lacquer",
+      "pal": {
+        "accent": "1e1818",
+        "boot": "1e1818",
+        "bottom": "281e1e",
+        "brass": "f0c864",
+        "deck": "785032",
+        "hull": "961e1e",
+        "sail": "f6e8c8",
+        "trim": "e6be5a"
+      },
+      "slot": "livery",
+      "source": "store"
+    },
+    {
+      "id": "livery_founder",
+      "name": "Founder's Gilt",
+      "pal": {
+        "accent": "e2b450",
+        "boot": "f6eedc",
+        "bottom": "3c1e1e",
+        "brass": "f0c864",
+        "hull": "282e4a",
+        "sail": "faf6ec",
+        "trim": "e2b450"
+      },
+      "slot": "livery",
+      "source": "founder"
+    },
+    {
+      "id": "livery_sunwake",
+      "name": "Sunwake",
+      "pal": {
+        "accent": "c85a28",
+        "boot": "faf4e6",
+        "bottom": "78321e",
+        "hull": "ecc878",
+        "sail": "ffecc8",
+        "trim": "c85a28"
+      },
+      "slot": "livery",
+      "source": "season"
+    },
+    {
+      "id": "livery_irontide",
+      "name": "Iron Tide",
+      "pal": {
+        "accent": "3cbec8",
+        "boot": "d2dce0",
+        "bottom": "1e2428",
+        "hull": "464e56",
+        "iron": "282c32",
+        "sail": "aabac0",
+        "trim": "3cbec8"
+      },
+      "slot": "livery",
+      "source": "season"
+    },
+    {
+      "id": "theme_marble",
+      "name": "Marble & Brass",
+      "slot": "theme",
+      "source": "store",
+      "theme": {
+        "fabric": { "amount": 0.35, "tint": "aa2832" },
+        "metal": { "amount": 0.6, "mat": "Metal", "tint": "cea450" },
+        "other": { "amount": 0.25, "tint": "f0e8d6" },
+        "stone": { "amount": 0.6, "mat": "Marble", "tint": "ece6da" },
+        "wood": { "amount": 0.5, "mat": "Marble", "tint": "e2dac8" }
+      }
+    },
+    {
+      "id": "theme_frontier",
+      "name": "Frontier Timber",
+      "slot": "theme",
+      "source": "store",
+      "theme": {
+        "fabric": { "amount": 0.3, "tint": "aa8c64" },
+        "metal": { "amount": 0.45, "mat": "CorrodedMetal", "tint": "463c34" },
+        "other": { "amount": 0.2, "tint": "a06e46" },
+        "stone": { "amount": 0.35, "mat": "Cobblestone", "tint": "8c745c" },
+        "wood": { "amount": 0.4, "mat": "WoodPlanks", "tint": "6e482a" }
+      }
+    },
+    {
+      "id": "theme_lunar",
+      "name": "Lunar Ceramic",
+      "slot": "theme",
+      "source": "store",
+      "theme": {
+        "fabric": { "amount": 0.5, "tint": "e6ecf4" },
+        "metal": { "amount": 0.45, "mat": "Metal", "tint": "96c4dc" },
+        "other": { "amount": 0.4, "tint": "e0e8f0" },
+        "stone": { "amount": 0.6, "mat": "Concrete", "tint": "c8d0d8" },
+        "wood": { "amount": 0.65, "mat": "SmoothPlastic", "tint": "d6dee6" }
+      }
+    },
+    {
+      "color": "f0c43c",
+      "id": "title_founder",
+      "name": "Founder",
+      "slot": "title",
+      "source": "founder",
+      "text": "Founder"
+    },
+    {
+      "color": "e88030",
+      "id": "title_trailblazer",
+      "name": "Trailblazer",
+      "slot": "title",
+      "source": "store",
+      "text": "Trailblazer"
+    },
+    {
+      "color": "96c878",
+      "id": "title_tinkerer",
+      "name": "Tinkerer",
+      "slot": "title",
+      "source": "store",
+      "text": "Tinkerer"
+    },
+    {
+      "color": "96b4ff",
+      "id": "title_stargazer",
+      "name": "Stargazer",
+      "slot": "title",
+      "source": "store",
+      "text": "Stargazer"
+    },
+    {
+      "color": "ffd678",
+      "id": "title_patron",
+      "name": "Patron",
+      "slot": "title",
+      "source": "patron",
+      "text": "Patron"
+    },
+    {
+      "color": "78beff",
+      "id": "title_guild",
+      "name": "Guild Member",
+      "slot": "title",
+      "source": "guild",
+      "text": "Guild Member"
+    },
+    {
+      "color": "e66e5a",
+      "id": "title_contender",
+      "name": "Contender",
+      "slot": "title",
+      "source": "season",
+      "text": "Contender"
+    },
+    {
+      "color": "ffc86e",
+      "id": "title_lightbringer",
+      "name": "Lightbringer",
+      "slot": "title",
+      "source": "season",
+      "text": "Lightbringer"
+    },
+    {
+      "color": "96c8d2",
+      "id": "title_raidwright",
+      "name": "Raidwright",
+      "slot": "title",
+      "source": "season",
+      "text": "Raidwright"
+    },
+    {
+      "color": "5adce6",
+      "id": "title_tidecaller",
+      "name": "Tidecaller",
+      "slot": "title",
+      "source": "season",
+      "text": "Tidecaller"
+    },
+    {
+      "color": "e87860",
+      "id": "title_warbound",
+      "name": "Warbound",
+      "slot": "title",
+      "source": "alliance",
+      "text": "Warbound"
+    },
+    {
+      "color": "f6ce6e",
+      "id": "title_vanguard_ally",
+      "name": "Alliance Vanguard",
+      "slot": "title",
+      "source": "alliance",
+      "text": "Alliance Vanguard"
+    },
+    {
+      "c0": "ffd25a",
+      "c1": "ff5a1e",
+      "id": "trail_spark",
+      "life": 0.35,
+      "light": 0.6,
+      "name": "Spark",
+      "slot": "trail",
+      "source": "store",
+      "width": 1
+    },
+    {
+      "c0": "5affaa",
+      "c1": "aa5aff",
+      "id": "trail_aurora",
+      "life": 0.35,
+      "light": 0.5,
+      "name": "Aurora",
+      "slot": "trail",
+      "source": "store",
+      "width": 1
+    },
+    {
+      "c0": "ffffff",
+      "c1": "5a96ff",
+      "id": "trail_stardust",
+      "life": 0.35,
+      "light": 0.6,
+      "name": "Stardust",
+      "slot": "trail",
+      "source": "store",
+      "width": 1
+    },
+    {
+      "c0": "ffecaa",
+      "c1": "ffbe5a",
+      "id": "trail_patron",
+      "life": 0.35,
+      "light": 0.35,
+      "name": "Patron's Glow",
+      "slot": "trail",
+      "source": "patron",
+      "width": 1
+    },
+    {
+      "c0": "ffdc96",
+      "c1": "ff785a",
+      "id": "trail_dawnribbon",
+      "life": 0.35,
+      "light": 0.5,
+      "name": "Dawn Ribbon",
+      "slot": "trail",
+      "source": "season",
+      "width": 1
+    },
+    {
+      "c0": "ff8c3c",
+      "c1": "5a281e",
+      "id": "trail_cinderwake",
+      "life": 0.35,
+      "light": 0.4,
+      "name": "Cinder Wake",
+      "slot": "trail",
+      "source": "season",
+      "width": 1
+    },
+    {
+      "c0": "e6f0ff",
+      "c1": "788ca0",
+      "id": "trail_ironspark",
+      "life": 0.35,
+      "light": 0.6,
+      "name": "Iron Sparks",
+      "slot": "trail",
+      "source": "season",
+      "width": 1
+    },
+    {
+      "c0": "dcfaff",
+      "c1": "3cb4c8",
+      "id": "trail_tidefoam",
+      "life": 0.35,
+      "light": 0.45,
+      "name": "Tidefoam",
+      "slot": "trail",
+      "source": "season",
+      "width": 1
+    },
+    {
+      "c0": "ffecb4",
+      "c1": "7896ff",
+      "id": "trail_sector_glow",
+      "life": 0.35,
+      "light": 0.5,
+      "name": "Sector Glow",
+      "slot": "trail",
+      "source": "alliance",
+      "width": 1
+    }
+  ]
+}

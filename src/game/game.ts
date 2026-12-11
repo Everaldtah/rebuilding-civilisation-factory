@@ -34,6 +34,7 @@ import type { LogisticsDraw } from '../render/logistics';
 import { notify } from '../sim/world';
 import type { VersusLink } from './versus';
 import { createLink, versusEnv, type VersusEnv } from './versusconfig';
+import { StoreLink } from './store';
 
 const BUILDING_CMDS = new Set<Command['type']>(['place', 'remove', 'rotate', 'setRecipe', 'setFilter', 'setLimit', 'upgrade', 'insert', 'take', 'assign', 'gather',
   'ghostBuild', 'ghostBuildNear', 'bpCopy', 'undo']);
@@ -88,7 +89,7 @@ export class Game {
   private unitsLast = new Map<number, UnitDraw>();
   private dying: { u: UnitDraw; t0: number }[] = [];
   /** recent shots by position (a machine's swing: the Colossus' Solar Lance) */
-  private shotsFrom: { x: number; z: number; t: number }[] = [];
+  private shotsFrom: { x: number; z: number; t: number; to: [number, number] }[] = [];
   /** the blueprint / deconstruction tool (src/game/logistics.ts) */
   private logi: LogiTool | undefined;
   /** select / decon rectangle being dragged (cells) */
@@ -303,8 +304,10 @@ export class Game {
         break;
       // ---- combat
       case 'shot': {
-        this.shotsFrom.push({ x: e.from[0], z: e.from[1], t: this.now });
+        this.shotsFrom.push({ x: e.from[0], z: e.from[1], t: this.now, to: [e.to[0], e.to[1]] });
         if (this.shotsFrom.length > 24) this.shotsFrom.shift();
+        // a machine with a Solar Lance on its sheet draws the beam from its lens itself (combat.ts drawLance)
+        if (e.style === 'beam' && this.renderer.lensFrom(e.from)) break;
         // a shipped turret's tracer / arc leaves its muzzle (striker) on the head's row
         const m = this.renderer.muzzle(e.from, e.to);
         this.renderer.cfx.shot(m ?? e.from, e.to, e.style, m ? 0 : e.h, this.now);
@@ -807,7 +810,8 @@ export class Game {
   }
 
   private updateHover(): void {
-    if (!this.mouse) {
+    // in the raid arena the home map is not on screen: nothing of it is under the cursor
+    if (!this.mouse || this.versus?.run) {
       this.hover = {};
       return;
     }
@@ -1081,14 +1085,18 @@ export class Game {
    * The player's sheet: the worn Starward Suit's frame by its tier (Mk I-III), else the EVA suit off Earth (bare
    * worlds: the Moon, the planets), else the chosen avatar; and the suit's effects.
    */
-  private avatarSheet(): { sprite: string; fallbacks: string[]; suit?: SuitFxDraw } {
+  /**
+   * The avatar's sheet: the suit when one is worn, the EVA suit off-world, else the chosen avatar. `world` = where it is
+   * drawn (default: where the player is; a Versus raid passes the arena's world, without the suit's effects).
+   */
+  private avatarSheet(world = this.world.state.player.world, fx = true): { sprite: string; fallbacks: string[]; suit?: SuitFxDraw } {
     const w = this.world;
-    const off = paletteOf(w.state.player.world).bare === true;
+    const off = paletteOf(world).bare === true;
     const s = w.state.space?.suit;
     const ch = s?.chassis ? SUIT_CHASSIS[s.chassis] : undefined;
     if (!s || !ch) return { sprite: off ? 'player_eva' : this.avatar, fallbacks: off ? [this.avatar] : [] };
     const sprite = ch.tier >= 3 ? 'starward_suit_mk3' : ch.tier === 2 ? 'starward_suit_mk2' : 'starward_suit';
-    return { sprite, fallbacks: ['starward_suit', ...(off ? ['player_eva'] : []), this.avatar], suit: this.suitDraw(s) };
+    return { sprite, fallbacks: ['starward_suit', ...(off ? ['player_eva'] : []), this.avatar], ...(fx ? { suit: this.suitDraw(s) } : {}) };
   }
 
   private suitDraw(s: NonNullable<NonNullable<typeof this.world.state.space>['suit']>): SuitFxDraw {
@@ -1482,8 +1490,10 @@ export class Game {
       this.player.target = undefined;
       this.route = undefined;
     }
-    const rd = this.versus?.draw(Math.max(1.2, Math.min(4, this.cam.zoom / 12)));
+    const rd = this.versus?.draw(this.cam.zoom);
     if (rd) {
+      const av = this.avatarSheet(rd.world, false);
+      rd.avatar = { sprite: av.sprite, fallbacks: av.fallbacks };
       fs.raid = rd;
       this.player.target = undefined;
       this.route = undefined;
@@ -1600,11 +1610,11 @@ export class Game {
   }
 
   /** A machine's weapon swing: seconds into its attack anim when it fired from (x, z) within the last second. */
-  private swingOf(x: number, z: number): { attackAgo?: number } {
+  private swingOf(x: number, z: number): { attackAgo?: number; aim?: [number, number] } {
     for (let i = this.shotsFrom.length - 1; i >= 0; i--) {
       const q = this.shotsFrom[i]!;
       if (this.now - q.t >= 1) break;
-      if (Math.abs(q.x - x) < 0.6 && Math.abs(q.z - z) < 0.6) return { attackAgo: this.now - q.t + 0.25 };
+      if (Math.abs(q.x - x) < 0.6 && Math.abs(q.z - z) < 0.6) return { attackAgo: this.now - q.t + 0.25, aim: q.to };
     }
     return {};
   }
@@ -1869,7 +1879,10 @@ export class Game {
       stats: () => game.lastFrame,
       versus: () => game.versus,
       connectVersus: (env) => game.connectVersus(env),
+      store: () => shop,
     };
+    // the store link (src/game/store.ts): the account's purchases -> the sim's store perks (play mode only)
+    const shop = new StoreLink(api, game.opts.mode === 'play');
     return api;
   }
 }

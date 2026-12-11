@@ -41,6 +41,8 @@ export interface UnitDraw {
   stunned: boolean;
   waiting?: boolean;
   shield?: boolean;
+  /** a person sheet without an `attack` anim swings its `work` anim instead (Versus fighters) */
+  workSwing?: boolean;
 }
 
 /** A standing (stilled) statue; `open` = it can be revived now. */
@@ -73,6 +75,10 @@ export interface MechDraw {
   dome?: number;
   /** seconds into its weapon's swing (the sheet's `attack` anim, e.g. the Colossus' Solar Lance) */
   attackAgo?: number;
+  /** the swing's target (cells): the Solar Lance runs from the sheet's `lens` point towards it */
+  aim?: [number, number];
+  /** an enemy machine (a Versus guard / fleet unit on the other side): its bar is red */
+  hostile?: boolean;
 }
 
 /** A boss / unit attack about to land: centre and radius in cells, u = 0..1 of its wind-up. */
@@ -185,9 +191,10 @@ function animSecs(sp: Sprite, anim: string): number {
  * The anim a unit's sheet plays and its clock: the fall once dead (held on its last frame), the swing of an attack (read
  * by name from `anims`; a sheet without one skips it), the flinch after a blow, else fly / walk / idle.
  */
-export function unitAnim(sp: Sprite, u: Pick<UnitDraw, 'dyingAgo' | 'attackAgo' | 'hitAgo' | 'moving' | 'flying'>, t: number): [Anim, number] {
+export function unitAnim(sp: Sprite, u: Pick<UnitDraw, 'dyingAgo' | 'attackAgo' | 'hitAgo' | 'moving' | 'flying' | 'workSwing'>, t: number): [Anim, number] {
   if (u.dyingAgo !== undefined && hasAnim(sp, 'death')) return ['death', u.dyingAgo];
   if (u.attackAgo !== undefined && u.attackAgo < animSecs(sp, 'attack')) return ['attack', u.attackAgo];
+  if (u.workSwing && u.attackAgo !== undefined && !hasAnim(sp, 'attack') && u.attackAgo < animSecs(sp, 'work')) return ['work', u.attackAgo];
   if (u.hitAgo !== undefined && u.hitAgo < HIT_SECS && hasAnim(sp, 'hit')) return ['hit', u.hitAgo];
   if (u.moving) return [u.flying && hasAnim(sp, 'fly') ? 'fly' : 'walk', t];
   return ['idle', t];
@@ -277,7 +284,10 @@ export function drawCombatActor(g: CanvasRenderingContext2D, a: Actor, s: number
     if (c.own && a.sp) {
       const m = c.m;
       if (m.stone || m.wreck) drawTinted(g, a.sp, a.col, a.sheetRow, a.x, a.y, s, m.stone ? STONE : '#2A2622', m.stone ? 0.72 : 0.55, 1);
-      else a.sp.sheet.draw(g, a.col, a.sheetRow, a.x, a.y, a.sp.e.anchorX, a.sp.e.anchorY, s);
+      else {
+        a.sp.sheet.draw(g, a.col, a.sheetRow, a.x, a.y, a.sp.e.anchorX, a.sp.e.anchorY, s);
+        drawLance(g, a, m, s);
+      }
     } else drawMech(g, a, c.m, s, now);
     return;
   }
@@ -443,6 +453,9 @@ const ROBOT: Record<string, { body: string; trim: string; eye: string }> = {
   phalanx: { body: '#5A616B', trim: '#A9B1BB', eye: '#EC5F73' },
   lithic_sentinel: { body: '#7E7A74', trim: '#5F5480', eye: '#B2A0DC' },
   stray_bloom: { body: '#4E7A3A', trim: '#C98AB8', eye: '#F7E06A' },
+  // Versus (procedural until art/REQUESTS.md 17 ships): the defender's Sentry Drones, the raider's Strike Squad bots
+  sentry_drone: { body: '#3E4C60', trim: '#4A8FE0', eye: '#EC5F73' },
+  strike_bot: { body: '#5A5048', trim: '#C7852A', eye: '#F7E06A' },
 };
 
 /** Robots and other units: a hovering disc (flyers), a crawler, a walker or a stone golem. */
@@ -672,6 +685,60 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.closePath();
 }
 
+/** A machine sheet with a Solar Lance: `lens` and `beamAim` sheet points (rowPoints per facing, renderer_changes 44). */
+export function hasLens(sp: Sprite | undefined): boolean {
+  return !!sp && !!(sp.e.rowPoints?.['N']?.['lens'] ?? sp.e.points?.['lens']);
+}
+
+/**
+ * The Colossus' Solar Lance on attack frames 2-4 (renderer_changes 44): the beam leaves the sheet's `lens` point (frame
+ * px of the facing's row, scaled like the sheet) along `beamAim - lens` (the barrel on screen, foreshortened), as far as
+ * the swing's target, else 6 cells. The sim's shot from the machine's centre is not drawn for these sheets.
+ */
+function drawLance(g: CanvasRenderingContext2D, a: Actor, m: MechDraw, s: number): void {
+  const sp = a.sp;
+  if (!sp || m.attackAgo === undefined) return;
+  const f = m.attackAgo * (sp.e.fps || 8);
+  if (f < 2 || f >= 5) return;
+  const row = sp.e.rows?.[a.row];
+  const pts = (row !== undefined ? sp.e.rowPoints?.[row] : undefined) ?? sp.e.points;
+  const lens = pts?.['lens'];
+  const aim = pts?.['beamAim'];
+  if (!lens || !aim) return;
+  const k = s / sp.sheet.ppc;
+  const x0 = a.x + (lens[0] - sp.e.anchorX) * k;
+  const y0 = a.y + (lens[1] - sp.e.anchorY) * k;
+  const dl = Math.hypot(aim[0] - lens[0], aim[1] - lens[1]) || 1;
+  const dx = (aim[0] - lens[0]) / dl;
+  const dy = (aim[1] - lens[1]) / dl;
+  const hp = (HEIGHT_PX * s) / P;
+  const len = m.aim ? Math.hypot(a.x + (m.aim[0] - m.x) * s - x0, a.y + (m.aim[1] - m.z) * s - 0.5 * hp - y0) : 6 * s;
+  const x1 = x0 + dx * len;
+  const y1 = y0 + dy * len;
+  const fade = f >= 4 ? 5 - f : 1;
+  const kk = s / P;
+  g.lineCap = 'round';
+  g.strokeStyle = rgba(AMBER[300], 0.5 * fade);
+  g.lineWidth = Math.max(3, 10 * kk);
+  g.beginPath();
+  g.moveTo(x0, y0);
+  g.lineTo(x1, y1);
+  g.stroke();
+  g.strokeStyle = rgba('#FFFFFF', 0.9 * fade);
+  g.lineWidth = Math.max(1, 2.5 * kk);
+  g.stroke();
+  // the lens flare and the burn where it lands
+  for (const [x, y, r] of [[x0, y0, 9], [x1, y1, 7]] as const) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(4, r * kk * 1.6));
+    gr.addColorStop(0, rgba('#FFF2D0', 0.95 * fade));
+    gr.addColorStop(1, rgba(AMBER[400], 0));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, Math.max(4, r * kk * 1.6), 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ tinted frames
 const tintCache = new Map<string, HTMLCanvasElement>();
 
@@ -801,7 +868,7 @@ export function drawCombatTop(g: CanvasRenderingContext2D, actors: readonly Acto
     if (c.kind === 'mech') {
       if (c.m.exo || c.m.hp >= c.m.maxHp) continue;
       const [x0, y0, x1] = combatBox(a, s);
-      bar(g, (x0 + x1) / 2, y0 - 4 * ui, Math.max(30 * ui, (x1 - x0) * 0.8), ui, c.m.hp / c.m.maxHp, c.m.wreck ? '#6E6A66' : STATE.ok);
+      drawBar(g, (x0 + x1) / 2, y0 - 4 * ui, Math.max(30 * ui, (x1 - x0) * 0.8), ui, c.m.hp / c.m.maxHp, c.m.wreck ? '#6E6A66' : c.m.hostile ? STATE.bad : STATE.ok);
       continue;
     }
     if (c.kind !== 'unit' || c.u.dyingAgo !== undefined) continue;
@@ -809,7 +876,7 @@ export function drawCombatTop(g: CanvasRenderingContext2D, actors: readonly Acto
     const [x0, y0, x1] = combatBox(a, s);
     const cx = (x0 + x1) / 2;
     if (u.hp < u.max || u.boss) {
-      bar(g, cx, y0 - 3 * ui, Math.max(26 * ui, Math.min(90 * ui, (x1 - x0) * 0.9)), ui, u.hp / u.max, u.hostile ? STATE.bad : '#93B05E');
+      drawBar(g, cx, y0 - 3 * ui, Math.max(26 * ui, Math.min(90 * ui, (x1 - x0) * 0.9)), ui, u.hp / u.max, u.hostile ? STATE.bad : '#93B05E');
     }
     if (u.stunned) {
       g.fillStyle = '#9FD8FF';
@@ -829,7 +896,8 @@ export function drawCombatTop(g: CanvasRenderingContext2D, actors: readonly Acto
   }
 }
 
-function bar(g: CanvasRenderingContext2D, cx: number, y: number, w: number, ui: number, f: number, color: string): void {
+/** A health bar (fill `f` 0..1) centred on cx with its bottom at y: combat units, machines and the Versus arena. */
+export function drawBar(g: CanvasRenderingContext2D, cx: number, y: number, w: number, ui: number, f: number, color: string): void {
   const h = Math.max(3, 4 * ui);
   const x = Math.round(cx - w / 2);
   g.fillStyle = 'rgba(14,16,20,0.8)';

@@ -54,6 +54,14 @@ export class RaidRun {
   acc = 0;
   /** previous tick positions (render interpolation) */
   prev = new Map<string, [number, number]>();
+  /** sim t of each entity's last blow taken, last shot (fleet units: their cooldown restarting) and fall (render) */
+  hitT = new Map<string, number>();
+  firedT = new Map<string, number>();
+  downT = new Map<string, number>();
+  /** the last heading of each fighter, guard and unit (radians clockwise from north; render) */
+  face = new Map<string, number>();
+  private hp0 = new Map<string, number>();
+  private next0 = new Map<number, number>();
   fx: { fx: RaidFx; t: number }[] = [];
   notes: { text: string; kind: 'good' | 'bad' | 'info'; t: number }[] = [];
   /** the player's held inputs */
@@ -122,6 +130,27 @@ export class RaidRun {
     this.actions.push(code);
   }
 
+  /** Blows, shots and falls of this tick, for the arena's hit flashes, swings and death anims. */
+  private marks(): void {
+    const s = this.sim;
+    const t = s.t;
+    const mark = (key: string, hp: number, dead: boolean) => {
+      if (hp < (this.hp0.get(key) ?? hp)) this.hitT.set(key, t);
+      if (dead) {
+        if (!this.downT.has(key)) this.downT.set(key, t);
+      } else this.downT.delete(key);
+    };
+    for (const st of s.structs) mark(st.key, st.hp, st.dead);
+    for (const gd of s.guards) mark(gd.key, gd.hp, gd.dead);
+    for (const f of s.fighters) mark(f.key, f.hp, f.deadUntil >= 0);
+    if (s.fleet) {
+      for (const u of s.fleet.sim.units) {
+        mark(`u${u.id}`, u.hp, !!u.dead);
+        if (u.next > (this.next0.get(u.id) ?? u.next)) this.firedT.set(`u${u.id}`, t);
+      }
+    }
+  }
+
   /** Steps the sim once with these inputs; keeps positions for interpolation and the effects for drawing. */
   step(ins: RaidInput[]): void {
     const s = this.sim;
@@ -129,7 +158,20 @@ export class RaidRun {
     for (const f of s.fighters) this.prev.set(f.key, [f.x, f.z]);
     for (const gd of s.guards) this.prev.set(gd.key, [gd.x, gd.z]);
     if (s.fleet) for (const u of s.fleet.sim.units) this.prev.set(`u${u.id}`, [u.x, u.z]);
+    const hp0 = this.hp0;
+    hp0.clear();
+    this.next0.clear();
+    for (const st of s.structs) hp0.set(st.key, st.hp);
+    for (const gd of s.guards) hp0.set(gd.key, gd.hp);
+    for (const f of s.fighters) hp0.set(f.key, f.hp);
+    if (s.fleet) {
+      for (const u of s.fleet.sim.units) {
+        hp0.set(`u${u.id}`, u.hp);
+        this.next0.set(u.id, u.next);
+      }
+    }
     s.step(ins);
+    this.marks();
     for (const fx of s.drainFx()) {
       if (fx.type === 'note') this.notes.push({ text: fx.text, kind: fx.kind, t: s.t });
       else if (fx.type === 'breach') this.notes.push({ text: `${fx.name} breached (${fx.n}/${fx.total})`, kind: this.side === 'raid' ? 'good' : 'bad', t: s.t });
@@ -720,45 +762,107 @@ export class VersusLink {
     return v;
   }
 
-  /** The arena for the renderer (undefined: no raid on this game). */
+  /**
+   * The arena for the renderer (undefined: no raid on this game). `zoom` = the game camera's CSS px per cell (the arena
+   * draws a little wider: render/versus.ts).
+   */
   draw(zoom: number): RaidDraw | undefined {
     const run = this.run;
     if (!run) return undefined;
     const s = run.sim;
+    const db = this.w().db;
     const b = run.role === 'follow' ? 1 : Math.max(0, Math.min(1, run.acc * RAID_HZ));
+    // seconds since the last tick (effects and swings run on from their tick)
+    const since = run.role === 'follow' ? 0 : run.acc;
     const lerp = (key: string, x: number, z: number): [number, number] => {
       const p = run.prev.get(key);
       return p ? [p[0] + (x - p[0]) * b, p[1] + (z - p[1]) * b] : [x, z];
+    };
+    const ago = (at: number | undefined) => (at === undefined || at < 0 ? undefined : s.t - at + since);
+    // a heading: towards the aim while shooting, else along the last move (kept while standing)
+    const heading = (key: string, x: number, z: number, shotAgo: number | undefined, ax?: number, az?: number, hx?: number, hz?: number) => {
+      const p = run.prev.get(key);
+      let f = run.face.get(key) ?? Math.PI;
+      if (shotAgo !== undefined && shotAgo < 0.6 && ax !== undefined && az !== undefined && Math.hypot(ax - x, az - z) > 0.5) f = Math.atan2(ax - x, -(az - z));
+      else if (hx !== undefined && hz !== undefined && Math.hypot(hx, hz) > 0.01) f = Math.atan2(hx, -hz);
+      else if (p && Math.hypot(x - p[0], z - p[1]) > 0.02) f = Math.atan2(x - p[0], -(z - p[1]));
+      run.face.set(key, f);
+      return f;
+    };
+    const moved = (key: string, x: number, z: number) => {
+      const p = run.prev.get(key);
+      return !!p && Math.hypot(x - p[0], z - p[1]) > 0.02;
+    };
+    const size = (id: string, fallback: number) => {
+      let v = this.sizes.get(id);
+      if (v === undefined) {
+        v = db.data.machines?.vehicles.find((x) => x.id === id)?.size ?? fallback;
+        this.sizes.set(id, v);
+      }
+      return v;
     };
     const me = s.fighterOf(run.side, run.slot);
     let [cx, cz] = me && me.joined ? lerp(me.key, me.x, me.z) : [0, 0];
     if (me?.pilot) [cx, cz] = lerp(`u${me.pilot.id}`, me.pilot.x, me.pilot.z);
     const recent = (at: number | undefined) => at !== undefined && s.t - at < 0.4;
     return {
-      t: s.t, phase: s.phase(), cx, cz, zoom, radius: RAID.radius, pod: [s.pod[0], s.pod[1]],
-      structs: s.structs.map((st) => ({
-        key: st.key, id: st.id, kind: st.kind, name: st.name, x: st.x, z: st.z, r: st.r, hp: st.hp, hpMax: st.hpMax, dead: st.dead, vault: st.vault,
-        ...(st.dome && st.shield ? { dome: { frac: st.dome.max > 0 ? st.dome.pool / st.dome.max : 0, radius: st.shield.radius } } : {}),
-        ...(st.domedBy && !st.domedBy.dead ? { domed: true } : {}),
-        ...(recent(st.firedAt) && st.aimX !== undefined && st.aimZ !== undefined ? { aim: [st.aimX, st.aimZ] as [number, number] } : {}),
-      })),
+      id: run.plan.id, seed: run.plan.seed, world: run.plan.arena.world || run.plan.world, cell: db.data.config.CELL, side: run.side,
+      t: s.t, phase: s.phase(), cx, cz, zoom, radius: RAID.radius, bounds: RAID.bounds, pod: [s.pod[0], s.pod[1]],
+      structs: s.structs.map((st) => {
+        const shot = ago(st.firedAt);
+        const hit = ago(run.hitT.get(st.key));
+        const down = ago(run.downT.get(st.key));
+        return {
+          key: st.key, id: st.id, kind: st.kind, name: st.name, x: st.x, z: st.z, r: st.r, rot: st.rot, hp: st.hp, hpMax: st.hpMax, dead: st.dead,
+          vault: st.vault, armed: !!st.turret || !!st.shield, spent: st.spentUntil > s.t,
+          ...(st.dome && st.shield ? { dome: { frac: st.dome.max > 0 ? st.dome.pool / st.dome.max : 0, radius: st.shield.radius } } : {}),
+          ...(st.domedBy && !st.domedBy.dead ? { domed: true } : {}),
+          ...(recent(st.firedAt) && st.aimX !== undefined && st.aimZ !== undefined ? { aim: [st.aimX, st.aimZ] as [number, number] } : {}),
+          ...(st.aimX !== undefined && st.aimZ !== undefined ? { lastAim: [st.aimX, st.aimZ] as [number, number] } : {}),
+          ...(shot !== undefined ? { shotAgo: shot } : {}), ...(hit !== undefined ? { hitAgo: hit } : {}), ...(down !== undefined ? { downAgo: down } : {}),
+        };
+      }),
       props: s.props.map((p) => ({ id: p.id, x: p.x, z: p.z, rot: p.rot })),
       guards: s.guards.map((gd) => {
         const [x, z] = lerp(gd.key, gd.x, gd.z);
-        return { key: gd.key, kind: gd.kind, x, z, hp: gd.hp, hpMax: gd.hpMax, dead: gd.dead, stunned: gd.stunUntil > s.t };
+        const shot = ago(gd.firedAt);
+        const hit = ago(run.hitT.get(gd.key));
+        const down = ago(run.downT.get(gd.key));
+        return {
+          key: gd.key, kind: gd.kind, id: gd.id, name: gd.name, x, z, hp: gd.hp, hpMax: gd.hpMax, dead: gd.dead, stunned: gd.stunUntil > s.t,
+          facing: heading(gd.key, gd.x, gd.z, shot, gd.aimX, gd.aimZ), moving: moved(gd.key, gd.x, gd.z), size: gd.kind === 'mech' ? size(gd.id, 9) : 2,
+          ...(gd.aimX !== undefined && gd.aimZ !== undefined ? { aim: [gd.aimX, gd.aimZ] as [number, number] } : {}),
+          ...(shot !== undefined ? { shotAgo: shot } : {}), ...(hit !== undefined ? { hitAgo: hit } : {}), ...(down !== undefined ? { downAgo: down } : {}),
+        };
       }),
       fighters: s.fighters.filter((f) => f.joined && !f.out).map((f) => {
         const [x, z] = lerp(f.key, f.x, f.z);
-        return { key: f.key, side: f.side, name: f.name, x, z, hp: f.hp, hpMax: f.hpMax, shield: f.shield, down: f.deadUntil >= 0, me: f === me, piloting: !!f.pilot,
-          firing: recent(f.firedAt) };
+        const shot = ago(f.firedAt);
+        const hit = ago(run.hitT.get(f.key));
+        const down = ago(run.downT.get(f.key));
+        return {
+          key: f.key, side: f.side, name: f.name, x, z, hp: f.hp, hpMax: f.hpMax, shield: f.shield, down: f.deadUntil >= 0, me: f === me, piloting: !!f.pilot,
+          firing: recent(f.firedAt), facing: heading(f.key, f.x, f.z, shot, f.aimX, f.aimZ, f.hx, f.hz), moving: moved(f.key, f.x, f.z),
+          ...(shot !== undefined ? { shotAgo: shot } : {}), ...(hit !== undefined ? { hitAgo: hit } : {}), ...(down !== undefined ? { downAgo: down } : {}),
+        };
       }),
       units: (s.fleet?.sim.units ?? []).map((u) => {
-        const [x, z] = lerp(`u${u.id}`, u.x, u.z);
-        return { id: u.id, kind: u.kind, cls: u.cls, x, z, hp: u.hp, hpMax: u.hpMax, dead: !!u.dead, piloted: !!u.piloted, firing: u.firing };
+        const key = `u${u.id}`;
+        const [x, z] = lerp(key, u.x, u.z);
+        const shot = ago(run.firedT.get(key));
+        const hit = ago(run.hitT.get(key));
+        const down = ago(run.downT.get(key));
+        return {
+          id: u.id, kind: u.kind, cls: u.cls, x, z, hp: u.hp, hpMax: u.hpMax, dead: !!u.dead, piloted: !!u.piloted, firing: u.firing,
+          facing: heading(key, u.x, u.z, shot, u.tx, u.tz, u.hx, u.hz), moving: moved(key, u.x, u.z), size: size(u.kind, (u.def.radius || 3) * 2),
+          bots: u.def.bots ?? 0, aim: [u.tx, u.tz] as [number, number],
+          ...(shot !== undefined ? { shotAgo: shot } : {}), ...(hit !== undefined ? { hitAgo: hit } : {}), ...(down !== undefined ? { downAgo: down } : {}),
+        };
       }),
-      fx: run.fx.map((e) => ({ fx: e.fx, age: s.t - e.t + (run.role === 'follow' ? 0 : run.acc) })),
+      fx: run.fx.map((e) => ({ fx: e.fx, age: s.t - e.t + since })),
     };
   }
+  private sizes = new Map<string, number>();
 
   /** Versus is on in this save (the window's first screen otherwise). */
   get entered(): boolean {

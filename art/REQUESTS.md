@@ -272,3 +272,34 @@ arena studs (1 cell = 4 studs at the home scale); the arena is seen from the top
 
 The defences themselves (Watchtower, Tesla tower, coilgun turret, sonic emitter, EMP mine, shield dome) and the fleet
 units should reuse their home-map / combat sheets; no new variants are needed.
+
+# Store
+
+### 18. Store card art and looks in the world (from the store agent)
+
+The Store window (src/ui/windows/store.ts) uses item icons today: these are the stand-ins.
+- `starward_suit`: suit paints.
+- `lodestar`: ship liveries.
+- `workbench`: building themes and the Workshop Boost.
+- `compass`: titles.
+- `firework`: trails.
+- `satchel`: the Haversack.
+- `primitive_notes`: Logbook+.
+- `telescope`: the Starward Guild.
+- `starward_suit_mk3`: the Founder's Pack.
+
+Colour chips from data/cosmetics.json sit on top. The card art is set per product in `OVERLAY.icon`
+(src/store/catalogue.ts); point it at a new sheet key when one lands. Colours are in data/cosmetics.json
+(`paint`, `pal`, `theme`, `color`, `c0`/`c1`, "rrggbb").
+
+| id (sheet key) | what | size | anims | notes |
+|---|---|---|---|---|
+| `store_card_<product key>` | a card illustration per product on sale (docs/STORE.md "Catalogue"; the Guild is `store_card_guild`) | 96 x 96 px UI | static | the look on its object: the suit in the paint, the Lodestar in the livery, a Dawnhold corner in the theme, a trail behind the suit |
+| `suit_paint_<id>` | the Starward Suit wearing each paint (5 store, Dawnbreaker, 8 Guild months) | player rig | the player's anims | a palette swap of the suit sheet: `shell`/`trim`/`dark`/`glow` |
+| `ship_livery_<id>` | the Lodestar in each livery (3 store, Founder's Gilt) | the ship's sheet | the ship's anims | a palette swap from `pal` |
+| `theme_<id>` | building tint sets (Marble & Brass, Frontier Timber, Lunar Ceramic) | (none: a shader / tint) | | per-material `tint` + `amount`; one sample sheet of 3 buildings per theme for review |
+| `trail_<id>` | the suit's movement trail (Spark, Aurora, Stardust) | 8 x 32 px ribbon | loop, 6 frames | `c0` -> `c1` gradient, `width` / `life` / `light` from the data |
+| `title_plate` | a name-plate backing for titles over the player | 64 x 12 px | static | the title text is drawn in its `color` |
+
+Wiring them into the renderer needs a read of `rc.store().equipped` (src/game/store.ts). It belongs to whoever owns
+src/render then: the store does not touch the renderer.

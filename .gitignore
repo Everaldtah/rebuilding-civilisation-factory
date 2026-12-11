@@ -5,6 +5,7 @@ data/_empty_paths.txt
 # local-only
 .rc-source
 .env*
+!.env.example
 # regenerable render output (Modal volume rc-factory-sprites holds the raw frames)
 art/out/raw/
 art/out/bench/

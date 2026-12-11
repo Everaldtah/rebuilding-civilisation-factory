@@ -428,6 +428,26 @@ do
 	}, "Defs/Cinematics.luau + CinematicsSpace.luau (text beats only: say / caption / title, in order; Services/Story DISCOVERY_SHORT read as text)")
 end
 
+------------------------------------------------------------------------------------------------ the store (catalogue + looks)
+-- Defs/Products (the catalogue: prices in Robux, grants, tunables) loads plainly. Shared/Cosmetics builds Color3s
+-- while loading, so it loads with lune's roblox datatypes like the cinematics; colours are written as "rrggbb".
+-- The Factory Edition's own commerce fields (real-money prices, what is on sale) are not here: src/store/catalogue.ts.
+local productsCount, cosmeticsCount = 0, 0
+do
+	local Products = require(DEFS .. "Products")
+	productsCount = #Products.list
+	write("products.json", M(Products, "Products"), "Defs/Products.luau (catalogue, Robux prices, grants, tunables; byKey/byProductId/byPassId are aliases)")
+	currentFile = "cosmetics.json"
+	local roblox = require("@lune/roblox")
+	local env: any = {}
+	for k, v in roblox :: any do env[k] = v end
+	env.Color3, env.Enum, env.Instance = roblox.Color3, roblox.Enum, roblox.Instance
+	local src = fs.readFile(SRC_ROOT .. "/src/ReplicatedStorage/Shared/Cosmetics.luau"):gsub("\r\n", "\n")
+	local Cosmetics = luau.load(src, { debugName = "Cosmetics", environment = env })()
+	cosmeticsCount = #Cosmetics.list
+	write("cosmetics.json", M(Cosmetics, "Cosmetics"), "Shared/Cosmetics.luau (looks: suit paints, ship liveries, building themes, titles, trails; Guild months; colours as rrggbb)")
+end
+
 ------------------------------------------------------------------------------------------------ meta
 currentFile = "_meta.json"
 local metaOut = {
@@ -435,7 +455,7 @@ local metaOut = {
 	counts = {
 		buildings = #Buildings.list, items = #Items.list, recipes = #Recipes.list, techs = #Techs.list,
 		sciencepacks = #SciencePacks.list, chapters = #Story.chapters, characters = #Characters.list,
-		tierKits = #Techs.PACKS, disciplinePacks = #Techs.DPACKS,
+		tierKits = #Techs.PACKS, disciplinePacks = #Techs.DPACKS, products = productsCount, cosmetics = cosmeticsCount,
 	},
 	files = written,
 	droppedFunctionsAndCycles = meta.dropped,

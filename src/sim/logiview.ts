@@ -6,6 +6,7 @@ import {
   bpOn, crateStock, ghostList, ghostMissing, MAX_BLUEPRINTS, MAX_BP_SIZE, MAX_GHOSTS, MAX_PERSONAL, NEAR_RANGE,
 } from './ghosts';
 import { hasFlag } from './mods';
+import { logbookPages } from './perks';
 import { conRange, isPort, logRange, netsView, robo, SPEC, KINDS, slotsOf, type NetSummary } from './robots';
 import { storeCount } from './inventory';
 import type { GhostState } from './types';
@@ -75,7 +76,7 @@ export function logisticsView(w: World): LogisticsView {
   return {
     enabled: hasFlag(w, 'logistics'), construction: hasFlag(w, 'construction'), logbook: bpOn(w),
     governor: hasFlag(w, 'stock_governor'),
-    limits: { kingdom: MAX_BLUEPRINTS, personal: MAX_PERSONAL, size: MAX_BP_SIZE, ghosts: MAX_GHOSTS, near: NEAR_RANGE },
+    limits: { kingdom: MAX_BLUEPRINTS, personal: Math.max(MAX_PERSONAL, logbookPages(w)), size: MAX_BP_SIZE, ghosts: MAX_GHOSTS, near: NEAR_RANGE },
     hubs, served: Object.keys(L?.served ?? {}).length, movesPerMin: L?.movesPerMin ?? 0, blueprints,
     ghosts: Object.keys(L?.ghosts ?? {}).length, bots, roboports, networks: L ? netsView(w) : [],
     launchesPerMin: L?.launchesPerMin ?? 0,

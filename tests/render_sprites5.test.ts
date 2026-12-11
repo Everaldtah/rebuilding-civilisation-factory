@@ -6,7 +6,7 @@ import { AREA_PALETTES } from '../src/render/areas';
 import { DYING_SECS, unitAnim } from '../src/render/combat';
 import { bodySheetId, rocketSheetId } from '../src/render/journey';
 import { headingRow } from '../src/render/logistics';
-import { headRow } from '../src/render/renderer';
+import { headRow, standKey } from '../src/render/renderer';
 import { lazySheet, loopCell, type Sprite, type SpriteEntry } from '../src/render/sprites';
 import { pipelineIndex } from '../src/render/terrain';
 
@@ -137,5 +137,16 @@ describe('planet ore patches', () => {
         expect(g > r + 4 && g > b + 4, `${item} ${c} is green`).toBe(false);
       }
     }
+  });
+});
+
+describe('people inside a footprint', () => {
+  it('draws someone standing inside a building in front of it; flat pieces and their own row stay as they were', () => {
+    expect(standKey(10.5)).toBeCloseTo(10.7);
+    // a 3x3 placed over the player (rows 9-11, front edge 12) sorts before the body, not over it
+    expect(standKey(10.5, { sortZ: 12, flat: false })).toBeGreaterThan(12);
+    // belts stay under the feet; a footprint ending in the player's own row changes nothing
+    expect(standKey(10.5, { sortZ: 12, flat: true })).toBeCloseTo(10.7);
+    expect(standKey(10.9, { sortZ: 11, flat: false })).toBeCloseTo(11.1);
   });
 });

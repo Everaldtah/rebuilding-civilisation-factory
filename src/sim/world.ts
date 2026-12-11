@@ -295,7 +295,7 @@ export function initialState(db: GameDb, spec: MapSpec, opts: CreateWorldOptions
   const settings: SimSettings = { ...DEFAULT_SETTINGS, ...opts.settings };
   const home = db.data.config.WORLD;
   return {
-    version: 4,
+    version: 5,
     tick: 0,
     rng: seedRng(opts.seed ?? 1),
     settings,

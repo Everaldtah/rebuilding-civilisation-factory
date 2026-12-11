@@ -113,6 +113,8 @@ export {
 export { galaxy, obsState, scope, setObsPrivacy, SIM_NAMES, type ObsStatus, type ScopeView, type SystemRow } from './observatory';
 export { mapOf, planetOf } from './world';
 export { SAVE_VERSION, migrate } from './create';
+// store perks from the account's purchases (perks.ts; off in Versus)
+export { boostLeft, kitCap, logbookPages, perkBag, perkCraft, perkResearch, perksOff, setPerks, stepPerks, type StorePerks } from './perks';
 // Versus: the game's side, the raid sim and the shared logic (versus.ts, raid.ts, versuslogic.ts, versusdefs.ts)
 export {
   stepVersus, versusUnlocked, vs, vsAck, vsActive, vsApplied, vsAway, vsCanLaunch, vsCard, vsDefendStarted, vsEquip, vsGrant, vsKit,

@@ -14,6 +14,7 @@ import {
 import { available, bagCount, itemName, storeAdd, storeCount, storeTake } from './inventory';
 import { lstate, now, sortedIds, vdist, worldPos } from './logstate';
 import { hasFlag } from './mods';
+import { CHARS_PER_PAGE, logbookPages } from './perks';
 import { discover } from './research';
 import { isHeavy, markRescan } from './drones';
 import { netAt, ready, send, type BotKind } from './robots';
@@ -155,8 +156,10 @@ function storeBp(w: World, lib: Lib, name: string, bp: Blueprint, book: string |
         chars += typeof r?.c === 'string' ? r.c.length : 0;
       }
     }
-    if (n >= MAX_PERSONAL) return fail(`Your logbook is full (${MAX_PERSONAL} pages): delete one first`);
-    if (chars + code.length > MAX_PERSONAL_CHARS) return fail('Your logbook is out of pages: delete a big blueprint first');
+    // Blueprint Logbook+ and the Starward Guild raise the page count (perks.ts); pages over a lapsed cap are kept
+    const pages = logbookPages(w);
+    if (n >= pages) return fail(`Your logbook is full (${pages} pages): delete one first`);
+    if (chars + code.length > Math.max(MAX_PERSONAL_CHARS, pages * CHARS_PER_PAGE)) return fail('Your logbook is out of pages: delete a big blueprint first');
     const old = lb[name];
     const page: LogbookPage = { c: code, t: w.state.tick };
     const bk = book ?? old?.b;

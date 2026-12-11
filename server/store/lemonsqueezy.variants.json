@@ -1,0 +1,26 @@
+{
+  "_note": "Lemon Squeezy variant ids per catalogue key (not secret). Empty = not on sale through Lemon Squeezy (the Store shows Coming soon). Filled in by the owner after creating the products: docs/STORE.md Go live.",
+  "variants": {
+    "founders_pack": "",
+    "logbook_plus": "",
+    "haversack": "",
+    "paint_ember": "",
+    "paint_glacier": "",
+    "paint_verdant": "",
+    "paint_nightjar": "",
+    "paint_solar": "",
+    "livery_reef": "",
+    "livery_storm": "",
+    "livery_lacquer": "",
+    "theme_marble": "",
+    "theme_frontier": "",
+    "theme_lunar": "",
+    "titles_wayfarer": "",
+    "trail_spark": "",
+    "trail_aurora": "",
+    "trail_stardust": "",
+    "boost_workshop": "",
+    "season_pass": "",
+    "guild": ""
+  }
+}

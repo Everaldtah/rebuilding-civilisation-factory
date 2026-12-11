@@ -10,12 +10,12 @@ import type { BuildingView, MapState, NodeState } from '../sim/index';
 import { AMBER, CATEGORY, CHART, categoryOf, FONT, SLATE, STATE, WORLD } from '../ui/tokens';
 import {
   combatActors, combatBox, CombatFx, drawCombatActor, drawCombatChart, drawCombatGround, drawCombatShadow, drawCombatTop, drawStonePlayer,
-  type CombatDraw,
+  drawTinted, hasLens, type CombatDraw,
 } from './combat';
 import { drawSmoke, Effects, emitterKind, processTint, type SmokeSource } from './fx';
 import type { Icons } from './icons';
 import { drawJourney, type JourneyDraw } from './journey';
-import { drawRaid, type RaidDraw } from './versus';
+import { RaidView, type ArenaHooks, type RaidDraw } from './versus';
 import { armPose, armRig, drawArmParts, drawArmShadow } from './armrig';
 import {
   drawGuideEdge, drawGuidePin, drawGuideTarget, drawGuideTrail, insideInset, type Inset,
@@ -134,8 +134,10 @@ export interface FrameState {
   cam: ViewCam;
   /** aboard the Lodestar or a rocket: the journey is drawn instead of the area (journey.ts) */
   journey?: JourneyDraw;
-  /** in a Versus raid arena: the arena is drawn instead of the area (versus.ts) */
+  /** in a Versus raid arena: the arena is drawn instead of the area (versus.ts RaidView, through a second renderer) */
   raid?: RaidDraw;
+  /** set by RaidView on the arena renderer's frames: wrecks, hit flashes and the arena's own layers (no status badges) */
+  arena?: ArenaHooks;
   /** render clock, seconds */
   now: number;
   /** 0..1 between the previous and the current sim tick */
@@ -235,6 +237,8 @@ export class Renderer {
    */
   guideInset: Inset = { top: 104, right: 72, bottom: 148, left: 72 };
   private dev: DevOverrides | undefined;
+  /** the Versus arena while a raid is on (render/versus.ts) */
+  private raidView: RaidView | undefined;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -244,6 +248,8 @@ export class Renderer {
     readonly items: Map<string, ItemDef>,
     map: MapState,
     pal?: TerrainPalette,
+    /** the Versus arena's renderer (render/versus.ts): no dev hooks */
+    private readonly nested = false,
   ) {
     this.g = ctx2d(canvas);
     this.terrain = new Terrain(map, pal);
@@ -263,7 +269,7 @@ export class Renderer {
     this.terrain.useSprites((id) => this.store.get(id), (rel) => this.store.image(rel));
     this.sky.useSprites(store);
     this.loadWaterNormal();
-    if (DEV_MODE) (window as unknown as { __rcRenderer?: Renderer }).__rcRenderer = this;
+    if (DEV_MODE && !nested) (window as unknown as { __rcRenderer?: Renderer }).__rcRenderer = this;
   }
 
   /**
@@ -389,6 +395,18 @@ export class Renderer {
     return undefined;
   }
 
+  /**
+   * A machine drawn last frame at `from` (cells) whose sheet carries a Solar Lance (`lens` points): it draws its beam
+   * itself (combat.ts drawLance), so the shot from its centre is skipped.
+   */
+  lensFrom(from: [number, number]): boolean {
+    for (const a of this.actors) {
+      const c = a.combat;
+      if (c?.kind === 'mech' && c.own && hasLens(a.sp) && Math.abs(c.m.x - from[0]) < 0.6 && Math.abs(c.m.z - from[1]) < 0.6) return true;
+    }
+    return false;
+  }
+
   /** Re-checks sprites.json-driven state (call when the store reports new sprites). */
   spritesChanged(): void {
     const t = this.store.terrain;
@@ -412,7 +430,7 @@ export class Renderer {
   // ------------------------------------------------------------------------------------------------ frame
   draw(frame: FrameState): void {
     const t0 = performance.now();
-    const f = DEV_MODE ? this.devFrame(frame) : frame;
+    const f = DEV_MODE && !this.nested ? this.devFrame(frame) : frame;
     const { cam } = f;
     const W = Math.round(cam.vw * cam.dpr);
     const H = Math.round(cam.vh * cam.dpr);
@@ -432,9 +450,17 @@ export class Renderer {
     g.imageSmoothingQuality = 'low';
     resetMipBudget(10);
     if (f.raid) {
-      drawRaid(g, W, H, cam.dpr, f.raid, f.now);
-      this.stats = { ms: performance.now() - t0, stage: { terrain: 0, flat: 0, shadows: 0, objects: 0, top: 0 }, belts: 0, items: 0, objects: 0, particles: 0, chunksPending: 0 };
+      // the arena: a world of its own, drawn by a second renderer (made on the raid's first frame)
+      this.raidView ??= new RaidView(this.store, this.defs, (map, pal, defs) => new Renderer(this.canvas, this.store, this.icons, defs, this.items, map, pal, true));
+      this.raidView.draw(f, f.raid);
+      const st = this.raidView.stats;
+      this.stats = st ? { ...st, ms: performance.now() - t0 } : { ms: performance.now() - t0, stage: { terrain: 0, flat: 0, shadows: 0, objects: 0, top: 0 }, belts: 0, items: 0, objects: 0, particles: 0, chunksPending: 0 };
       return;
+    }
+    if (this.raidView) {
+      // back from the arena: drop it, and this area's own materials again
+      this.raidView = undefined;
+      this.store.useArea(this.area);
     }
     if (f.journey) {
       drawJourney(g, W, H, cam.dpr, f.journey, f.now, this.store);
@@ -536,6 +562,7 @@ export class Renderer {
     // ---------------------------------------------------------------- combat on the ground (telegraphs, decoys, blast rings)
     if (f.combat) drawCombatGround(g, f.combat, ox, oy, s, ui, now);
     this.cfx.drawGround(g, ox, oy, s, now, ui);
+    f.arena?.ground(g, ox, oy, s, ui, now);
     // ---------------------------------------------------------------- objects (y-sorted)
     const t3 = performance.now();
     this.buildOrder();
@@ -580,8 +607,15 @@ export class Renderer {
       const [col, row] = frameCell(sp, fr, headRow(b, v));
       const ax = ox + b.gx * s;
       const ay = oy + b.gz * s;
-      sp.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
-      if (sp.overlay) drawOverlay(g, sp, v?.status === 'working', now + b.phase, b.row, ax, ay, s);
+      if (f.arena?.wrecks.has(b.uid)) {
+        // a destroyed raid structure: its frame in soot (render/versus.ts)
+        drawTinted(g, sp, col, row, ax, ay, s, '#2A2622', 0.55, 1);
+      } else {
+        sp.sheet.draw(g, col, row, ax, ay, sp.e.anchorX, sp.e.anchorY, s);
+        if (sp.overlay) drawOverlay(g, sp, v?.status === 'working', now + b.phase, b.row, ax, ay, s);
+        const hit = f.arena?.flash.get(b.uid);
+        if (hit) drawTinted(g, sp, col, row, ax, ay, s, '#FFFFFF', 0.9, hit * 0.7);
+      }
       if (b.kind === 'inserter') {
         const a = armByUid.get(b.uid);
         if (a) {
@@ -607,7 +641,7 @@ export class Renderer {
           this.smoke.push(src);
         }
       }
-      if (v0) {
+      if (v0 && !f.arena) {
         const bd = badgeFor(b.kind, v0.status, v0.recipe !== undefined, f.researching);
         if (bd) badges.push([b, bd]);
       }
@@ -639,6 +673,7 @@ export class Renderer {
     if (this.suitFx) drawSuitWorld(g, this.store, this.suitFx, ox, oy, s, now);
     if (particles) nPart += drawAmbience(g, this.sky.look, W, H, now, ui, f.simSec ?? now);
     this.cfx.drawAir(g, ox, oy, s, now, ui);
+    f.arena?.air(g, ox, oy, s, ui, now);
     // ---------------------------------------------------------------- logistics (night, ghosts, drones, robots)
     if (f.logistics) drawLogistics(g, f.logistics, this, ox, oy, s, hp, ui, now, W, H);
     // ---------------------------------------------------------------- power wires
@@ -655,6 +690,7 @@ export class Renderer {
     // ---------------------------------------------------------------- name tags (hovered / highlighted people)
     for (const a of actors) if (a.tag) drawNameTag(g, a, s, ui);
     if (f.combat) drawCombatTop(g, actors, s, ui, now, f.hoverPerson);
+    f.arena?.top(g, ox, oy, s, ui, now, W, H);
     // ---------------------------------------------------------------- overlays
     this.drawOverlays(g, f, ox, oy, s, hp, ui);
     if (f.guide) this.drawGuide(g, f, ox, oy, s, ui, W, H);
@@ -699,8 +735,8 @@ export class Renderer {
     if (f.people) {
       for (const p of f.people) {
         if (p.x < vx0 || p.x > vx1 || p.z < vz0 - 1 || p.z > vz1) continue;
-        const a = makeActor(this.store, p.sprite, [], ox + p.x * s, oy + p.z * s, p.z + 0.2, p.dir, p.anim, now + (p.phase || 0),
-          p.color ?? PERSON_COLOR);
+        const a = makeActor(this.store, p.sprite, [], ox + p.x * s, oy + p.z * s, this.standKey(p.x, p.z), p.dir, p.anim,
+          now + (p.phase || 0), p.color ?? PERSON_COLOR);
         a.person = p.key;
         a.label = p.label;
         a.ring = p.highlight === true;
@@ -712,7 +748,7 @@ export class Renderer {
     if (f.player && !f.combat?.dead) {
       const p = f.player;
       const anim: Anim = p.walking ? 'walk' : p.working ? 'work' : 'idle';
-      const a = makeActor(this.store, p.sprite, [...(p.fallbacks ?? []), 'player'], ox + p.x * s, oy + p.z * s, p.z + 0.2,
+      const a = makeActor(this.store, p.sprite, [...(p.fallbacks ?? []), 'player'], ox + p.x * s, oy + p.z * s, this.standKey(p.x, p.z),
         facingDir(p.facing), anim, now, WORLD.player.cloak);
       a.player = true;
       a.facing = p.facing;
@@ -721,6 +757,14 @@ export class Renderer {
     }
     out.sort((a, b) => a.key - b.key || a.x - b.x);
     return out;
+  }
+
+  /** y-sort key of someone standing at (x, z): standKey with the building whose footprint holds that cell. */
+  private standKey(x: number, z: number): number {
+    const cx = Math.floor(x);
+    const cz = Math.floor(z);
+    const under = cx >= 0 && cz >= 0 && cx < this.terrain.w && cz < this.terrain.h ? this.scene.grid.get(cz * this.terrain.w + cx) : undefined;
+    return standKey(z, under);
   }
 
   private drawActor(g: CanvasRenderingContext2D, a: Actor, s: number, now: number, ui: number): void {
@@ -1192,6 +1236,16 @@ export class Renderer {
  * The sheet row to draw a building in: a turret's head (sprites.json `aim`: rows = the head's heading N..NW) turned to
  * the row nearest the bearing of its last target, an EMP mine's `armed` / `spent` row, else its rotation row.
  */
+/**
+ * The y-sort key of a person standing at row `z`: just in front of their own row, and in front of the building whose
+ * footprint they stand in (one placed on top of them, which they walk out of). Sorted by its front edge, that
+ * building would otherwise be drawn over the body and hide it (only the facing mark showed).
+ */
+export function standKey(z: number, under?: { sortZ: number; flat: boolean }): number {
+  const k = z + 0.2;
+  return under && !under.flat && under.sortZ + 0.01 > k ? under.sortZ + 0.01 : k;
+}
+
 export function headRow(b: RB, v: BuildingView | undefined): number {
   const sp = b.sprite;
   if (sp.procedural) return b.row;

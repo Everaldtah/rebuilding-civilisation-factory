@@ -63,6 +63,10 @@ export class MenuWindow extends Panel {
       b('Load game', 'upload', () => ui.saves.show('load')),
       b('New game', 'sunrise', () => ui.newGame.show()),
       b('Settings', 'gear', () => ui.openPanel('settings')),
+      b('Store', 'diamond', () => {
+        this.win.close(true);
+        ui.openPanel('store');
+      }),
       h('div.divider'),
       b('Save and quit to title', 'menu', () => {
         const r = ui.api.save();

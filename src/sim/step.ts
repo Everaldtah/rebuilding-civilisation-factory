@@ -5,6 +5,7 @@ import { stepCombat } from './combat';
 import { stepHazards } from './hazards';
 import { stepSuit } from './suit';
 import { stepCrafting, stepNodes } from './crafting';
+import { stepPerks } from './perks';
 import { logisticsSecond } from './drones';
 import { rebuildTopo, stepBelt, stepInserter, stepUnloader } from './logistics';
 import { stepPower } from './power';
@@ -73,6 +74,7 @@ function tick(w: World): void {
   stepRobots(w);
   if (w.state.tick % w.db.hz === 0) logisticsSecond(w);
   stepCrafting(w);
+  stepPerks(w);
   stepNodes(w);
   stepPeople(w);
   // the Lodestar at sea, a rocket in flight, deliveries, the project sites (sea.ts, voyage.ts, travel.ts, projects.ts)

@@ -11,9 +11,10 @@ import type { LogiTool } from './logistics';
 import type { GuideMarkerDraw, RenderStats } from '../render/renderer';
 import type { VersusLink } from './versus';
 import type { VersusEnv } from './versusconfig';
+import type { StoreLink } from './store';
 
 export type PanelId = 'craft' | 'tech' | 'building' | 'inventory' | 'map' | 'menu' | 'build' | 'storehouse' | 'settings'
-  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel' | 'cargo' | 'dyson' | 'observatory' | 'suit' | 'fleet' | 'versus';
+  | 'roster' | 'guide' | 'handbook' | 'logbook' | 'travel' | 'cargo' | 'dyson' | 'observatory' | 'suit' | 'fleet' | 'versus' | 'store';
 
 /**
  * Typed hooks for sound (no audio ships yet): the game and the UI emit these on the 'audio' event; a sound layer
@@ -321,4 +322,6 @@ export interface GameApi {
   versus(): VersusLink | undefined;
   /** Connects Versus (default: the environment's service); resolves undefined when there is none. */
   connectVersus(env?: VersusEnv): Promise<VersusLink | undefined>;
+  /** The store link (src/game/store.ts): entitlements, checkouts, restore; started by main.ts. */
+  store(): StoreLink;
 }

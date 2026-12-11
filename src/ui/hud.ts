@@ -716,6 +716,8 @@ export class Hud {
     this.layout();
   }
 
+  private raiding = false;
+
   layout(): void {
     const { W, H } = this.ui.size();
     place(this.research.p.el, 16, 16, 320, this.research.height);
@@ -762,6 +764,12 @@ export class Hud {
   }
 
   frame(dt: number): void {
+    // in the Versus raid arena only the raid HUD and the vitals stay (css.ts .hud.raiding); all of it back after
+    const raiding = !!this.ui.api.versus()?.run;
+    if (raiding !== this.raiding) {
+      this.raiding = raiding;
+      this.root.classList.toggle('raiding', raiding);
+    }
     if (this.root.style.display === 'none') return;
     // aboard the Lodestar or a rocket: no hotbar (nothing to build at sea or in flight; the journey HUD sits there)
     const S = this.ui.api.world.state;

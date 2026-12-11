@@ -236,12 +236,12 @@ describe('tribute while conquered', () => {
 });
 
 describe('the save', () => {
-  it('Versus state round-trips (version 4)', () => {
+  it('Versus state round-trips (version 4 and later)', () => {
     const w = inVersus();
     debug.addToStore(w, 'stone', 10);
     vsSync(w, NOW, [{ id: 'g', kind: 'gain', items: { stone: 1 }, from: 'x', fromName: 'X' }], undefined);
     const back = loadFromJson(saveToJson(w));
-    expect(back.state.version).toBe(4);
+    expect(back.state.version).toBe(5);
     expect(back.state.versus).toEqual(w.state.versus);
   });
 });

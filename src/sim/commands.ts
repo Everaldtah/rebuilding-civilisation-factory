@@ -33,6 +33,7 @@ import { launchCargo, routeCreate, routeDelete, routeEdit, setRequest } from './
 import { setAlloc } from './dyson';
 import { setObsPrivacy } from './observatory';
 import { vsAway, vsEquip, vsOptIn, vsOptOut, vsUpgrade } from './versus';
+import { setPerks, type StorePerks } from './perks';
 import type { Result } from './types';
 import { BELTISH, def, notify, type UndoEntry, type World } from './world';
 
@@ -109,6 +110,8 @@ export type Command =
   | { type: 'versus'; op: 'optout'; now: number; cancel?: boolean }
   | { type: 'versus'; op: 'upgrade'; now: number; id: string }
   | { type: 'versus'; op: 'equip'; kind: string; id?: string }
+  // store perks from the account's purchases (perks.ts; set by the game's store link, src/game/store.ts; null = none)
+  | { type: 'perks'; perks: StorePerks | null }
   // the raid fleet's Hangar (fleet.ts): a loadout { unit: n }, a repair, the Hangar opened
   | { type: 'fleetLoad'; manifest: Record<string, number> }
   | { type: 'fleetRepair'; unit: string }
@@ -389,6 +392,7 @@ export function apply(w: World, c: Command): Result<unknown> {
       if (c.op === 'optout') return vsOptOut(w, c.now, c.cancel);
       if (c.op === 'upgrade') return vsUpgrade(w, c.id, c.now);
       return vsEquip(w, c.kind, c.id);
+    case 'perks': return setPerks(w, c.perks);
     case 'fleetLoad': return fleetLoad(w, c.manifest);
     case 'fleetRepair': return fleetRepair(w, c.unit);
     case 'fleetSeen': return fleetSeen(w);

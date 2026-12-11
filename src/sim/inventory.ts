@@ -4,6 +4,7 @@ import { distToStorehouse } from './buildings';
 import { mods } from './mods';
 import { storeWorldOf } from './planets';
 import { suitExtraSlots } from './suit';
+import { perkBag } from './perks';
 import { radioReach } from './specials';
 import { homeWorld, planetOf, type World } from './world';
 
@@ -61,7 +62,7 @@ export function nearStore(w: World): boolean {
 export function bagSlots(w: World): number {
   const cfg = w.db.data.config;
   const extra = (w.state.player.bag['satchel'] ?? 0) > 0 ? cfg.SATCHEL_SLOTS : 0;
-  return cfg.BAG_SLOTS + extra + (mods(w)['backpack'] ?? 0) + suitExtraSlots(w);
+  return cfg.BAG_SLOTS + extra + (mods(w)['backpack'] ?? 0) + suitExtraSlots(w) + perkBag(w);
 }
 
 export function bagUsed(w: World): number {

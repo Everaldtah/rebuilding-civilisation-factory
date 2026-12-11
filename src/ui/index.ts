@@ -41,6 +41,7 @@ import { ObservatoryWindow } from './windows/observatory';
 import { SuitWindow } from './windows/suit';
 import { FleetWindow } from './windows/fleet';
 import { VersusWindow } from './windows/versus';
+import { StoreWindow } from './windows/store';
 import { RaidHud } from './raidhud';
 import { GuideCtl } from './guide';
 import { StoryDirector } from './story';
@@ -158,6 +159,8 @@ export class Ui {
   readonly fleet: FleetWindow;
   /** Versus (K) and the raid HUD */
   readonly versus: VersusWindow;
+  /** the Store (pause menu > Store; src/ui/windows/store.ts) */
+  readonly shop: StoreWindow;
   readonly raidHud: RaidHud;
   readonly guide: GuideCtl;
   readonly story: StoryDirector;
@@ -213,6 +216,7 @@ export class Ui {
     this.suit = new SuitWindow(this);
     this.fleet = new FleetWindow(this);
     this.versus = new VersusWindow(this);
+    this.shop = new StoreWindow(this);
     this.raidHud = new RaidHud(this, this.layer);
     this.guide = new GuideCtl(this);
     this.hud.root.appendChild(this.guide.card.el);
@@ -358,6 +362,7 @@ export class Ui {
       case 'suit': return this.suit.win;
       case 'fleet': return this.fleet.win;
       case 'versus': return this.versus.win;
+      case 'store': return this.shop.win;
       default: return undefined;
     }
   }
@@ -488,6 +493,10 @@ export class Ui {
       case 'versus':
         this.closeFull();
         this.versus.show();
+        break;
+      case 'store':
+        this.closeFull();
+        this.shop.show();
         break;
       default:
         break;
@@ -843,7 +852,7 @@ export class Ui {
     if (was) this.tvCache = undefined;
     this.hud.update(force || was);
     this.guide.update(force || was);
-    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel, this.cargo, this.dyson, this.observatory, this.suit, this.fleet, this.versus]) {
+    for (const p of [this.inv, this.store, this.mach, this.build, this.tech, this.map, this.menu, this.saves, this.settings, this.roster, this.handbook, this.logbook, this.travel, this.cargo, this.dyson, this.observatory, this.suit, this.fleet, this.versus, this.shop]) {
       if (p.win.isOpen) p.update(force || was);
     }
     if (this.title.visible) this.title.update();
