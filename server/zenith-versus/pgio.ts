@@ -6,7 +6,7 @@
 // Redis: ONE command layer (the command arrays below) over a thin transport. Production uses Upstash's REST API
 // (upstashRest); a plain Redis server over TCP (staging: Redis Cloud) goes through a client's raw command call
 // (sendCommandTransport). Both see exactly the same commands; tests/versus_pgio.test.ts pins the REST request shape.
-import type { DirRow, Io, Json, OrderedRow } from './io';
+import { sample, type DirRow, type Io, type Json, type OrderedRow } from './io';
 
 /** A Redis command as an array (the same arrays for every transport). */
 export type RedisCmd = (string | number)[];
@@ -127,6 +127,31 @@ export function pgIo(o: PgIoOpts): Io {
   const UNLOCK = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0";
   const LOCK = "local c = redis.call('GET', KEYS[1]) if c == ARGV[1] then redis.call('EXPIRE', KEYS[1], ARGV[2]) return 1 end if not c then redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2]) return 1 end return 0";
 
+  type Pair = { key: string; sort: number };
+  /** a directory's keys in a band (the first 1000 by sort), after dropping the expired rows (the expiry ZSET) */
+  async function dirPairs(ns: string, lo: number, hi: number): Promise<[boolean, Pair[]]> {
+    const [okE, dead] = await redis<string[]>(['ZRANGEBYSCORE', `${P}de:${ns}`, '-inf', io.now()]);
+    if (okE && dead && dead.length > 0) {
+      await pipe([['ZREM', `${P}d:${ns}`, ...dead], ['HDEL', `${P}dv:${ns}`, ...dead], ['ZREM', `${P}de:${ns}`, ...dead]]);
+    }
+    const [ok, flat] = await redis<string[]>(['ZRANGEBYSCORE', `${P}d:${ns}`, lo, hi, 'WITHSCORES', 'LIMIT', 0, 1000]);
+    if (!ok) return [false, []];
+    const pairs: Pair[] = [];
+    for (let i = 0; i + 1 < (flat ?? []).length; i += 2) pairs.push({ key: flat![i]!, sort: Number(flat![i + 1]) });
+    return [true, pairs];
+  }
+  async function dirValues(ns: string, pick: Pair[]): Promise<[boolean, DirRow[]]> {
+    if (pick.length === 0) return [true, []];
+    const [ok, vals] = await redis<(string | null)[]>(['HMGET', `${P}dv:${ns}`, ...pick.map((p) => p.key)]);
+    if (!ok) return [false, []];
+    const rows: DirRow[] = [];
+    pick.forEach((p, i) => {
+      const v = vals?.[i];
+      if (v != null) rows.push({ key: p.key, sort: p.sort, value: parse(v) });
+    });
+    return [true, rows];
+  }
+
   const io: Io = {
     now: o.now ?? (() => Math.floor(Date.now() / 1000)),
     async get(key) {
@@ -215,27 +240,14 @@ export function pgIo(o: PgIoOpts): Io {
       return ok;
     },
     async dirRange(ns, lo, hi, mid, limit) {
-      // drop expired rows first (the expiry ZSET), then read the band
-      const now = io.now();
-      const [okE, dead] = await redis<string[]>(['ZRANGEBYSCORE', `${P}de:${ns}`, '-inf', now]);
-      if (okE && dead && dead.length > 0) {
-        await pipe([['ZREM', `${P}d:${ns}`, ...dead], ['HDEL', `${P}dv:${ns}`, ...dead], ['ZREM', `${P}de:${ns}`, ...dead]]);
-      }
-      const [ok, flat] = await redis<string[]>(['ZRANGEBYSCORE', `${P}d:${ns}`, lo, hi, 'WITHSCORES', 'LIMIT', 0, 1000]);
+      const [ok, pairs] = await dirPairs(ns, lo, hi);
       if (!ok) return [false, []];
-      const pairs: { key: string; sort: number }[] = [];
-      for (let i = 0; i + 1 < (flat ?? []).length; i += 2) pairs.push({ key: flat![i]!, sort: Number(flat![i + 1]) });
       pairs.sort((a, b) => Math.abs(a.sort - mid) - Math.abs(b.sort - mid) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-      const pick = pairs.slice(0, limit);
-      if (pick.length === 0) return [true, []];
-      const [okV, vals] = await redis<(string | null)[]>(['HMGET', `${P}dv:${ns}`, ...pick.map((p) => p.key)]);
-      if (!okV) return [false, []];
-      const rows: DirRow[] = [];
-      pick.forEach((p, i) => {
-        const v = vals?.[i];
-        if (v != null) rows.push({ key: p.key, sort: p.sort, value: parse(v) });
-      });
-      return [true, rows];
+      return dirValues(ns, pairs.slice(0, limit));
+    },
+    async dirSample(ns, lo, hi, limit) {
+      const [ok, pairs] = await dirPairs(ns, lo, hi);
+      return ok ? dirValues(ns, sample(pairs, limit)) : [false, []];
     },
     async qpush(key, values, ttl) {
       // the live relay is the busiest Redis user (a live raid pushes ~10 times a second) and Redis plans count commands:

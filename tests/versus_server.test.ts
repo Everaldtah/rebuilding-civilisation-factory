@@ -10,7 +10,7 @@ import { apply, botInputs, createWorld, RaidSim, vsKit, vsSnapshot, vsSync, type
 import { buildDb } from '../src/sim/db';
 import { defaultData } from '../src/sim/world';
 import { IN, type RaidInput, type RaidPlan } from '../src/sim/raid';
-import { LIMITS, LIVE, RAID, SHIELD, upgradeById } from '../src/sim/versusdefs';
+import { BAND, LIMITS, LIVE, RAID, SHIELD, upgradeById } from '../src/sim/versusdefs';
 import type { LedgerDoc } from '../src/sim/versuslogic';
 import * as VL from '../src/sim/versuslogic';
 import { memIo, type MemIo } from '../server/zenith-versus/memio';
@@ -151,6 +151,36 @@ describe('session, sync and the galaxy', () => {
     const list = val<{ targets: { card: { name: string; on: boolean } }[] }>(await A.browse({}));
     expect(JSON.stringify(list)).not.toContain(young.vid);
     expect(list.targets.some((t) => t.card.name === 'Newbie' && t.card.on)).toBe(false);
+  });
+
+  it('every system in the power band can be found: with more rivals than one search shows, searches differ', async () => {
+    const { io, A } = await pair();
+    const names = Array.from({ length: 40 }, (_, i) => `Rival${i}`);
+    for (const n of names) await syncIn(svc(io, n), world());
+    const seen = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      io.clock.t += LIMITS.browseCd;
+      const { targets } = val<{ targets: { card: { name: string } }[] }>(await A.browse({}));
+      expect(targets.length).toBe(BAND.candidates + 4);
+      for (const t of targets) seen.add(t.card.name);
+    }
+    expect(seen.has('Ayla')).toBe(false);
+    for (const n of ['Bren', ...names]) expect(seen.has(n), n).toBe(true);
+  });
+
+  it('a search lists raidable systems first, and always the lord, however far its power is', async () => {
+    const { io, A, B } = await pair();
+    for (let i = 0; i < 20; i++) await syncIn(svc(io, `Rival${i}`), world()); // shielded newcomers: not raidable
+    const t = io.now();
+    await io.update(`l_${A.vid}`, (d) => ({ ...(d as object), lord: { id: B.vid, name: 'Bren', t, untilT: t + 70 * 3600 } }));
+    await io.update(`l_${B.vid}`, (d) => ({ ...(d as object), vassals: { [A.vid]: { name: 'Ayla', untilT: t + 70 * 3600 } } }));
+    await io.dirPut('vs', B.vid, 1e6, io.data.dirs['vs']![B.vid]!.v, 3600);
+    for (let i = 0; i < 5; i++) {
+      io.clock.t += LIMITS.browseCd;
+      const { targets } = val<{ targets: { card: { name: string }; raidable: boolean; vassal: boolean; revenge: boolean }[] }>(await A.browse({}));
+      expect(targets[0]).toMatchObject({ card: { name: 'Bren' }, raidable: true, vassal: true, revenge: false });
+      expect(targets.slice(1).some((x) => x.raidable)).toBe(false);
+    }
   });
 
   it('scouting shows defences and a loot estimate (never the store itself)', async () => {

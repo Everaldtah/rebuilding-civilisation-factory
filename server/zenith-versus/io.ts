@@ -23,6 +23,16 @@ export interface DirRow {
   value: Json;
 }
 
+/** Moves `n` random items of a list to its front (a partial Fisher-Yates) and returns them. */
+export function sample<T>(list: T[], n: number): T[] {
+  const m = Math.min(n, list.length);
+  for (let i = 0; i < m; i++) {
+    const j = i + Math.floor(Math.random() * (list.length - i));
+    [list[i], list[j]] = [list[j]!, list[i]!];
+  }
+  return list.slice(0, m);
+}
+
 export interface Io {
   now(): number;
   /** docs (Postgres table versus_docs): ledger l_<vid>, snapshot s_<vid>, raid r_<raidId>, alliance a_<aid> ... */
@@ -46,6 +56,8 @@ export interface Io {
   dirDel(ns: string, key: string): Promise<boolean>;
   /** rows with lo <= sort <= hi, nearest to `mid` first, at most `limit` */
   dirRange(ns: string, lo: number, hi: number, mid: number, limit: number): Promise<[boolean, DirRow[]]>;
+  /** at most `limit` rows with lo <= sort <= hi, picked at random (every row in the range has the same chance) */
+  dirSample(ns: string, lo: number, hi: number, limit: number): Promise<[boolean, DirRow[]]>;
   /**
    * An append-only queue with a TTL (Redis list / stream): the live raid relay. Appends the values in order, all or
    * none, and returns the new length (0 = failed). The TTL counts from the first push or later, never from before it.

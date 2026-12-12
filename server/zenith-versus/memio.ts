@@ -2,7 +2,7 @@
 // runs the transform TWICE (the first result is thrown away) to catch transforms with side effects, map entries and
 // locks expire on the injected clock, and failures can be injected per operation. Used by the tests and by the local
 // Versus node (tools/versus-local.mjs, optionally saved to a JSON file).
-import type { DirRow, Io, Json, OrderedRow } from './io';
+import { sample, type DirRow, type Io, type Json, type OrderedRow } from './io';
 
 const copy = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 
@@ -128,6 +128,11 @@ export function memIo(start = 1_800_000_000, data: MemData = newMemData()): MemI
       }
       rows.sort((a, b) => Math.abs(a.sort - mid) - Math.abs(b.sort - mid) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
       return [true, rows.slice(0, limit)];
+    },
+    async dirSample(ns, lo, hi, limit) {
+      if (bad('dirSample')) return [false, []];
+      const rows = Object.entries(data.dirs[ns] ?? {}).filter(([, e]) => e.exp > io.clock.t && e.sort >= lo && e.sort <= hi);
+      return [true, sample(rows, limit).map(([key, e]) => ({ key, sort: e.sort, value: copy(e.v) }))];
     },
     async qpush(key, values, ttl) {
       if (bad('qpush')) return 0;

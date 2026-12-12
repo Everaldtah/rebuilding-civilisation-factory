@@ -523,19 +523,22 @@ export class VersusService {
     const scanner = okS && snapRaw ? VL.upgradeLvl((snapRaw as CheckedSnapshot['snap']).upgrades, 'long_range_scanners') : 0;
     const rows: { vid: string; card: VersusCard; revenge: boolean }[] = [];
     const seen = new Set<string>([vid]);
-    // revenge targets first (48 h, any power)
-    for (const [rv] of VL.revengeOpen(mine, now)) {
+    // our lord is always listed, whatever its power (raiding it is how a vassal frees itself); then the revenge targets (48 h)
+    const lord = VL.lordActive(mine, now) ? mine.lord!.id : undefined;
+    const revenge = [...VL.revengeOpen(mine, now)].map(([rv]) => rv);
+    for (const rv of lord ? [lord, ...revenge] : revenge) {
       if (seen.has(rv)) continue;
       const [okR, d] = await getDoc(this.io, rv);
       if (okR && d.card?.on) {
-        rows.push({ vid: rv, card: d.card, revenge: true });
+        rows.push({ vid: rv, card: d.card, revenge: revenge.includes(rv) });
         seen.add(rv);
       }
     }
     let wide = false;
     for (const pass of [false, true]) {
       const [lo, hi] = VL.band(p.power, pass, scanner);
-      const [okR, found] = await this.io.dirRange(DIR, lo, hi, p.power, BAND.candidates * 3);
+      // a random pick from the band: nearest-first would show everyone the same few systems (new players all have power 0)
+      const [okR, found] = await this.io.dirSample(DIR, lo, hi, BAND.candidates * 3);
       if (!okR) return fail(DOWN, 503);
       for (const r of found) {
         if (seen.has(r.key)) continue;
@@ -547,7 +550,8 @@ export class VersusService {
       if (rows.length >= BAND.minResults || pass) break;
       wide = true;
     }
-    const out: unknown[] = [];
+    type Out = { card: VersusCard; raidable: boolean; vassal: boolean; revenge: boolean } & Record<string, unknown>;
+    const out: Out[] = [];
     for (const r of rows.slice(0, BAND.candidates + 4)) {
       const [okR, d] = await getDoc(this.io, r.vid);
       if (!okR) continue;
@@ -558,6 +562,9 @@ export class VersusService {
         friend: this.isFriend(r.vid), upset: r.card.power > p.power * CP.upsetRatio,
       });
     }
+    // raidable ones first, then the lord and revenge, then the nearest in power
+    const far = (t: Out) => Math.abs(t.card.power - p.power);
+    out.sort((a, b) => Number(b.raidable) - Number(a.raidable) || Number(b.vassal) - Number(a.vassal) || Number(b.revenge) - Number(a.revenge) || far(a) - far(b));
     return ok({ targets: out, wide, power: p.power });
   }
 

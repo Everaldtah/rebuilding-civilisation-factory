@@ -104,7 +104,7 @@ HTTP statuses:
 |---|---|---|
 | `session` | `{}` | `{ vid, name, now, season: { id, starts, ends }, ageOk }`: the game's clock offset and the 30-day account-age gate |
 | `sync` | `{ job, on, card?, snapshot?, removed?: entryId[], liveOk? }` | `{ now, entries, doc: { shieldUntil, newUntil, lord?, vassals, raidsIn }, season: { id, cp, score, base, rank }, power, incoming, snapshot?: refusal, revenge, owned }` |
-| `browse` | `{}` | `{ targets: [{ tok, card, raidable, why, repeat, revenge, vassal, shieldUntil, live, friend, upset }], wide, power }`: revenge targets, then rivals in the power band (wider when few) |
+| `browse` | `{}` | `{ targets: [{ tok, card, raidable, why, repeat, revenge, vassal, shieldUntil, live, friend, upset }], wide, power }`: the lord and revenge targets (any power), then a random pick of the rivals in the power band (wider when few); raidable first |
 | `scout` | `{ tok }` | `{ card, defences, mechs, sails, upgrades, lootCap, lootEstimate, vaults, live }` (never the store itself) |
 | `launch` | `{ tok, raid, kit, fleet?, sails, live?, conquer? }` | `{ plan, live, status, lock }`. `raid` is the client's id, so a retry gets the same answer |
 | `finish` | `{ raid, log, claim: { hash } }` | The finish view `{ status, outcome, loot, lootPct, settled, mismatch? }` after the replay |
@@ -370,6 +370,8 @@ the live database.
   `finish`, `close` or upkeep.
 - Live raids poll (`live/recv` long-poll). Supabase Realtime broadcast (`Io.publish`) is wired as best effort, but
   the game does not listen to it yet.
+- `browse` picks from the first 1,000 systems of a power band (`dirPairs` in pgio.ts). A band with more than that needs
+  a random offset into the ZSET.
 - Raids happen on the home area (Earth) only. Loot, tribute and upgrades use Earth's store, as in the Roblox edition.
 - Crews (raid parties of up to 4) are in the sim (`RAID.party`), but the game only launches solo or 1-v-1 live raids.
   There is no party invite flow yet.

@@ -10,7 +10,7 @@
 // Against a deployed service the players are fresh each run (opts.names, e.g. Ayla + a run suffix) and the harness
 // adds the staging headers (the dev key, the preview's protection header) in its fetch.
 import { apply, createWorld, debug, saveToJson, step, type World } from '../../src/sim/index';
-import { RAID } from '../../src/sim/versusdefs';
+import { LIMITS, RAID } from '../../src/sim/versusdefs';
 import { httpTransport, VersusClient, type Transport } from '../../src/net/versus';
 import { VersusLink } from '../../src/game/versus';
 import { build, flat, must } from '../helpers';
@@ -101,6 +101,19 @@ async function unshield(url: string, name: string): Promise<void> {
   await fetch(`${url}/v1/versus/dev/unshield`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: '{}' });
 }
 
+/**
+ * Searches the galaxy until `name` is listed (a search shows a random pick of the band, and a shared staging service
+ * keeps earlier runs' players for three days), with the search cooldown between tries.
+ */
+async function findRival(c: Client, name: string, tries = 20): ReturnType<VersusLink['browse']> {
+  let r = await c.link.browse();
+  for (let i = 1; i < tries && !(r.ok && r.value.some((t) => t.card.name === name)); i++) {
+    await sleep(LIMITS.browseCd * 1000 + 200);
+    r = await c.link.browse();
+  }
+  return r;
+}
+
 const storeSum = (w: World, ids: string[]) => ids.reduce((a, id) => a + (w.state.stores['earth']![id] ?? 0), 0);
 
 /** Runs both clients' frames until `done` (raids fast-forward: dtA / dtB seconds of game time per loop). */
@@ -141,7 +154,7 @@ export async function runE2e(url: string, log: (s: string) => void = () => undef
       await unshield(url, nD!);
       await sleep(1100);
       await D.link.sync();
-      const fd = await C.link.browse();
+      const fd = await findRival(C, nD!);
       const td = fd.ok ? fd.value.find((t) => t.card.name === nD) : undefined;
       stepRes(`${nC} finds ${nD}`, !!td && td.raidable, td ? `raidable=${td.raidable} why=${td.why}` : fd.ok ? 'not listed' : fd.error);
       const l0 = await C.link.launch(td!, { live: false });
@@ -165,7 +178,7 @@ export async function runE2e(url: string, log: (s: string) => void = () => undef
     await B.link.sync();
 
     // ------------------------------------------------------------------------------------------ 1. async raid
-    const found = await A.link.browse();
+    const found = await findRival(A, nB!);
     const tb = found.ok ? found.value.find((t) => t.card.name === nB) : undefined;
     stepRes(`${nA} finds ${nB} in the galaxy`, !!tb && tb.raidable, tb ? `raidable=${tb.raidable} live=${tb.live} why=${tb.why}` : found.ok ? 'not listed' : found.error);
     const sc = await A.link.scout(tb!.tok);
@@ -204,7 +217,7 @@ export async function runE2e(url: string, log: (s: string) => void = () => undef
     await sleep(1100);
     await B.link.sync();
     await sleep(6100); // the browse cooldown
-    const f2 = await A.link.browse();
+    const f2 = await findRival(A, nB!);
     const tb2 = f2.ok ? f2.value.find((t) => t.card.name === nB) : undefined;
     stepRes('Bren shows online for a live raid', !!tb2 && tb2.live && tb2.raidable, tb2 ? `live=${tb2.live} raidable=${tb2.raidable} why=${tb2.why}` : f2.ok ? 'not listed' : f2.error);
     A.link.dismissResult();
