@@ -454,6 +454,59 @@ describe('live raids over the relay', () => {
     expect((await doc(io, A)).entries.some((e) => e.id === `${plan.id}:done` && e.live)).toBe(true);
   });
 
+  it('a relay write that fails answers 503 and keeps nothing; the retry lands once, every message at its own index', async () => {
+    const { io, A, B, wa, wb, tok } = await livePair();
+    const { plan } = val<{ plan: RaidPlan }>(await A.launch({ tok, raid: 'raidLIVERE01', kit: vsKit(wa, 'Ayla'), sails: 0, live: true }));
+    val(await B.liveAccept({ raid: plan.id, kit: vsKit(wb, 'Bren') }));
+    const relayed = async () => ((await io.get(`r_${plan.id}`))[1] as RaidRecord).relayed ?? [];
+    val(await A.liveSend({ raid: plan.id, msgs: [{ ins: [[3, 0, 0, IN.JOIN]] }] }));
+    const msgs = [{ ins: [[4, 0, 0, IN.MOVE, 0, -8]] }, { ins: [[5, 0, 0, IN.MOVE, 8, 0]] }];
+    io.fail.qpush = 1;
+    expect(await A.liveSend({ raid: plan.id, msgs })).toMatchObject({ ok: false, status: 503 });
+    expect(await relayed()).toHaveLength(1);
+    expect(val<{ n: number }>(await A.liveSend({ raid: plan.id, msgs })).n).toBe(3);
+    expect((await relayed()).map((r) => r.i)).toEqual([0, 1, 2]);
+    expect(val<{ msgs: unknown[]; next: number }>(await B.liveRecv({ raid: plan.id, from: 1 }))).toMatchObject({ msgs, next: 3 });
+  });
+
+  it('the long-poll reads the relay list while it waits, and the raid record only once a second', async () => {
+    const { io, A, B, wa, wb, tok } = await livePair();
+    const { plan } = val<{ plan: RaidPlan }>(await A.launch({ tok, raid: 'raidLIVEPOLL', kit: vsKit(wa, 'Ayla'), sails: 0, live: true }));
+    val(await B.liveAccept({ raid: plan.id, kit: vsKit(wb, 'Bren') }));
+    const account = B.ctx.account;
+    const handler = createVersusHandler({ io, db, secret: SECRET, auth: () => account, maxWait: 5, pollMs: 25 });
+    const server = createServer((req, res) => void handler(req, res));
+    const port = await new Promise<number>((r) => server.listen(0, '127.0.0.1', () => r((server.address() as AddressInfo).port)));
+    const c = new VersusClient(httpTransport(`http://127.0.0.1:${port}`, () => 'x'));
+    const reads = { record: 0, list: 0 };
+    const get = io.get.bind(io);
+    const qread = io.qread.bind(io);
+    io.get = (k) => (reads.record++, get(k));
+    io.qread = (k, f) => (reads.list++, qread(k, f));
+    try {
+      // a message that arrives during the wait is answered at once
+      const got = c.liveRecv(plan.id, 0, 5);
+      await new Promise((r) => setTimeout(r, 400));
+      expect(reads.record).toBe(1);
+      expect(reads.list).toBeGreaterThan(4);
+      await io.qpush(`lv:${plan.id}:h`, [{ ins: [[3, 0, 0, IN.JOIN]] }], 60);
+      const r = await got;
+      expect(r.ok && r.value).toMatchObject({ msgs: [{ ins: [[3, 0, 0, IN.JOIN]] }], next: 1 });
+      // a raid that ends during the wait is noticed at the next status check
+      reads.record = 0;
+      const t0 = Date.now();
+      const over = c.liveRecv(plan.id, 1, 5);
+      await new Promise((done) => setTimeout(done, 100));
+      await io.update(`r_${plan.id}`, (d) => ({ ...(d as object), status: 'done' }));
+      const e = await over;
+      expect(e.ok && e.value).toMatchObject({ msgs: [], status: 'done' });
+      expect(Date.now() - t0).toBeLessThan(3000);
+      expect(reads.record).toBeLessThanOrEqual(3);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+
   it("a host log missing the raider's relayed inputs is disputed: called off, the launch refunded", async () => {
     const { io, A, B, wa, wb, tok } = await livePair();
     const { plan } = val<{ plan: RaidPlan }>(await A.launch({ tok, raid: 'raidLIVE0002', kit: vsKit(wa, 'Ayla'), sails: 0, live: true }));

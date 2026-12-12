@@ -1021,16 +1021,17 @@ export class VersusService {
     const box = `lv:${raidId}:${toHost ? 'h' : 'r'}`;
     if (msgs.some((m) => JSON.stringify(m).length > MSG_MAX)) return fail('Message too large: split it');
     const now = this.now();
-    let n = 0;
+    const n = msgs.length > 0 ? await this.io.qpush(box, msgs, RAID.limit + LIVE.lobby + 300) : 0;
+    // nothing was relayed: say so, and the game sends the same messages again
+    if (msgs.length > 0 && n === 0) return fail(DOWN, 503);
     const kept: { i: number; t: number; ins: unknown[] }[] = [];
     let ack = -1;
-    for (const m of msgs) {
-      n = await this.io.qpush(box, m, RAID.limit + LIVE.lobby + 300);
+    msgs.forEach((m, j) => {
       const o = (m && typeof m === 'object' ? m : {}) as { ins?: unknown; ack?: unknown };
       // the service keeps every raider message it relays (see settle: the host's log must hold them)
-      if (toHost) kept.push({ i: n - 1, t: now, ins: Array.isArray(o.ins) ? o.ins.slice(0, 64) : [] });
+      if (toHost) kept.push({ i: n - msgs.length + j, t: now, ins: Array.isArray(o.ins) ? o.ins.slice(0, 64) : [] });
       else if (typeof o.ack === 'number' && Number.isFinite(o.ack)) ack = Math.max(ack, Math.floor(o.ack));
-    }
+    });
     if (over) return ok({ n, over: true });
     const hostDue = !toHost && (ack > (rec.hostAck ?? -1) || now - (rec.hostT ?? 0) >= HOST_T_EVERY);
     if (kept.length > 0 || hostDue) {
@@ -1054,10 +1055,23 @@ export class VersusService {
     if (!okR) return fail(DOWN, 503);
     const rec = raw as RaidRecord | undefined;
     if (!rec || !rec.live || (rec.atk !== vid && rec.def !== vid)) return fail('Unknown raid');
-    const box = `lv:${raidId}:${vid === rec.def ? 'h' : 'r'}`;
-    const [okQ, list] = await this.io.qread(box, from);
+    this.recvFrom = { box: `lv:${raidId}:${vid === rec.def ? 'h' : 'r'}`, from, status: rec.status };
+    return this.liveRecvMore();
+  }
+
+  /** What this request's liveRecv checked and reads (one service per request). */
+  private recvFrom?: { box: string; from: number; status: string };
+
+  /**
+   * The long-poll's re-check after liveRecv in the same request: only the relay list (Redis), not the raid record
+   * (Postgres). The status is the one liveRecv saw, so the caller runs liveRecv again now and then.
+   */
+  async liveRecvMore(): Promise<Reply> {
+    const q = this.recvFrom;
+    if (!q) return fail('Unknown raid');
+    const [okQ, list] = await this.io.qread(q.box, q.from);
     if (!okQ) return fail(DOWN, 503);
-    return ok({ msgs: list, next: from + list.length, status: rec.status });
+    return ok({ msgs: list, next: q.from + list.length, status: q.status });
   }
 
   // ---------------------------------------------------------------------------------------------- upkeep

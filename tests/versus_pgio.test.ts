@@ -159,8 +159,9 @@ async function drive(t: RedisTransport): Promise<void> {
   expect(await io.lock('war', 'me', 30)).toBe(true);
   expect(await io.lock('war', 'you', 30)).toBe(false);
   await io.unlock('war', 'me');
-  expect(await io.qpush('lv:r1:h', { i: 0 }, 120)).toBe(1);
-  expect(await io.qread('lv:r1:h', 0)).toEqual([true, [{ i: 0 }]]);
+  expect(await io.qpush('lv:r1:h', [{ i: 0 }, { i: 1 }], 120)).toBe(2);
+  expect(await io.qpush('lv:r1:h', [{ i: 2 }], 120)).toBe(3);
+  expect(await io.qread('lv:r1:h', 1)).toEqual([true, [{ i: 1 }, { i: 2 }]]);
   expect(await io.dirPut('vs', 'v1', 50, { name: 'A' }, 600)).toBe(true);
 }
 
@@ -196,6 +197,26 @@ describe('one command layer, two transports', () => {
     expect(sb.calls[0]!.headers.authorization).toBe('Bearer svc');
     expect(sb.calls[1]!.url).toBe('https://db.example/rest/v1/rpc/versus_cas');
     expect(sb.calls[1]!.body).toEqual({ p_key: 'l_v1', p_ver: 3, p_doc: { a: 1, b: 2 } });
+  });
+
+  it('the live relay costs one command a request: the TTL is set on a new list and then every 64 messages', async () => {
+    const cmds: string[][] = [];
+    const mini = miniRedis();
+    const io = pgIo({ supabaseUrl: 'https://db.example', serviceKey: 'k', fetch: fakeFetch(() => []).fetch, redis: sendCommandTransport(async (args) => {
+      cmds.push(args);
+      return mini(args);
+    }) });
+    for (let i = 0; i < 62; i++) await io.qpush('lv:r2:r', [{ i }], 720);
+    expect(cmds.filter((c) => c[0] === 'RPUSH')).toHaveLength(62);
+    expect(cmds.filter((c) => c[0] === 'EXPIRE')).toEqual([['EXPIRE', 'rcvs:q:lv:r2:r', '720']]);
+    // three messages in one request: one push, and 62 -> 65 passes 64
+    expect(await io.qpush('lv:r2:r', [{ i: 62 }, { i: 63 }, { i: 64 }], 720)).toBe(65);
+    expect(cmds.slice(-2).map((c) => c[0])).toEqual(['RPUSH', 'EXPIRE']);
+    expect(cmds).toHaveLength(62 + 1 + 2);
+    expect(((await io.qread('lv:r2:r', 0))[1] as { i: number }[]).map((m) => m.i)).toEqual(Array.from({ length: 65 }, (_, i) => i));
+    // nothing to push costs nothing
+    expect(await io.qpush('lv:r2:r', [], 720)).toBe(0);
+    expect(cmds).toHaveLength(62 + 1 + 2 + 1);
   });
 
   it('refuses to start with no Redis', () => {

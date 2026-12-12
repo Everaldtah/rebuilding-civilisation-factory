@@ -90,6 +90,9 @@ export interface PgIoOpts {
   retries?: number;
 }
 
+/** a relay list's TTL is set again every this many messages (see qpush) */
+const TTL_EVERY = 64;
+
 /** map keys mrange can read: `w<warId>:...` (alliancelogic itemKey / itemRange) */
 const RANGED = /^(w[^:#;]+):/;
 
@@ -234,10 +237,17 @@ export function pgIo(o: PgIoOpts): Io {
       });
       return [true, rows];
     },
-    async qpush(key, value, ttl) {
+    async qpush(key, values, ttl) {
+      // the live relay is the busiest Redis user (a live raid pushes ~10 times a second) and Redis plans count commands:
+      // one RPUSH for the whole request, and the TTL only when the list is new or passes a multiple of TTL_EVERY (which
+      // also repairs a lost EXPIRE)
+      if (values.length === 0) return 0;
       const k = `${P}q:${key}`;
-      const [ok, res] = await pipe([['RPUSH', k, JSON.stringify(value)], ['EXPIRE', k, Math.max(1, Math.ceil(ttl))]]);
-      return ok && typeof res[0] === 'number' ? res[0] : 0;
+      const [ok, n] = await redis<number>(['RPUSH', k, ...values.map((v) => JSON.stringify(v))]);
+      if (!ok || typeof n !== 'number') return 0;
+      const before = n - values.length;
+      if (before <= 0 || Math.floor(n / TTL_EVERY) !== Math.floor(before / TTL_EVERY)) await redis(['EXPIRE', k, Math.max(1, Math.ceil(ttl))]);
+      return n;
     },
     async qread(key, from) {
       const [ok, list] = await redis<string[]>(['LRANGE', `${P}q:${key}`, Math.max(0, from), -1]);

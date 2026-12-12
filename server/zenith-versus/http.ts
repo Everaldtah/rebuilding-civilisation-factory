@@ -8,6 +8,9 @@ import { safeEqual } from './hmac';
 import type { Io } from './io';
 import { keyed, ROUTES, upkeep, vidOf, VersusService, type Account, type AllianceHooks, type Reply } from './versus';
 
+/** live/recv's long-poll reads the raid record again this often (ms) */
+const STATUS_MS = 1000;
+
 export interface HandlerOpts {
   io: Io;
   db: GameDb;
@@ -153,9 +156,14 @@ export function createVersusHandler(o: HandlerOpts): (req: IncomingMessage, res:
       const wait = Math.min(Number(body.wait) || 0, o.maxWait ?? 20);
       if (route === 'live/recv' && wait > 0 && r.ok && (r.value as { msgs: unknown[] }).msgs.length === 0) {
         const end = Date.now() + wait * 1000;
+        const every = o.pollMs ?? 40;
+        let checked = Date.now();
         while (Date.now() < end) {
-          await sleep(o.pollMs ?? 40);
-          r = await h!(svc, body);
+          await sleep(every);
+          // the messages every time; the raid's status (a database read) once a second
+          const full = Date.now() - checked >= STATUS_MS;
+          if (full) checked = Date.now();
+          r = full ? await h!(svc, body) : await svc.liveRecvMore();
           if (!r.ok || (r.value as { msgs: unknown[]; status: string }).msgs.length > 0 || (r.value as { status: string }).status === 'done') break;
         }
       }

@@ -46,8 +46,11 @@ export interface Io {
   dirDel(ns: string, key: string): Promise<boolean>;
   /** rows with lo <= sort <= hi, nearest to `mid` first, at most `limit` */
   dirRange(ns: string, lo: number, hi: number, mid: number, limit: number): Promise<[boolean, DirRow[]]>;
-  /** an append-only queue with a TTL (Redis list / stream): the live raid relay. Returns the new length (0 = failed). */
-  qpush(key: string, value: Json, ttl: number): Promise<number>;
+  /**
+   * An append-only queue with a TTL (Redis list / stream): the live raid relay. Appends the values in order, all or
+   * none, and returns the new length (0 = failed). The TTL counts from the first push or later, never from before it.
+   */
+  qpush(key: string, values: Json[], ttl: number): Promise<number>;
   /** values from index `from` (0-based) on */
   qread(key: string, from: number): Promise<[boolean, Json[]]>;
   /** best-effort fan-out (Supabase Realtime broadcast in production; memio keeps a list) */

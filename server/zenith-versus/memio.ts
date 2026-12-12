@@ -129,11 +129,11 @@ export function memIo(start = 1_800_000_000, data: MemData = newMemData()): MemI
       rows.sort((a, b) => Math.abs(a.sort - mid) - Math.abs(b.sort - mid) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
       return [true, rows.slice(0, limit)];
     },
-    async qpush(key, value, ttl) {
+    async qpush(key, values, ttl) {
       if (bad('qpush')) return 0;
       let q = data.queues[key];
       if (!q || q.exp <= io.clock.t) q = data.queues[key] = { list: [], exp: 0 };
-      q.list.push(copy(value));
+      for (const v of values) q.list.push(copy(v));
       q.exp = io.clock.t + ttl;
       return q.list.length;
     },
